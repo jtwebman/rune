@@ -184,6 +184,9 @@ impl Inner {
     }
 
     pub fn inner_size(&self) -> PhysicalSize<u32> {
+        if cfg!(target_os = "tvos") {
+            return self.outer_size();
+        }
         let scale_factor = self.scale_factor();
         let safe_area = self.safe_area_screen_space();
         let size = LogicalSize {

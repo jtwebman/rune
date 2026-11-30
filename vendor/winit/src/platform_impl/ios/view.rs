@@ -371,6 +371,7 @@ impl WinitView {
         });
         let this: Retained<Self> = unsafe { msg_send_id![super(this), initWithFrame: frame] };
 
+        #[cfg(not(target_os = "tvos"))]
         this.setMultipleTouchEnabled(true);
 
         if let Some(scale_factor) = window_attributes.platform_specific.scale_factor {
