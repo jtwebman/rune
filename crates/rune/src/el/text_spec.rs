@@ -209,6 +209,18 @@ pub(crate) struct TextCold {
     /// Visual palette for rich block and inline decorations; the default's when unset.
     pub(crate) rich_style: Option<crate::edit::RichStyle>,
     pub(crate) secure_revealed: bool,
+    /// See [`El::text_stroke`](crate::El::text_stroke).
+    pub(crate) stroke: Option<TextStroke>,
+}
+
+/// An outline drawn round a text's glyphs ([`El::text_stroke`](crate::El::text_stroke)).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct TextStroke {
+    /// Points wide, centered on the glyphs' outlines.
+    pub(crate) width: f32,
+    pub(crate) color: Color,
+    /// Drawn over the fill rather than under it.
+    pub(crate) over: bool,
 }
 
 impl Empty for TextCold {
@@ -246,6 +258,7 @@ impl Empty for TextCold {
         pill_colors: None,
         rich_style: None,
         secure_revealed: false,
+        stroke: None,
     };
 }
 

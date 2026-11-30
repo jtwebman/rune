@@ -809,3 +809,6 @@ mod tree_at_drag_tests;
 #[cfg(test)]
 #[path = "tooling/strip_tests.rs"]
 mod strip_tests;
+#[cfg(test)]
+#[path = "tooling/text_stroke_tests.rs"]
+mod text_stroke_tests;
