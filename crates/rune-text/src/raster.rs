@@ -7,6 +7,7 @@ pub(crate) mod colr;
 pub mod coretext_match;
 pub(crate) mod effects;
 pub(crate) mod macos;
+pub(crate) mod stroke;
 pub(crate) mod support;
 pub(crate) mod synthetic_bold;
 pub(crate) mod windfoil;

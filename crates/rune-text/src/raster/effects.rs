@@ -361,6 +361,7 @@ impl TextSystem {
             apple: apple_tag,
             skew,
             bold: face.bold,
+            stroke: 0,
         };
         if let Some(entry) = self.atlas.map.get(&key) {
             if let Some(a) = entry.mask() {
@@ -474,6 +475,7 @@ impl TextSystem {
             apple: apple_tag,
             skew: 0,
             bold: false,
+            stroke: 0,
         };
         if let Some(entry) = self.atlas.map.get(&key) {
             if let Some(a) = entry.mask() {

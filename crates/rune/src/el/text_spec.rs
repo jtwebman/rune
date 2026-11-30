@@ -214,6 +214,18 @@ pub(crate) struct TextCold {
     /// Linear gradient clipped to this element's glyphs (`El::text_gradient`).
     pub(crate) text_gradient: Option<Box<crate::Gradient>>,
     pub(crate) secure_revealed: bool,
+    /// See [`El::text_outline`](crate::El::text_outline).
+    pub(crate) outline: Option<TextOutline>,
+}
+
+/// An outline drawn round a text's glyphs ([`El::text_outline`](crate::El::text_outline)).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct TextOutline {
+    /// Points wide, centered on the glyphs' outlines.
+    pub(crate) width: f32,
+    pub(crate) color: Color,
+    /// Drawn over the fill rather than under it.
+    pub(crate) over: bool,
 }
 
 impl Empty for TextCold {
@@ -261,6 +273,7 @@ impl Empty for TextCold {
         code_block_style: crate::edit::CodeBlockStyle::DEFAULT,
         text_gradient: None,
         secure_revealed: false,
+        outline: None,
     };
 }
 

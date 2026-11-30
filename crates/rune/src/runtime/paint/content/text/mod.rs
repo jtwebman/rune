@@ -180,7 +180,23 @@ impl RuntimeCore {
         }
         self.paint_text_decorations(&mut leaf, &link_fx);
         self.paint_selectable_text(&mut leaf, sel_ranges, mark_ranges);
-        self.paint_text_glyphs(&leaf, &link_fx, glyph_count);
+        match self.tree.nodes[i].text.as_ref().and_then(|t| t.cold.outline) {
+            Some(stroke) => {
+                let fill = leaf.color;
+                if stroke.over {
+                    self.paint_text_glyphs(&leaf, &link_fx, glyph_count, false);
+                }
+                leaf.color = text_tint(&self.tree.nodes[i], stroke.color, group, press_to, pressed);
+                self.text.set_stroke(stroke.width * s);
+                self.paint_text_glyphs(&leaf, &link_fx, glyph_count, true);
+                self.text.set_stroke(0.0);
+                leaf.color = fill;
+                if !stroke.over {
+                    self.paint_text_glyphs(&leaf, &link_fx, glyph_count, false);
+                }
+            }
+            None => self.paint_text_glyphs(&leaf, &link_fx, glyph_count, false),
+        }
         self.paint_text_carets(&leaf);
         if let Some(at) = leaf.inline_image_wake {
             self.wake_clock(now).arm_image_wake(&mut self.paint, &mut self.motion, at);
@@ -190,7 +206,9 @@ impl RuntimeCore {
         Some(text_start)
     }
 
-    fn paint_text_glyphs(&mut self, leaf: &TextLeaf, link_fx: &links::LinkFx, glyph_count: &mut usize) {
+    /// The glyphs of `leaf`, or with `stroke` their outlines' strokes (`TextSystem::set_stroke`)
+    /// all in the leaf's color, which keep no quads between frames.
+    fn paint_text_glyphs(&mut self, leaf: &TextLeaf, link_fx: &links::LinkFx, glyph_count: &mut usize, stroke: bool) {
         let &TextLeaf {
             i, s, srgb, o, color, tk, raster, scale_motion, place_masks, direct, rest_origin, glide, clip, fade, shown, selected_ink, ..
         } = leaf;
@@ -215,7 +233,7 @@ impl RuntimeCore {
             let drawn_spans = n.elided.map(|e| e.spans(&spans_here));
             let spans = drawn_spans.as_deref().unwrap_or(&spans_here);
             self.paint.glyph_scratch.clear();
-            self.text.set_glyph_inks(color, spans);
+            self.text.set_glyph_inks(color, if stroke { &[] } else { spans });
             let origin = [rest_origin[0], rest_origin[1] + piece.y * tk];
             self.text.set_glide(glide);
             let r_origin = if scale_motion == ScaleMotion::Still { origin } else { [0.0, 0.0] };
@@ -280,7 +298,8 @@ impl RuntimeCore {
                     self.paint.text_quads.remove(n.id, piece.index);
                 }
                 let shared = piece.shared.or(laid.single());
-                let still = scale_motion == ScaleMotion::Still
+                let still = !stroke
+                    && scale_motion == ScaleMotion::Still
                     && glide == [0.0; 2]
                     && !bytes
                     && !place_masks
@@ -409,10 +428,11 @@ impl RuntimeCore {
                     override_color = Some(premul(c, o, srgb));
                 }
                 let cbyte = piece.content(q.byte as usize);
-                if let Some((a, b, c)) = selected_ink && (a..b).contains(&cbyte) {
+                if !stroke && let Some((a, b, c)) = selected_ink && (a..b).contains(&cbyte) {
                     override_color = Some(c);
                 }
-                if has_hl_fg
+                if !stroke
+                    && has_hl_fg
                     && let Some(c) = spec.cold.highlights.iter().rev().find_map(|h| {
                         let (a, b) = n.elided.map_or((h.start as usize, h.end as usize), |e| e.mark(h.start as usize, h.end as usize, false));
                         (a..b).contains(&cbyte).then_some(h.fg).flatten()
@@ -420,7 +440,7 @@ impl RuntimeCore {
                 {
                     override_color = Some(premul(c, o, srgb));
                 }
-                if !link_fx.is_empty() && let Some(c) = link_fx.glyph_color(cbyte as u32) {
+                if !stroke && !link_fx.is_empty() && let Some(c) = link_fx.glyph_color(cbyte as u32) {
                     override_color = Some(premul(c, o, srgb));
                 }
                 let reveal_a = if let Some(fade_rev) = reveal {
@@ -430,7 +450,7 @@ impl RuntimeCore {
                 } else {
                     1.0
                 };
-                if q.color == 0
+                if !stroke && q.color == 0
                     && override_color.is_none()
                     && let Some(sampler) = &grad_sampler
                 {

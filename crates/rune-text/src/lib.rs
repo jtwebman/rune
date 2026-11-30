@@ -463,6 +463,8 @@ pub struct TextSystem {
     pub glyph_cache: glyph_cache::GlyphCache,
     /// Device px `[x, y]` the next glyphs glide from their resting pixel ([`Self::set_glide`]).
     glide: [f32; 2],
+    /// Device px wide the next glyphs' strokes are, 0 to fill them ([`Self::set_stroke`]).
+    stroke: f32,
     /// How the glyphs placed next draw ([`Self::begin_text`], [`Self::set_emit`]).
     emit: outline::Emit,
     /// Optional outline stroke or drop-shadow mask mode for subsequent glyph placements.

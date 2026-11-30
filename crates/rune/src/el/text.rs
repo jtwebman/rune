@@ -140,6 +140,34 @@ impl El {
         }
         self
     }
+    /// Outlines the glyphs with a stroke `width` points wide in `color`, centered on each
+    /// glyph's outline and drawn under the fill, as a stroke paint under a fill paint draws
+    /// outlined text: half the width shows outside the letters. Joins are mitered (limit 4) and
+    /// the advances don't change. A width that isn't positive removes it. [`El::text_stroke`]
+    /// instead draws its whole width outside the glyphs.
+    ///
+    /// ```no_run
+    /// # use rune::{Color, TextStyle, text};
+    /// let title = text("OUTLINED").font(TextStyle::new(48.0, 900.0)).color(Color::BLACK)
+    ///     .text_outline(6.0, Color::WHITE);
+    /// ```
+    pub fn text_outline(self, width: f32, color: Color) -> Self {
+        self.with_text_outline(width, color, false)
+    }
+    /// [`El::text_outline`] drawn over the fill instead of under it, as CSS
+    /// `-webkit-text-stroke` draws: the whole width shows and covers the fill's edge.
+    pub fn text_outline_over(self, width: f32, color: Color) -> Self {
+        self.with_text_outline(width, color, true)
+    }
+    fn with_text_outline(mut self, width: f32, color: Color, over: bool) -> Self {
+        if let Some(t) = &mut self.text {
+            let outline = (width > 0.0 && width.is_finite()).then_some(text_spec::TextOutline { width, color, over });
+            if t.cold.outline != outline {
+                t.cold.outline = outline;
+            }
+        }
+        self
+    }
     #[inline]
     pub fn align(mut self, a: Align) -> Self {
         self.set_align(a);

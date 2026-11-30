@@ -79,7 +79,7 @@ fn cpu_atlas_starts_small_and_grows_in_power_of_two_row_steps_with_intact_pixels
 }
 
 fn key(glyph: u32) -> GlyphKey {
-    GlyphKey { font: 0, index: 0, glyph, size: 0, coords: 0, subpx: 0, subpy: 0, dilation: 0, apple: 0, skew: 0, bold: false }
+    GlyphKey { font: 0, index: 0, glyph, size: 0, coords: 0, subpx: 0, subpy: 0, dilation: 0, apple: 0, skew: 0, bold: false, stroke: 0 }
 }
 
 fn fill() -> Fill {

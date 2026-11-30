@@ -538,3 +538,6 @@ mod strip_tests;
 #[cfg(test)]
 #[path = "tooling/scene_setup_tests.rs"]
 mod scene_setup_tests;
+#[cfg(test)]
+#[path = "tooling/text_stroke_tests.rs"]
+mod text_stroke_tests;

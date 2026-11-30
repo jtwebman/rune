@@ -48,6 +48,8 @@ pub(super) struct GlyphKey {
     pub(super) skew: u8,
     /// Synthetic bold (`synthetic_bold`).
     pub(super) bold: bool,
+    /// The stroke width in device px as f32 bits, 0 for the fill (`stroke`).
+    pub(super) stroke: u32,
 }
 
 /// Key for a static monochrome icon mask in the glyph atlas.
