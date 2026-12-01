@@ -589,6 +589,8 @@ impl Renderer {
         if self.layers.targets.iter().any(Option::is_some) {
             self.add_format(device, FORMAT);
             self.add_layer_format(device, self.format);
+            let inputs: Vec<_> = self.layers.targets.iter().flatten().filter_map(|t| t.shader.as_ref().map(layer_shader::Scratch::format)).collect();
+            for format in inputs { self.add_format(device, format); }
             for index in 0..self.extra.len() { self.add_layer_format(device, self.extra[index].0); }
         }
         if self.layers.plan.iter().any(|l| l.blend == Blend::PlusLighter) && let Some(s) = &mut self.surfaces {
@@ -701,7 +703,7 @@ impl Renderer {
                     }
                     let draw = l.shader.checked_sub(1).and_then(|at| self.layers.draws.get(at as usize));
                     let t = self.layers.targets[index].as_mut().expect("a rendering layer has its target");
-                    if !draw.is_some_and(|d| self.layers.shaders.prepare(device, staging, &mut t.shader, (&t.texture, rect), d, self.srgb_blend)) {
+                    if !draw.is_some_and(|d| self.layers.shaders.prepare(device, staging, &mut t.shader, (&t.texture, rect), d, self.srgb_blend, (self.format, t.blur.is_some()))) {
                         t.shader = None;
                     }
                     staging.write_buffer(&t.projection, 0, bytemuck::cast_slice(&rect));
@@ -941,10 +943,14 @@ impl Renderer {
             if !matches!(disposition, Disposition::Render { .. }) { continue; }
             let Some(target) = &self.layers.targets[index] else { continue };
             let rect = disposition.rect();
+            let (view, format) = match &target.shader {
+                Some(s) if !s.blurred => (&s.view, s.format()),
+                _ => (&target.view, FORMAT),
+            };
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("isolated group"),
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                    view: &target.view, depth_slice: None, resolve_target: None,
+                    view, depth_slice: None, resolve_target: None,
                     ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT), store: wgpu::StoreOp::Store },
                 })], depth_stencil_attachment: None,
                 timestamp_writes: if first { timestamps.map(|t| wgpu::RenderPassTimestampWrites {
@@ -955,8 +961,8 @@ impl Renderer {
             }).forget_lifetime();
             first = false;
             pass.set_viewport(0.0, 0.0, rect[2], rect[3], 0.0, 1.0);
-            let mut active = ActivePass::owned(pass, encoder, &target.view);
-            self.draw_layer_range(&mut active, FORMAT, l.begin + 1..l.end, Some(index), hook);
+            let mut active = ActivePass::owned(pass, encoder, view);
+            self.draw_layer_range(&mut active, format, l.begin + 1..l.end, Some(index), hook);
             drop(active);
             if let Some(blur) = &target.blur {
                 self.layers.blur.as_ref().unwrap().encode(encoder, blur, &target.view);

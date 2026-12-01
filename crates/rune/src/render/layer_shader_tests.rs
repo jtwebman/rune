@@ -42,7 +42,25 @@ fn shader_reads_its_content_and_composites_over_what_is_behind() {
             near(at(&out, 32, 4, 8), rgba([0.0, 1.0, 0.0, 1.0]));
             near(at(&out, 32, 28, 8), rgba([0.0, 0.0, 1.0, 1.0]));
             assert_eq!(renderer.layer_stats().targets, 1);
+            let input = renderer.layers.targets.iter().flatten().find_map(|t| t.shader.as_ref()).expect("a shader input");
+            assert_eq!(input.format().block_copy_size(None), Some(4), "an 8-bit surface's shader layers read 8-bit content");
         }
+    }
+}
+
+#[test]
+fn a_blurred_shader_layer_shades_its_blurred_content() {
+    fn view(layer: &ShaderLayer, _: &mut Cx<ShaderLayer>) -> El {
+        el().size(64.0, 64.0).fill(BLUE).child(el().size(64.0, 64.0).fill(RED).blur(2.0).shader(layer, 0.0, &[]))
+    }
+    let layer = ShaderLayer::new(SWAP);
+    for gpu in [Gpu::test_headless(), Gpu::test_headless_wgpu()].into_iter().flatten() {
+        let mut renderer = Renderer::new(&gpu.device, OFFSCREEN_FORMAT);
+        let mut rt = Runtime::new(layer.clone(), view, (64.0, 64.0), Env::new(true, 1.0));
+        let out = snap(&gpu, &mut renderer, &mut rt, (64, 64));
+        near(at(&out, 64, 32, 32), rgba([0.0, 1.0, 0.0, 1.0]));
+        let input = renderer.layers.targets.iter().flatten().find_map(|t| t.shader.as_ref()).expect("a shader input");
+        assert!(input.blurred, "a blurred layer copies its target into the input");
     }
 }
 
@@ -136,3 +154,59 @@ fn an_element_without_a_shader_takes_no_layer() {
     assert!(rt.paint.shaders.is_empty());
 }
 
+
+/// Manual GPU cost of a 360x504 pt element at 2x through a 21-tap radial zoom shader, against
+/// the same element plain: `cargo test -p rune --profile perf --lib shader_layer_cost -- --ignored --nocapture`.
+#[test]
+#[ignore = "manual GPU cost of a full-card shader layer at 2x"]
+fn shader_layer_cost() {
+    const ZOOM: &str = "fn effect(uv: vec2<f32>, px: vec2<f32>) -> vec4<f32> {
+        var c = vec3<f32>(0.0);
+        var total = 0.0;
+        for (var t = 0.0; t <= 20.0; t += 1.0) {
+            let p = t / 20.0;
+            let w = p - p * p;
+            c += content(uv + (vec2<f32>(0.5) - uv) * p * 0.1).rgb * w;
+            total += w;
+        }
+        return vec4<f32>(c / total, 1.0);
+    }";
+    fn view(layer: &Option<ShaderLayer>, _: &mut Cx<Option<ShaderLayer>>) -> El {
+        let rows = (0..42).map(|i| el().w_full().h(12.0).fill(crate::oklch(0.7, 0.16, (i as f32 * 47.0) % 360.0)));
+        let card = crate::col().size(360.0, 504.0).children(rows);
+        match layer { Some(layer) => card.shader(layer, 0.0, &[]), None => card }
+    }
+    fn gpu_ms(gpu: &Gpu, renderer: &Renderer, view: &wgpu::TextureView) -> f64 {
+        const K: u32 = 24;
+        let mut enc = gpu.device.create_command_encoder(&Default::default());
+        for _ in 0..K { renderer.draw(&mut enc, view, [1.0; 4]); }
+        let commands = enc.finish();
+        gpu.device.poll(wgpu::PollType::wait_indefinitely()).unwrap();
+        let t0 = crate::time::now();
+        gpu.queue.submit([commands]);
+        gpu.device.poll(wgpu::PollType::wait_indefinitely()).unwrap();
+        t0.elapsed().as_secs_f64() * 1000.0 / f64::from(K)
+    }
+    let Some(gpu) = Gpu::test_headless() else { return };
+    let size = (720, 1008);
+    let target = Offscreen::new(&gpu.device, size.0, size.1);
+    let mut sides: Vec<_> = [None, Some(ShaderLayer::new(ZOOM))].into_iter().map(|layer| {
+        let shaded = layer.is_some();
+        let mut rt = Runtime::new(layer, view, (360.0, 504.0), Env::new(true, 2.0));
+        rt.frame(0.0);
+        let mut renderer = Renderer::new(&gpu.device, OFFSCREEN_FORMAT);
+        renderer.prepare_shaders(&rt.paint.shaders);
+        renderer.prepare(&gpu.device, &gpu.queue, &mut rt.text.atlas, &rt.instances, size);
+        (shaded, renderer, Vec::new())
+    }).collect();
+    for round in 0..12 {
+        for (_, renderer, ms) in &mut sides {
+            let t = gpu_ms(&gpu, renderer, &target.view);
+            if round > 1 { ms.push(t); }
+        }
+    }
+    for (shaded, _, mut ms) in sides {
+        ms.sort_by(f64::total_cmp);
+        eprintln!("shader={shaded}: gpu {:.4} ms a frame (median of {})", ms[ms.len() / 2], ms.len());
+    }
+}
