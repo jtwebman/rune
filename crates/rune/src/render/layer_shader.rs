@@ -33,7 +33,9 @@ struct Uniforms {
     params: [f32; SHADER_PARAMS],
     /// 1 when the layer holds sRGB-encoded colour (`Renderer::srgb_blend`), 0 for linear.
     encoded: f32,
-    pad: [f32; 3],
+    pad: f32,
+    /// The drawn part of the input, which is a pooled texture and may be larger.
+    drawn: [f32; 2],
 }
 
 const _: () = assert!(std::mem::size_of::<Uniforms>() == 112);
@@ -47,6 +49,7 @@ struct Layer {
     time: f32,
     params: array<vec4<f32>, 4>,
     encoded: f32,
+    drawn: vec2<f32>,
 }
 @group(0) @binding(0) var<uniform> layer: Layer;
 @group(0) @binding(1) var layer_content: texture_2d<f32>;
@@ -66,7 +69,10 @@ fn decode(c: vec4<f32>) -> vec4<f32> {
     return vec4<f32>(vec3<f32>(layer_decode1(s.r), layer_decode1(s.g), layer_decode1(s.b)) * c.a, c.a);
 }
 fn layer_texel(uv: vec2<f32>) -> vec4<f32> {
-    return textureSampleLevel(layer_content, layer_sampler, (layer.origin + uv * layer.size) / layer.resolution, 0.0);
+    let lo = max(layer.origin, vec2<f32>(0.0)) + 0.5;
+    let hi = min(layer.origin + layer.size, layer.drawn) - 0.5;
+    let p = clamp(layer.origin + uv * layer.size, lo, hi);
+    return textureSampleLevel(layer_content, layer_sampler, p / layer.resolution, 0.0);
 }
 fn content(uv: vec2<f32>) -> vec4<f32> {
     let c = layer_texel(uv);
@@ -244,7 +250,7 @@ impl Programs {
             origin: [draw.rect[0] - rect[0], draw.rect[1] - rect[1]],
             resolution: [target.width() as f32, target.height() as f32],
             scale: draw.scale, time: draw.time, params: draw.params,
-            encoded: if encoded { 1.0 } else { 0.0 }, pad: [0.0; 3],
+            encoded: if encoded { 1.0 } else { 0.0 }, pad: 0.0, drawn: [rect[2], rect[3]],
         };
         staging.write_buffer(&s.uniforms, 0, bytemuck::bytes_of(&u));
         true

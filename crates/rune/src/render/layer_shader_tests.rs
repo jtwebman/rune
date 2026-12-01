@@ -103,6 +103,29 @@ fn uv_spans_the_element_and_its_clip_still_applies() {
 }
 
 #[test]
+fn a_shader_reads_the_part_of_its_element_a_clip_hides() {
+    // A red and blue element twice the width of the clip around it. The shader shows the
+    // hidden right half in the visible left half, and a sample past the element's right edge
+    // reads that edge, not the empty texels past it.
+    fn view(layer: &ShaderLayer, _: &mut Cx<ShaderLayer>) -> El {
+        el().size(64.0, 8.0).child(el().size(32.0, 8.0).clip_rounded(0.0).child(
+            el().size(64.0, 8.0).shader(layer, 0.0, &[])
+                .child(el().absolute(0.0, 0.0).size(32.0, 8.0).fill(RED))
+                .child(el().absolute(32.0, 0.0).size(32.0, 8.0).fill(BLUE))))
+    }
+    let Some(gpu) = Gpu::test_headless() else { return };
+    let layer = ShaderLayer::new("fn effect(uv: vec2<f32>, px: vec2<f32>) -> vec4<f32> {
+        return select(content(vec2<f32>(uv.x + 0.5, uv.y)), content(vec2<f32>(3.0, uv.y)), uv.x > 0.25);
+    }");
+    let mut renderer = Renderer::new(&gpu.device, OFFSCREEN_FORMAT);
+    let mut rt = Runtime::new(layer, view, (64.0, 8.0), Env::new(true, 1.0));
+    let out = snap(&gpu, &mut renderer, &mut rt, (64, 8));
+    near(at(&out, 64, 4, 4), rgba([0.0, 0.0, 1.0, 1.0]));
+    near(at(&out, 64, 24, 4), rgba([0.0, 0.0, 1.0, 1.0]));
+    near(at(&out, 64, 40, 4), [0; 4]);
+}
+
+#[test]
 fn a_pixelate_shader_follows_its_cell_size() {
     // A vertical ramp pixelated into cells: every pixel in a cell takes the cell's colour, and
     // a larger cell makes larger steps.
