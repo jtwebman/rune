@@ -13,9 +13,17 @@ pub(in crate::window) fn composing<S: 'static>(comp: Option<&dyn Compositor<S>>)
 /// taking a drawable; when it would draw these same pixels, nothing is acquired or presented.
 /// A compositor's frame lets the window rest but never counts as the same: it may draw
 /// differently from the same instances.
+type ShaderStamp = (u64, u32, [u32; crate::el::shader::SHADER_PARAMS]);
+
+fn shader_stamp(d: &crate::render::layer_shader::ShaderDraw) -> ShaderStamp {
+    (d.program.id, d.time.to_bits(), d.params.map(f32::to_bits))
+}
+
 pub(crate) struct Presented {
     instances: Vec<crate::render::Instance>,
     surfaces: Vec<crate::native_surface::SurfaceStamp>,
+    /// The `El::shader` uses drawn: their time and params live beside the instances, not in them.
+    shaders: Vec<ShaderStamp>,
     clear: [f32; 4],
     size: (u32, u32),
     format: wgpu::TextureFormat,
@@ -59,10 +67,12 @@ impl Presented {
         let (clear, size, srgb, scale, transparent) = (rt.clear_color(), (config.width, config.height), rt.srgb_blend(), rt.env.scale, rt.transparent);
         let (atlas_rasterized, atlas_resets) = (rt.text.atlas.rasterized(), rt.text.atlas.resets());
         let p = this.get_or_insert_with(|| Self {
-            instances: Vec::new(), surfaces: Vec::new(), clear, size, format: config.format, srgb, scale, transparent, composed,
+            instances: Vec::new(), surfaces: Vec::new(), shaders: Vec::new(), clear, size, format: config.format, srgb, scale, transparent, composed,
             atlas_rasterized, atlas_resets,
         });
         p.surfaces.clear();
+        p.shaders.clear();
+        p.shaders.extend(rt.paint.shaders.iter().map(shader_stamp));
         if composed {
             p.instances.clear();
         } else {
@@ -105,6 +115,8 @@ impl Presented {
             && rt.paint.materials().is_empty()
             && self.surfaces.len() == rt.surfaces.len()
             && self.surfaces.iter().zip(&rt.surfaces).all(|(shown, draw)| *shown == draw.stamp())
+            && self.shaders.len() == rt.paint.shaders.len()
+            && self.shaders.iter().zip(&rt.paint.shaders).all(|(shown, draw)| *shown == shader_stamp(draw))
             && self.atlas_rasterized == atlas.rasterized() && self.atlas_resets == atlas.resets()
             && atlas.dirty.is_none() && atlas.pages.iter().all(|p| p.dirty.is_none()) && !atlas.has_pending_fills()
             && rt.images.pages.iter().all(|p| p.dirty.is_none())
