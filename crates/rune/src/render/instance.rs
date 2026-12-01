@@ -510,7 +510,8 @@ pub(crate) fn unpack_u64_f32(a: [f32; 4]) -> u64 {
         | ((a[3] as u64 & 0xFFFF) << 48)
 }
 
-/// Close a runtime scope, folding empty/single-draw groups back into the direct path. Only the
+/// Close a runtime scope, folding empty/single-draw groups back into the direct path, except a
+/// shader layer's (`border[0]`), whose shader needs the layer. Only the
 /// last one or two records move, so video insertions before this scope keep their indices.
 pub(crate) fn end_layer(instances: &mut Vec<Instance>, surfaces: &mut [crate::native_surface::SurfaceDraw], marks: &mut Vec<u32>, start: usize, surface_start: usize) {
     let primitives = instances.len() - start - 1;
@@ -529,7 +530,7 @@ pub(crate) fn end_layer(instances: &mut Vec<Instance>, surfaces: &mut [crate::na
         && matches!(instances[start + 1].kind(), Some(Kind::Effect | Kind::BackdropBlur))
         && scope.fill[3] != 1.0;
     // A layer's `radii` hold its hole (`El::cutout_circle`), which only its composite can cut.
-    if !faded_effect && primitives + videos <= 1 && (primitives + videos == 0 || (scope.border[1] == 0.0 && scope.radii == [0.0; 4])) && scope.params[0] == 0.0 && scope.params[2] == 0.0 && scope.params[3] == 0.0
+    if !faded_effect && primitives + videos <= 1 && (primitives + videos == 0 || (scope.border[1] == 0.0 && scope.radii == [0.0; 4])) && scope.params[0] == 0.0 && scope.params[2] == 0.0 && scope.params[3] == 0.0 && scope.border[0] == 0.0
         && (transfer_clip || (scope.clip == NO_CLIP && scope.fade == [0; 4])) {
         let opacity = scope.fill[3];
         if primitives == 1 {

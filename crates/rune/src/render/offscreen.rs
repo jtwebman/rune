@@ -159,6 +159,7 @@ impl super::Renderer {
         let size = (target.width, target.height);
         self.upload_images(device, queue, &mut rt.images);
         self.prepare_surfaces(device, queue, &rt.surfaces, size);
+        self.prepare_shaders(&rt.paint.shaders);
         self.set_fade_stops(rt.fade_stops());
         self.prepare_ui(device, queue, &mut rt.text.atlas, &rt.instances, size);
         let mut encoder = device.create_command_encoder(&Default::default());

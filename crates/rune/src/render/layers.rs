@@ -34,6 +34,9 @@ mod cache_tests;
 #[path = "layer_filter_tests.rs"]
 mod filter_tests;
 #[cfg(test)]
+#[path = "layer_shader_tests.rs"]
+mod shader_tests;
+#[cfg(test)]
 #[path = "../runtime/rounded_clip_tests.rs"]
 mod rounded_clip_tests;
 #[cfg(test)]
@@ -59,6 +62,9 @@ pub(super) struct Layers {
     pub(super) pipelines: Vec<(wgpu::TextureFormat, wgpu::RenderPipeline)>,
     pub additive: Option<(wgpu::RenderPipeline, wgpu::RenderPipeline)>,
     pub blur: Option<layer_blur::Pipeline>,
+    pub(super) shaders: layer_shader::Programs,
+    /// This frame's `El::shader` uses (`Renderer::prepare_shaders`).
+    pub(super) draws: Vec<layer_shader::ShaderDraw>,
     viewport: (u32, u32),
     image_generation: u64,
     allocations: u64,
@@ -163,6 +169,8 @@ impl Default for Layers {
             pipelines: Vec::new(),
             additive: None,
             blur: None,
+            shaders: Default::default(),
+            draws: Vec::new(),
             viewport: (0, 0),
             image_generation: 0,
             allocations: 0,
@@ -190,6 +198,7 @@ pub(super) struct Target {
     pub glyphs: Vec<wgpu::BindGroup>,
     image_generation: u64,
     blur: Option<layer_blur::Scratch>,
+    shader: Option<layer_shader::Scratch>,
     /// The node and signature of the cached content, if this target is kept.
     cache: Option<(u64, u64)>,
     last_used: u64,
@@ -246,6 +255,7 @@ impl Renderer {
     fn target_bytes(t: &Target) -> u64 {
         let mut bytes = u64::from(t.texture.width()) * u64::from(t.texture.height())
             * u64::from(FORMAT.block_copy_size(None).unwrap());
+        if let Some(shader) = &t.shader { bytes += shader.bytes(); }
         if let Some(blur) = &t.blur {
             bytes += blur.bytes();
         }
@@ -426,6 +436,7 @@ impl Renderer {
         }
         self.layers.plan.clear();
         self.layers.stack.clear();
+        self.layers.shaders.begin();
         for (index, i) in instances.iter().enumerate() {
             if i.kind() == Some(Kind::Layer) {
                     let parent = self.layers.stack.last().copied();
@@ -489,6 +500,7 @@ impl Renderer {
                         frame,
                         // A cached scope's `radii` name its node instead.
                         hole: if cache.is_some() { [0.0; 4] } else { i.radii },
+                        shader: if cache.is_some() { 0 } else { i.border[0] as u32 },
                     });
             } else if i.kind() == Some(Kind::LayerEnd) {
                     let Some(at) = self.layers.stack.pop() else { continue }; // A stray end closes nothing.
@@ -531,6 +543,9 @@ impl Renderer {
         }
         hide_unclosed(&mut self.layers.plan, &mut self.layers.stack, instances.len());
         let isolate = self.check_layer_features(device);
+        for at in 0..self.layers.plan.len() {
+            if let Some(shader) = self.layers.plan[at].shader.checked_sub(1) { self.ready_layer_shader(device, queue, shader); }
+        }
         while self.layers.targets.len() > self.layers.plan.len() {
             if let Some(t) = self.layers.targets.pop().flatten() { self.layers.park(t); }
         }
@@ -637,7 +652,7 @@ impl Renderer {
         self.layers.allocations += 1;
         Target { texture, view, projection,
             identity: self.layers.allocations, composite_parent: None,
-            quad: Self::instance_buffer(device, 1), base, composite, images: Vec::new(), glyphs: Vec::new(), image_generation: u64::MAX, blur: None,
+            quad: Self::instance_buffer(device, 1), base, composite, images: Vec::new(), glyphs: Vec::new(), image_generation: u64::MAX, blur: None, shader: None,
             cache: None, last_used: 0, content_size: [0.0; 2], binding: self.layers.bindings,
             #[cfg(test)]
             outline_rows: self.uber.outlines().map_or(0, wgpu::Texture::height) }
@@ -683,6 +698,11 @@ impl Renderer {
                             [rect[2], rect[3]], l.blur, l.blend == Blend::PlusLighter) {
                             self.layers.allocations += 1;
                         }
+                    }
+                    let draw = l.shader.checked_sub(1).and_then(|at| self.layers.draws.get(at as usize));
+                    let t = self.layers.targets[index].as_mut().expect("a rendering layer has its target");
+                    if !draw.is_some_and(|d| self.layers.shaders.prepare(device, staging, &mut t.shader, (&t.texture, rect), d, self.srgb_blend)) {
+                        t.shader = None;
                     }
                     staging.write_buffer(&t.projection, 0, bytemuck::cast_slice(&rect));
                     let mut quad = Instance::begin_layer(rect, l.clip, LayerSpec {
@@ -740,7 +760,7 @@ impl Renderer {
         let l = &self.layers.plan[index];
         let additive_parent = l.parent.is_some_and(|p| self.layers.plan[p].blend == Blend::PlusLighter);
         l.cache.is_some() || l.opacity != 1.0 || l.blend != Blend::SourceOver || additive_parent
-            || l.blur != 0.0 || l.fade[3] != 0 || l.clip != NO_CLIP || l.turn.is_some() || l.hole[3] != 0.0
+            || l.blur != 0.0 || l.fade[3] != 0 || l.clip != NO_CLIP || l.turn.is_some() || l.hole[3] != 0.0 || l.shader != 0
     }
 
     /// Drops the composite pipelines (`breaker`), and with `targets` every target, which no
@@ -941,6 +961,7 @@ impl Renderer {
             if let Some(blur) = &target.blur {
                 self.layers.blur.as_ref().unwrap().encode(encoder, blur, &target.view);
             }
+            if let Some(shader) = &target.shader { layer_shader::encode(encoder, shader, &target.texture, &target.view); }
         }
     }
 
