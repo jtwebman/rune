@@ -1,5 +1,5 @@
-//! Element shader layers (`El::shader`): the app's WGSL runs over a layer's drawn content,
-//! copied aside, and writes the result back into the layer, so its composite stays as it is.
+//! Element shader layers (`El::shader`): the layer's subtree draws into an input texture of its
+//! own, and the app's WGSL reads it there and writes the layer, so its composite stays as it is.
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -128,9 +128,13 @@ pub(super) struct Programs {
     frame: u64,
 }
 
-/// A layer target's copy of its content and the bindings the shader reads it through.
+/// A layer target's input, the texture its subtree draws into, and the bindings the shader reads
+/// it through.
 pub(super) struct Scratch {
-    copy: wgpu::Texture,
+    input: wgpu::Texture,
+    pub view: wgpu::TextureView,
+    /// A blurred layer blurs in its own target, so its content is copied into the input.
+    pub blurred: bool,
     uniforms: wgpu::Buffer,
     bind: wgpu::BindGroup,
     program: u64,
@@ -140,7 +144,25 @@ pub(super) struct Scratch {
 }
 
 impl Scratch {
-    pub fn bytes(&self) -> u64 { u64::from(self.copy.width()) * u64::from(self.copy.height()) * 8 }
+    pub fn bytes(&self) -> u64 {
+        u64::from(self.input.width()) * u64::from(self.input.height()) * u64::from(self.input.format().block_copy_size(None).unwrap_or(8))
+    }
+
+    pub fn format(&self) -> wgpu::TextureFormat { self.input.format() }
+}
+
+/// The input's format. sRGB-encoded content is 8 bits a channel, as Skia's layers hold it, and
+/// linear content is stored sRGB-encoded in 8 bits. A wide or float surface, and a blurred layer,
+/// whose content is copied from its target, keep the target's format.
+pub(super) fn input_format(surface: wgpu::TextureFormat, encoded: bool, blurred: bool) -> wgpu::TextureFormat {
+    use wgpu::TextureFormat as F;
+    if blurred || !matches!(surface, F::Bgra8Unorm | F::Bgra8UnormSrgb | F::Rgba8Unorm | F::Rgba8UnormSrgb) {
+        FORMAT
+    } else if encoded {
+        F::Rgba8Unorm
+    } else {
+        F::Rgba8UnormSrgb
+    }
 }
 
 impl Programs {
@@ -187,33 +209,35 @@ impl Programs {
     /// Readies `scratch` for `draw` over `target`, whose drawn area is `rect`. False when the
     /// program isn't ready, so the layer draws plain.
     pub fn prepare(&self, device: &wgpu::Device, staging: &rune_staging::Staging, scratch: &mut Option<Scratch>,
-        (target, rect): (&wgpu::Texture, [f32; 4]), draw: &ShaderDraw, encoded: bool) -> bool {
+        (target, rect): (&wgpu::Texture, [f32; 4]), draw: &ShaderDraw, encoded: bool, (surface, blurred): (wgpu::TextureFormat, bool)) -> bool {
+        let format = input_format(surface, encoded, blurred);
         let (Some(slot), Some((layout, sampler, _))) = (self.slots.get(&draw.program.id), &self.shared) else { return false };
         let Some(built) = slot.built.as_ref().filter(|_| slot.health.working()) else { return false };
-        let fits = scratch.as_ref().is_some_and(|s| s.copy.size() == target.size() && s.program == draw.program.id);
+        let fits = scratch.as_ref().is_some_and(|s| s.input.size() == target.size() && s.program == draw.program.id && s.input.format() == format);
         if !fits {
-            let copy = device.create_texture(&wgpu::TextureDescriptor {
+            let input = device.create_texture(&wgpu::TextureDescriptor {
                 label: Some("layer shader input"), size: target.size(), mip_level_count: 1, sample_count: 1,
-                dimension: wgpu::TextureDimension::D2, format: FORMAT,
-                usage: wgpu::TextureUsages::COPY_DST | wgpu::TextureUsages::TEXTURE_BINDING, view_formats: &[],
+                dimension: wgpu::TextureDimension::D2, format,
+                usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_DST | wgpu::TextureUsages::TEXTURE_BINDING, view_formats: &[],
             });
             let uniforms = device.create_buffer(&wgpu::BufferDescriptor {
                 label: Some("layer shader uniforms"), size: std::mem::size_of::<Uniforms>() as u64,
                 usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false,
             });
-            let input = copy.create_view(&Default::default());
+            let view = input.create_view(&Default::default());
             let bind = device.create_bind_group(&wgpu::BindGroupDescriptor {
                 label: Some("layer shader inputs"), layout,
                 entries: &[
                     wgpu::BindGroupEntry { binding: 0, resource: uniforms.as_entire_binding() },
-                    wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::TextureView(&input) },
+                    wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::TextureView(&view) },
                     wgpu::BindGroupEntry { binding: 2, resource: wgpu::BindingResource::Sampler(sampler) },
                     wgpu::BindGroupEntry { binding: 3, resource: wgpu::BindingResource::TextureView(&built.image) },
                 ],
             });
-            *scratch = Some(Scratch { copy, uniforms, bind, program: draw.program.id, pipeline: built.pipeline.clone(), size: [0; 2] });
+            *scratch = Some(Scratch { input, view, blurred, uniforms, bind, program: draw.program.id, pipeline: built.pipeline.clone(), size: [0; 2] });
         }
         let Some(s) = scratch.as_mut() else { return false };
+        s.blurred = blurred;
         s.size = [rect[2] as u32, rect[3] as u32];
         let u = Uniforms {
             size: [draw.rect[2], draw.rect[3]],
@@ -227,12 +251,14 @@ impl Programs {
     }
 }
 
-/// Runs the shader over `target`'s drawn content, in place.
+/// Runs the shader over the layer's drawn content into `view`, its target.
 pub(super) fn encode(encoder: &mut wgpu::CommandEncoder, s: &Scratch, target: &wgpu::Texture, view: &wgpu::TextureView) {
     let [w, h] = s.size;
     if w == 0 || h == 0 { return; }
-    let extent = wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 };
-    encoder.copy_texture_to_texture(target.as_image_copy(), s.copy.as_image_copy(), extent);
+    if s.blurred {
+        let extent = wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 };
+        encoder.copy_texture_to_texture(target.as_image_copy(), s.input.as_image_copy(), extent);
+    }
     let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
         label: Some("layer shader"),
         color_attachments: &[Some(wgpu::RenderPassColorAttachment { view, depth_slice: None, resolve_target: None,

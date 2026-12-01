@@ -275,3 +275,24 @@ fn composed_or_unrested_native_surface_frame_never_blocks_next_present() {
     assert!(p.surfaces.is_empty(), "composed frame clears recorded surface stamps");
     assert!(!p.same(&host.rt, &host.config), "composed frame never counts as same");
 }
+
+#[test]
+fn shader_params_count_in_whether_a_frame_draws_the_same() {
+    struct Pixelate { cell: f32 }
+    fn view(s: &Pixelate, _: &mut Cx<Pixelate>) -> El {
+        static LAYER: std::sync::OnceLock<crate::ShaderLayer> = std::sync::OnceLock::new();
+        let layer = LAYER.get_or_init(|| crate::ShaderLayer::new("fn effect(uv: vec2<f32>, px: vec2<f32>) -> vec4<f32> { return content(uv); }"));
+        el().size(80.0, 60.0).fill(Color::WHITE).shader(layer, 0.0, &[s.cell])
+    }
+    let mut rt = Runtime::new(Pixelate { cell: 4.0 }, view, (200.0, 100.0), Env::new(false, 2.0));
+    let config = config();
+    rt.frame(0.0);
+    let mut presented = None;
+    Presented::record(&mut presented, &rt, &config, false);
+    rt.frame(0.0);
+    assert!(presented.as_ref().unwrap().same(&rt, &config), "an unchanged shader frame draws the same");
+    rt.update(|s, _| s.cell = 8.0);
+    rt.frame(0.0);
+    assert_eq!(rt.core().paint.shaders.len(), 1);
+    assert!(!presented.as_ref().unwrap().same(&rt, &config), "a changed shader param draws differently");
+}
