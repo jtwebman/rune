@@ -362,6 +362,7 @@ pub(super) fn render_frame(app: &mut dyn OverlayApp, f: OverlayRenderArgs<'_>) -
         f.ui.upload_images(f.device, f.queue, &mut rt.images);
         f.ui.build_surfaces(f.device, &rt.surfaces, rt.live_notifier());
         f.ui.prepare_surfaces(f.device, f.queue, &rt.surfaces, f.size);
+        f.ui.prepare_shaders(&rt.paint.shaders);
         f.ui.set_frame_wake(rt.live_wake());
     }
     if app.has_compositor() {

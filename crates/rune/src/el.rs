@@ -50,6 +50,7 @@ mod ride_trailing;
 mod scroll;
 mod selection_scope;
 mod selection_style;
+pub(crate) mod shader;
 mod sticky;
 mod text;
 
@@ -87,6 +88,7 @@ pub use input::{Autofill, InputMode, InputSpec, TextGeometryLine, auto_grow, edi
 pub(crate) use input::InputModelFlags;
 pub use items::VirtualItems;
 pub use layout::GridTrack;
+pub use shader::{SHADER_PARAMS, ShaderLayer};
 #[doc(hidden)]
 pub use layout::PathBind;
 pub use pills::{InlineIcon, InlineImage};

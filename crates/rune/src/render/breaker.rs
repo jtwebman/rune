@@ -97,7 +97,7 @@ impl Health {
     pub(super) fn working(&self) -> bool { matches!(self, Health::Working) }
 
     /// The browser's answer to the check under way, if it has come.
-    fn answered(&self) -> Option<Event> {
+    pub(super) fn answered(&self) -> Option<Event> {
         let Health::Checking { attempt, answer } = self else { return None };
         let error = answer.lock().unwrap_or_else(|e| e.into_inner()).take()?;
         Some(Event::Answered { attempt: *attempt, error })
@@ -154,7 +154,7 @@ impl Renderer {
     /// Whether an async browser error-scope check (primary uber shader or lazy feature breaker)
     /// is still waiting for `popErrorScope()` to resolve.
     #[cfg_attr(not(any(target_arch = "wasm32", test)), allow(dead_code))]
-    pub(crate) fn checking_gpu(&self) -> bool { self.breakers.checking() || self.uber_check.checking() }
+    pub(crate) fn checking_gpu(&self) -> bool { self.breakers.checking() || self.uber_check.checking() || self.layers.shaders.checking() }
 
     /// Advances any lazy feature breakers whose async browser error-scope check has answered,
     /// without encoding a GPU frame. Returns `true` when at least one breaker settled.
@@ -260,7 +260,7 @@ fn checked_sync_scopes(device: &wgpu::Device, build: impl FnOnce()) -> Verdict {
 
 /// Runs `build` inside error scopes for validation, out-of-memory and internal errors.
 #[cfg(not(target_arch = "wasm32"))]
-fn checked(device: &wgpu::Device, build: impl FnOnce()) -> Verdict {
+pub(super) fn checked(device: &wgpu::Device, build: impl FnOnce()) -> Verdict {
     checked_sync_scopes(device, build)
 }
 
@@ -269,7 +269,7 @@ fn checked(device: &wgpu::Device, build: impl FnOnce()) -> Verdict {
 /// `GPUDevice`), wgpu's thread-local scopes resolve synchronously so refused optional pipelines
 /// (such as `Rgba16Float` layers where half-float render targets are absent) still fall back.
 #[cfg(target_arch = "wasm32")]
-fn checked(device: &wgpu::Device, wake: &super::shader_check::WakeSlot, build: impl FnOnce()) -> Verdict {
+pub(super) fn checked(device: &wgpu::Device, wake: &super::shader_check::WakeSlot, build: impl FnOnce()) -> Verdict {
     let Some(scopes) = crate::platform::web::health::Scopes::push(device) else {
         return checked_sync_scopes(device, build);
     };

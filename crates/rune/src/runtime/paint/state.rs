@@ -112,6 +112,8 @@ pub(crate) struct PaintState {
     pub(in crate::runtime) text_quads: quads::TextQuads,
     /// `El::system_material` elements built this frame, in paint order.
     pub(super) materials: Vec<crate::system_material::MaterialDraw>,
+    /// This frame's `El::shader` uses, which the layer records name (`Renderer::prepare_shaders`).
+    pub(crate) shaders: Vec<crate::render::layer_shader::ShaderDraw>,
     /// `El::web_image` / `El::web_image_fit` elements built this frame, in paint order.
     pub(super) web_images: Vec<crate::web_image::WebImageDraw>,
     /// Whether the built tree contains any `El::system_material` element this frame, including
@@ -210,6 +212,7 @@ impl PaintState {
             text_rows: HashMap::default(),
             text_quads: quads::TextQuads::new(),
             materials: Vec::new(),
+            shaders: Vec::new(),
             web_images: Vec::new(),
             has_materials: false,
             has_compositor_markers: false,

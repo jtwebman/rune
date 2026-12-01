@@ -146,6 +146,15 @@ fn shipped_shaders_translate_to_valid_webgl2_glsl_es_300() {
         ));
     }
 
+    let layer = crate::ShaderLayer::new("fn effect(uv: vec2<f32>, px: vec2<f32>) -> vec4<f32> {
+        var sum = vec4<f32>(0.0);
+        for (var t = 0.0; t <= 4.0; t += 1.0) { sum += content(uv * (1.0 - t * 0.01)) + image(uv) * layer.params[1].x; }
+        return mix(sum / 5.0, content_linear(uv), layer.params[0].x * sin(layer.time));
+    }");
+    for linear in [0.0, 1.0] {
+        cases.push(("layer_shader prelude".into(), layer_shader::module_source(&layer.0), vec![("LINEAR_OUTPUT", linear)]));
+    }
+
     for (label, source, constants) in &cases {
         check_webgl2_shader(label, source, constants).unwrap_or_else(|err| panic!("{err}"));
     }
