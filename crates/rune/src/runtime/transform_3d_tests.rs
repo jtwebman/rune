@@ -146,3 +146,29 @@ fn hits_follow_the_projection_and_skip_a_hidden_face() {
     tap(&mut rt, project(t, [10.0, 50.0]));
     assert_eq!(rt.state.hits, ["card"]);
 }
+
+#[test]
+fn a_shader_under_a_projection_runs_over_its_own_element_only() {
+    // A near-flat projection keeps its first coefficient near 1, where a shader layer's record
+    // keeps its shader's number: the projected parent must not take the child's shader.
+    fn view(t: &Transform3d, _: &mut Cx<Transform3d>) -> El {
+        let red = crate::ShaderLayer::new("fn effect(uv: vec2<f32>, px: vec2<f32>) -> vec4<f32> { return vec4<f32>(1.0, 0.0, 0.0, 1.0); }");
+        el().w_full().h_full().child(el().absolute(100.0, 100.0).size(200.0, 100.0).transform_3d(*t)
+            .child(el().absolute(50.0, 25.0).size(100.0, 50.0).fill(Color::WHITE).shader(&red, 0.0, &[])))
+    }
+    let mut p = Transform3d::IDENTITY.to_cols_array();
+    p[11] = 0.001;
+    let perspective = Transform3d::from_cols_array(p);
+    for t in [perspective, perspective * Transform3d::rotate_y(-0.09) * Transform3d::rotate_x(0.09)] {
+        let Some(gpu) = Gpu::test_headless() else { return };
+        let mut rt = Runtime::new(t, view, (W as f32, H as f32), Env::new(true, 1.0));
+        let mut renderer = Renderer::new(&gpu.device, crate::render::OFFSCREEN_FORMAT);
+        let target = Offscreen::new(&gpu.device, W, H);
+        rt.frame(0.0);
+        renderer.render_runtime_to_offscreen(&gpu.device, &gpu.queue, &target, &mut rt);
+        let img = target.read(&gpu.device);
+        let red = img.as_chunks::<4>().0.iter().filter(|p| p[0] > 128 && p[1] < 64).count();
+        assert!((4600..=5600).contains(&red), "{red} red pixels for a 100×50 element, turned slightly");
+        assert_eq!(px(&img, 110.0, 110.0), [0, 0, 0], "the parent's own area stays clear");
+    }
+}

@@ -698,6 +698,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "card-sheen"
+version = "0.0.1"
+dependencies = [
+ "rune",
+]
+
+[[package]]
 name = "cc"
 version = "1.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"

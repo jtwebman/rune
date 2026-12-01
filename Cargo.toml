@@ -58,6 +58,7 @@ members = [
     "examples/rich-clipboard",
     "examples/matched",
     "examples/launcher",
+    "examples/card-sheen",
     "examples/glass-card",
     "examples/glass-panel",
     "examples/frosted-bar",

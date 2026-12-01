@@ -500,7 +500,8 @@ impl Renderer {
                         frame,
                         // A cached scope's `radii` name its node instead.
                         hole: if cache.is_some() { [0.0; 4] } else { i.radii },
-                        shader: if cache.is_some() { 0 } else { i.border[0] as u32 },
+                        // A projected record's `border` holds its projection, not a shader.
+                        shader: if cache.is_some() || i.layer_proj().is_some() { 0 } else { i.border[0] as u32 },
                     });
             } else if i.kind() == Some(Kind::LayerEnd) {
                     let Some(at) = self.layers.stack.pop() else { continue }; // A stray end closes nothing.
