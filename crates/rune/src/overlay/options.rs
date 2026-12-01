@@ -98,10 +98,10 @@ pub enum KeyPolicy {
     /// As `OnDemand`, except on Wayland layer-shell: `request_keys` sets exclusive keyboard
     /// interactivity, so the overlay keeps the keys wherever the pointer goes until
     /// `OverlayHandle::release_keys` or a hide. Works on every layer-shell version. While it
-    /// holds them no other surface gets keys, so release them as soon as input ends. There is
-    /// no safety net yet: if the app's event loop hangs while it holds them, the whole desktop
-    /// stays without a keyboard until the process exits or is killed. Other hosts treat it as
-    /// `OnDemand`.
+    /// holds them no other surface gets keys, so release them as soon as input ends. As a
+    /// safety net, if the overlay's event loop stops turning for about 2 s while holding
+    /// exclusive keys, Rune releases keyboard interactivity back to the compositor and delivers
+    /// a blur once the loop resumes. Other hosts treat it as `OnDemand`.
     Exclusive,
 }
 
@@ -167,6 +167,9 @@ pub struct OverlayOptions {
     /// can't use it. Read when the surface is made, at each show on Wayland;
     /// `OverlayHandle::set_xwayland_input` changes it.
     pub xwayland_input: bool,
+    /// Wayland layer-shell: ask the compositor not to idle while shown (`zwp_idle_inhibit_manager_v1`).
+    /// Off by default; `OverlayHandle::set_inhibit_idle` changes it later.
+    pub inhibit_idle: bool,
 }
 
 /// Keeps existing exhaustive `OverlaySpec` literals source compatible.
@@ -731,6 +734,9 @@ pub struct OverlayCapabilities {
     /// Wayland toplevel takes no input at all under `OverlayInput::None`, but under `Regions`
     /// its whole surface takes clicks.
     pub click_through: OverlaySupport,
+    /// Whether the overlay can inhibit idle while shown (`zwp_idle_inhibit_manager_v1` on Wayland
+    /// layer-shell). `Unknown` until a surface exists; reading it binds nothing.
+    pub idle_inhibit: OverlaySupport,
 }
 
 impl OverlayCapabilities {
@@ -739,7 +745,7 @@ impl OverlayCapabilities {
     #[cfg_attr(any(target_arch = "wasm32", any(target_os = "ios", target_os = "tvos"), target_os = "android"), allow(dead_code))]
     pub(crate) const fn placed(capture_exclusion: OverlaySupport, nonactivating_keys: OverlaySupport, global_pointer: OverlaySupport) -> Self {
         let s = OverlaySupport::Supported;
-        OverlayCapabilities { capture_exclusion, nonactivating_keys, global_pointer, placement: s, always_on_top: s, click_through: s }
+        OverlayCapabilities { capture_exclusion, nonactivating_keys, global_pointer, placement: s, always_on_top: s, click_through: s, idle_inhibit: OverlaySupport::Unsupported }
     }
 }
 

@@ -15,12 +15,23 @@ pub(in crate::overlay) fn post_step_check(overlay: &mut OverlayFrame<'_>, _info:
     }
     if !overlay.content_resized && let Some(next) = overlay.core.take_live_fit_resize(overlay.app.rt_mut()) {
         #[cfg(all(unix, not(target_os = "macos"), not(any(target_os = "ios", target_os = "tvos")), not(target_os = "android")))]
-        if overlay.core.wayland_request_content_resize(next) {
-            return PostStepCheck::Hold;
+        match overlay.core.wayland_request_content_resize(next) {
+            super::sizing::WaylandContentResize::Hold => return PostStepCheck::Hold,
+            super::sizing::WaylandContentResize::Unchanged => {
+                overlay.content_resized = true;
+            }
+            super::sizing::WaylandContentResize::NotLayer => {
+                overlay.content_resized = true;
+                overlay.pending_content_size = Some(next);
+                return PostStepCheck::Reacquire(ReacquireReason::ContentResize);
+            }
         }
-        overlay.content_resized = true;
-        overlay.pending_content_size = Some(next);
-        return PostStepCheck::Reacquire(ReacquireReason::ContentResize);
+        #[cfg(not(all(unix, not(target_os = "macos"), not(any(target_os = "ios", target_os = "tvos")), not(target_os = "android"))))]
+        {
+            overlay.content_resized = true;
+            overlay.pending_content_size = Some(next);
+            return PostStepCheck::Reacquire(ReacquireReason::ContentResize);
+        }
     }
     #[cfg(target_os = "macos")]
     if !overlay.materials_checked {
@@ -92,6 +103,7 @@ pub(in crate::overlay) fn prepare_reacquire(overlay: &mut OverlayFrame<'_>, reas
             }
             #[cfg(not(any(target_os = "macos", all(target_os = "windows", feature = "windows-system-material"))))]
             overlay.app.rt_mut().paint.set_native_materials(true);
+            overlay.looped = None;
             let more = overlay.app.frame(0.0);
             info.runtime_animating |= more;
             info.animating |= more;
@@ -111,6 +123,7 @@ pub(in crate::overlay) fn prepare_reacquire(overlay: &mut OverlayFrame<'_>, reas
         }
         ReacquireReason::ContentResize => {
             let _ = info;
+            overlay.looped = None;
             overlay.pending_content_size
                 .take()
                 .is_none_or(|next| overlay.core.apply_content_resize_gpu(overlay.app, overlay.event_loop, next))
@@ -151,7 +164,7 @@ pub(in crate::overlay) fn sync_after_step(overlay: &mut OverlayFrame<'_>, info: 
 #[inline]
 pub(in crate::overlay) fn prepare_render(overlay: &mut OverlayFrame<'_>, drawable: wgpu::SurfaceTexture, _info: &mut StepInfo) -> RenderPrep<PreparedOverlayFrame> {
     let (Some(live), Some(renderer), Some(gpu)) = (
-        overlay.core.surface.live(),
+        overlay.core.surface.live_mut(),
         overlay.core.renderer.as_mut(),
         overlay.core.gpu.as_ref(),
     ) else {
@@ -163,8 +176,36 @@ pub(in crate::overlay) fn prepare_render(overlay: &mut OverlayFrame<'_>, drawabl
         ..Default::default()
     });
     let size = (live.config.width, live.config.height);
-    prepare_gpu_resources(renderer, gpu, overlay.app.rt_mut(), size, true);
+    let images_changed = overlay.app.rt().images.pages.iter().any(|p| p.dirty.is_some());
+    {
+        let rt = overlay.app.rt_mut();
+        prepare_gpu_resources(renderer, gpu, rt, size, true);
+        renderer.next_instances(rt.paint_count(), overlay.looped.clone());
+    }
     let encoder = create_frame_encoder(gpu);
+    // On a loop-only frame, redraw only where the loop drew into the renderer's kept frame and
+    // copy or blit it into the drawable; otherwise record this frame's baseline for the next.
+    {
+        let rt = overlay.app.rt();
+        let clear = [0.0; 4];
+        let copy_dst = live.config.usage.contains(wgpu::TextureUsages::COPY_DST);
+        let whole = live.alpha.is_some() || images_changed || overlay.app.has_compositor();
+        let swap = crate::window::surface_generation(&live.surface);
+        let atlas = crate::window::damage::GlyphAtlas::of(&rt.text.atlas);
+        let armed = if !whole
+            && let Some(p) = overlay.looped.as_deref()
+            && live.damage.can_patch_loop(&rt.instances, p, size, clear, swap, atlas).is_ok()
+            && renderer.arm_loop(&gpu.device, &gpu.queue, rt.paint_count(), &rt.instances, p, clear, size, live.config.format, copy_dst).is_ok()
+        {
+            live.damage.patched(&rt.instances, p);
+            true
+        } else {
+            false
+        };
+        if !armed {
+            let _ = live.damage.plan(&rt.instances, size, clear, swap, atlas, !whole);
+        }
+    }
     RenderPrep::Ready(PreparedOverlayFrame { frame: drawable, view, encoder, target_format, size })
 }
 
@@ -195,6 +236,8 @@ pub(in crate::overlay) fn render(overlay: &mut OverlayFrame<'_>, prepared: &mut 
         draw_ui(renderer, gpu, &mut prepared.encoder, target, overlay.app.rt_mut(), prepared.size, [0.0; 4]);
         false
     };
+    // Every frame, so a frame drawn whole leaves the renderer's kept frame behind.
+    let _ = renderer.damage_drawn();
     if let Some(alpha) = &live.alpha {
         alpha.draw(&mut prepared.encoder, &prepared.view);
     }
@@ -307,10 +350,14 @@ pub(in crate::overlay) fn settle(overlay: &mut OverlayFrame<'_>, submitted: Inst
     if !overlay.prewarm { overlay.core.meter.presented(); overlay.core.note_presented(submitted); }
     overlay.core.dirty = false;
 
+    let gpu_live = overlay.core.gpu.as_ref().is_some_and(|g| !g.is_lost());
     let Some(live) = overlay.core.surface.live_mut() else {
         overlay.more = false;
         return;
     };
+    if !overlay.prewarm && gpu_live {
+        live.presented_once = true;
+    }
     #[cfg(target_os = "macos")]
     let next_tick = live.pacing.as_ref().filter(|p| !overlay.prewarm && p.paced()).map(|p| submitted + Duration::from_secs_f64(1.0 / p.refresh_hz()));
     #[cfg(not(target_os = "macos"))]

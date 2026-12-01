@@ -50,6 +50,19 @@ impl AnyHost for Host {
         #[cfg(target_os = "linux")]
         self.app.rt_mut().primary_selection_lost();
     }
+    #[cfg(all(unix, not(target_os = "macos"), not(any(target_os = "ios", target_os = "tvos")), not(target_os = "android")))]
+    fn primary_text_wanted(&mut self, source: u64) -> bool {
+        #[cfg(target_os = "linux")]
+        if self.app.rt_mut().primary_text_wanted(source) {
+            use crate::window::DriverBridge;
+            self.app.driver(|rt, app| rt.serve_primary(app));
+            self.clipboard.flush_core(self.app.rt_mut());
+            return true;
+        }
+        #[cfg(not(target_os = "linux"))]
+        let _ = source;
+        false
+    }
     fn finished(&self) -> bool { self.life.finished() }
     fn has_pending_overlays(&self) -> bool { self.shared.has_overlays() }
     fn take_pending_overlays(&mut self) -> Vec<Box<dyn crate::overlay::PendingOverlay>> {
@@ -149,6 +162,7 @@ impl AnyHost for Host {
         // protocol order while leaving `self.gpu` and `self.app` untouched for fast exit.
         #[cfg(all(unix, not(target_os = "macos"), not(any(target_os = "ios", target_os = "tvos")), not(target_os = "android")))]
         if self.wayland {
+            self.flush_wayland_external_links(None);
             self.notify_window_released();
             self.win = None;
         }
@@ -355,12 +369,16 @@ impl Host {
         #[cfg(all(unix, not(target_os = "macos"), not(any(target_os = "ios", target_os = "tvos")), not(target_os = "android")))]
         {
             self.cancel_wayland_activation();
+            self.flush_wayland_external_links(None);
             self.wayland_drop_closed();
         }
     }
 
     fn quit_hook_in_turn(&mut self) {
-        if quit_hook_core(&mut *self.app, &mut self.clipboard, self.life) && let Some(w) = self.shown_win() {
+        let redraw = quit_hook_core(&mut *self.app, &mut self.clipboard, self.life);
+        #[cfg(all(unix, not(target_os = "macos"), not(any(target_os = "ios", target_os = "tvos")), not(target_os = "android")))]
+        self.flush_wayland_external_links(None);
+        if redraw && let Some(w) = self.shown_win() {
             w.request_redraw();
         }
     }
@@ -418,7 +436,7 @@ impl Host {
         #[cfg(target_os = "windows")]
         self.watch_resize_sync(crate::time::now());
         #[cfg(all(unix, not(target_os = "macos"), not(any(target_os = "ios", target_os = "tvos")), not(target_os = "android")))]
-        self.poll_wayland_activation(crate::time::now());
+        self.poll_wayland_activation(event_loop, crate::time::now());
         #[cfg(all(unix, not(target_os = "macos"), not(any(target_os = "ios", target_os = "tvos")), not(target_os = "android")))]
         if let Some(attempt) = self.win.as_ref().and_then(|w| w.native.drop_binding.grace_attempt())
             && self.win.as_ref().and_then(|w| w.native.drop_binding.deadline()).is_some_and(|due| due <= crate::time::now())
@@ -545,8 +563,9 @@ impl Host {
         self.flush_files(event_loop);
         #[cfg(all(unix, not(target_os = "macos"), not(any(target_os = "ios", target_os = "tvos")), not(target_os = "android")))]
         {
+            self.flush_deferred_open_urls(Some(event_loop));
             self.poll_wayland_backdrop();
-            self.poll_wayland_activation(crate::time::now());
+            self.poll_wayland_activation(event_loop, crate::time::now());
         }
         self.drain_frame_presented();
         // Another window switched the font families (`Tx::set_font_families`).

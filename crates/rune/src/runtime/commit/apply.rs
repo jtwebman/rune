@@ -11,12 +11,13 @@ impl RuntimeCore {
     /// state (or latched a follow-up focus request), so `commit` can reflect it in the same frame.
     pub(in crate::runtime) fn apply(&mut self, app: &mut dyn AppDriver, measured: Measured, tx: &Tx) -> bool {
         let _apply_time = crate::frame::profile::Scope::new(crate::frame::profile::Phase::Apply);
-        let Measured { layout: mut taffy, mut nodes, reduced_motion, time_scale, defaults, titlebar, caret_read, wm_state_read, primary_pointer_read, memo_flattened, memo_reused, taken_paths, above_fit_styles, .. } = measured;
+        let Measured { layout: mut taffy, mut nodes, reduced_motion, time_scale, defaults, titlebar, caret_read, window_size_read, wm_state_read, primary_pointer_read, memo_flattened, memo_reused, taken_paths, above_fit_styles, .. } = measured;
         let rebound_press = self.rebound_press_path(&nodes);
         self.commit.defaults = defaults;
         if crate::tooling::interaction::active() { self.interaction_reused(&memo_reused); }
         let mut scratch = std::mem::take(&mut self.commit.apply_scratch);
         self.edit.caret_watch = caret_read;
+        if let Some(read) = window_size_read { self.commit.set_window_size_read(read); }
         if let Some(read) = wm_state_read { self.host.wm_state_read = read; }
         if let Some(read) = primary_pointer_read { self.host.primary_pointer_read = read; }
         let reduced_motion_unchanged = reduced_motion == self.reduced_motion;
@@ -311,7 +312,7 @@ impl RuntimeCore {
                     && nodes[i].transition.as_ref().is_none_or(|t| t.insertion == rune_motion::Effect::IDENTITY)
                     && !was_exiting
                     && !self.reduced_motion;
-                let mount = if enters_at_once || nodes[i].virtual_mount || quiet_row || self.enters_unseen(&nodes, &unseen, i) { Mount::Initial } else { Mount::Animated };
+                let mount = if enters_at_once || nodes[i].instant_entrances || nodes[i].virtual_mount || quiet_row || self.enters_unseen(&nodes, &unseen, i) { Mount::Initial } else { Mount::Animated };
                 match nodes[i].transition_motion.as_deref() {
                     Some(&(enter, exit)) => self.scene.set_transition_motion(id, enter, exit),
                     None => self.scene.clear_transition_motion(id),
@@ -363,6 +364,7 @@ impl RuntimeCore {
                 if !out_of_sight && !nodes[i].instant_changes && live_row.is_some_and(|(root, _)| root == i) {
                     reorder_jump = shift.unwrap_or(0.0);
                 }
+                let live_rect = nodes[i].has_live_rect();
                 let frame_motion = nodes[i].frame_motion.as_deref().copied();
                 let layout_anim = if out_of_sight || held.get(i).copied().unwrap_or(false) {
                     LayoutAnim::INSTANT
@@ -372,7 +374,7 @@ impl RuntimeCore {
                     // do `animate_layout` contents inside the row.
                     // A flying row's path restarts from where it is drawn, with no slide on top.
                     if !self.motion.flying.iter().any(|f| f.0 == id) {
-                        if let Some(drawn) = self.scene.get(id, prop::FRAME) { row_jump = drawn.y - scene_rect.y; }
+                        if !live_rect && let Some(drawn) = self.scene.get(id, prop::FRAME) { row_jump = drawn.y - scene_rect.y; }
                         reorder_jump = self.reorder_jump(&nodes, i);
                     }
                     if let Some(anim) = frame_motion {
@@ -408,8 +410,10 @@ impl RuntimeCore {
                 // A growth row lays out its contents at once. When the top of a parent's contents
                 // moves in it (a padding, gap or margin above its first child changed), they all
                 // slide from where they were drawn; a sibling's new size still moves the ones
-                // under it at once, as the row's growth reveals it.
-                if nodes[i].in_row == RowLayout::Snaps && !stack_row && (!lands || (shift.is_some() && !nodes[i].instant_changes)) && !tx.relayout && !follows_window && !out_of_sight
+                // under it at once, as the row's growth reveals it. A `live_rect` node's scene
+                // frame comes from its live binding rather than layout, so it neither measures
+                // nor rides a layout top shift.
+                if nodes[i].in_row == RowLayout::Snaps && !stack_row && !live_rect && (!lands || (shift.is_some() && !nodes[i].instant_changes)) && !tx.relayout && !follows_window && !out_of_sight
                     && let Some(p) = nodes[i].parent
                 {
                     let rides_bottom = nodes[i].cold.get().is_some_and(|c| c.ride_bottom.is_some());
@@ -448,7 +452,7 @@ impl RuntimeCore {
                         let [drawn, speed] = self.motion.launches_mut().restart(&self.scene, id);
                         self.scene.retarget_drawn(id, scene_rect, la.screen(), drawn, speed);
                     }
-                } else if !nodes[i].live.iter().any(|b| b.property == crate::live::Property::Rect) {
+                } else if !live_rect {
                     // Springing to a new place, it slides from where it was drawn: a flight
                     // under it, headed for its target, lands or re-aims.
                     let was = self.scene.store().target(id, prop::FRAME).or_else(|| self.scene.get(id, prop::FRAME));
@@ -641,6 +645,7 @@ impl RuntimeCore {
                     e.max = 0.0;
                     e.held = false;
                     e.still();
+                    let _ = e.snap_phase.step(SnapEvent::Concealed);
                     e.slack = scroll_bottom::Slack::landed(self.viewport);
                     e.x = AxisScroll::default();
                 }
@@ -711,7 +716,7 @@ impl RuntimeCore {
         self.motion.sync_loops(&self.tree.nodes, &self.scene, self.t, self.clock, self.time_scale, time_scaled, any_loop, tx.commit.lands() || self.reduced_motion);
         taffy.compact_if_sparse(|me, slot| self.tree.nodes[me as usize].taffy = slot);
         self.commit.layout = taffy;
-        self.commit.reuse.built(self.env.scale, self.paint.srgb_blend(), above_fit_styles);
+        self.commit.reuse.built(self.env.scale, self.cx_window_size(), self.paint.srgb_blend(), above_fit_styles);
         self.text.end_commit();
         self.commit.dirty = false;
         self.commit.relayout = false;

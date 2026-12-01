@@ -59,6 +59,8 @@ pub struct Tx {
     pub(crate) physical_key: Option<crate::PhysicalKeyCode>,
     pub(crate) key_base: Option<char>,
     pub(crate) focused: Option<String>,
+    /// `Tx::text_focused`.
+    pub(crate) text_focused: bool,
     /// Full tree path of the focused element, for [`Tx::focus_within`].
     pub(crate) focused_path: Option<String>,
     /// Focused inline link id (when focus sits on a [`Link`](crate::Link)), for [`Tx::focus_within`].
@@ -296,7 +298,7 @@ impl Tx {
     /// `update`—while the window or overlay is idle (not mid-animation). The hold releases
     /// immediately and requests a redraw on any non-quiet off-thread wake
     /// ([`AppHandle::wake`](crate::AppHandle::wake),
-    /// [`OverlayHandle::wake`](crate::OverlayHandle::wake), `update`, or [`Live`](crate::Live)
+    /// [`OverlayHandle::update`](crate::OverlayHandle::update), `update`, or [`Live`](crate::Live)
     /// change), new user input that does not itself re-arm a hold, a resize, scale-factor, focus,
     /// or occlusion change, or when `max` elapses on the host clock.
     ///

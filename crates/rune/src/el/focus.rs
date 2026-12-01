@@ -524,7 +524,10 @@ impl El {
         self.cold_mut().focus.set_value = Some(Rc::new(move |s, value, tx| f(downcast::<S>(s), value, tx)));
         self
     }
-    /// Return focus to this keyed trigger (or its first focusable child) when removed.
+    /// Return focus to this keyed trigger (or its first focusable child) when removed. With
+    /// [`Cx::focus_into_popovers`](crate::Cx::focus_into_popovers) set, a non-modal dialog (role
+    /// `"dialog"`, a popover's content) with it that mounts while the keyboard has focus on the
+    /// trigger takes focus: its [`El::autofocus`] control, else its first focusable one.
     pub fn focus_return(mut self, trigger: impl Into<String>) -> Self {
         self.cold_mut().focus.return_to = Some(trigger.into());
         self
@@ -679,6 +682,17 @@ impl El {
     /// dismissal (as HTML's `<dialog closedby="none">`): the modal's own controls close it.
     pub fn modal_trap(mut self) -> Self {
         self.handlers.modal = Some(ModalSpec { outside: false, wheel_outside: false, secondary_repost: None, dismiss: None });
+        self
+    }
+    /// Escape closes this open surface, wherever focus is, as a web popover's light dismiss:
+    /// `f` runs for an unmodified Escape, once per press, that the focused element's own key
+    /// handlers (`on_key_preview`, `on_key`, `on_input_key`) passed on, before a focused field's
+    /// blur or a modal's dismissal, unless an input method is composing. The topmost such surface
+    /// hears it; one behind an open modal doesn't (the modal's Escape comes first), one inside it
+    /// does. Focus inside goes back to the trigger ([`El::focus_return`]).
+    /// rune-kit's `Popover` gives its content one from its close callback.
+    pub fn on_escape<S: 'static>(mut self, f: impl Fn(&mut S, &mut Tx) + 'static) -> Self {
+        self.handlers.on_escape = Some(Rc::new(move |s, tx| f(downcast::<S>(s), tx)));
         self
     }
     pub fn modal_click_outside(mut self, enabled: bool) -> Self {

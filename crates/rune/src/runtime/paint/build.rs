@@ -42,7 +42,11 @@ impl RuntimeCore {
         self.paint.animated_icons = false;
         self.paint.animated_icons_shown = false;
         self.paint.node_animated_icon = false;
+        self.paint.caret_blink_seen = false;
         self.paint.icon_anim_wake = None;
+        if self.host.window_focused == Some(true) && self.frame.live.visible() && !self.reduced_motion && self.time_scale > 0.0 {
+            self.edit.caret_blink.tick_if_due(self.clock, self.host.system_caret_blink);
+        }
         let now = crate::time::now();
         let video_clock = match self.wall_start {
             None => crate::video::Clock::Virtual(self.clock),
@@ -178,8 +182,9 @@ impl RuntimeCore {
                     pcold_buf = Some(pc);
                 } else {
                     // Never draw an anchored overlay at (0, 0) when its anchor cannot be resolved.
-                    let path = self.tree.nodes[i].path.clone();
-                    if self.paint.unresolved_anchor_warnings.insert((path.clone(), a.key.clone())) {
+                    let path = &self.tree.nodes[i].path;
+                    if !self.paint.unresolved_anchor_warnings.iter().any(|(p, k)| p == path && k == &a.key) {
+                        self.paint.unresolved_anchor_warnings.insert((path.clone(), a.key.clone()));
                         eprintln!("rune: anchored overlay {path:?} could not resolve anchor {:?}; suppressed (never drawn at origin)", a.key);
                     }
                     pinh.set_anchor_hidden(true);
@@ -416,7 +421,7 @@ impl RuntimeCore {
             let r_exact = if snap_disabled { rect_pt.map(|v| v * s) } else { rect_pt.map(snap_px) };
             // A node the visibility test below culls paints nothing, and any clip it hands down is
             // off screen too, so it keeps its exact edges.
-            let rigid = pinh.rigid.map(|v| v * s);
+            let rigid = [pinh.rigid[0] * s, pinh.rigid[1] * s + pcold.snap_phase];
             let can_snap = !snap_disabled && p.transform.rotate == 0.0 && n.vis.cold.get().is_none_or(|c| c.transform_3d.is_none())
                 && !(paint_state::PaintState::slide_glides(&self.tree.nodes, &self.motion, self.reduced_motion, i)
                     && !paint_state::PaintState::slide_pair(&self.tree.nodes, &self.motion, i));
@@ -699,10 +704,24 @@ impl RuntimeCore {
                 let offset = self.stuck_offset(i, p.rect.edges()[3]).unwrap_or(st.offset);
                 let held = self.bottom_offset(i, p.rect.edges()[3]).is_some_and(|b| (offset - b).abs() < 0.5);
                 let exact = offset as f32 + st.slack.height();
-                let (drawn, hold) = st.drawn.draw(exact, st.offset as f32, st.pinned(), s);
+                let pinned = st.pinned();
+                let (drawn, hold) = st.drawn.draw(exact, st.offset as f32, pinned, s);
+                let commit_gen = self.commit.commit_gen();
+                let sample = st.snap_phase.needs_sample(commit_gen, pinned, s).then(|| self.scroll_snap_sample(i));
+                let phase_px = if let Some(st) = self.scroll.scrolls.get_mut(&self.tree.nodes[i].id) {
+                    (st.held, st.drawn) = (held, hold);
+                    match sample {
+                        Some((tail, tail_settled, virtual_before)) => st.snap_phase.step(SnapEvent::Paint {
+                            commit_gen, drawn, pinned, tail, tail_settled, virtual_before, scale: s,
+                        }),
+                        None => st.snap_phase.step(SnapEvent::Still { drawn }),
+                    }
+                } else {
+                    0.0
+                };
                 dy -= drawn;
                 next_rigid[1] -= drawn;
-                if let Some(st) = self.scroll.scrolls.get_mut(&self.tree.nodes[i].id) { (st.held, st.drawn) = (held, hold); }
+                next_cold.snap_phase = scroll::drawn::wrap_phase_px(f64::from(next_cold.snap_phase) + f64::from(phase_px));
             }
             let (mut scale, mut anchor, mut anchor_to, mut dx) = (sc, anchor, anchor_to, pinh.dx);
             if n.scroll_axes.x() && let Some(st) = self.scroll.scrolls.get_mut(&self.tree.nodes[i].id) {
@@ -761,6 +780,7 @@ impl RuntimeCore {
             next_cold.snap_parent = snap_rest.filter(|_| {
                 cover.is_none()
                     && next_rigid == pinh.rigid
+                    && next_cold.snap_phase == pcold.snap_phase
                     && pixel_snap::frames(&n.vis)
                     && (self.tree.nodes.get(i + 1).is_some_and(|c| c.parent == Some(i))
                         || self.scene.exiting().iter().any(|&eid| {
@@ -805,6 +825,9 @@ impl RuntimeCore {
                 self.fade_below_header(i, s);
             }
             self.keep_painted(i, !self.paint.node_animated_icon && own_turn.is_none() && !opens_snap_layer && snap_layer == 0 && !in_cache && !skip_paint && cover.is_none() && !is_flight && !raised, Some(paint_keep::ShiftNode { screen_r, r, rect_pt, m, visible, can_snap, gliding, isolate, unmasked: p.mask.is_none(), hover_owner, effective_opacity }));
+        }
+        if !self.paint.caret_blink_seen {
+            self.edit.caret_blink.deactivate();
         }
         if !self.paint.icon_anim_mounts.is_empty() {
             self.paint.icon_anim_mounts.retain(|(id, _), _| self.tree.node_index.contains_key(id));

@@ -93,6 +93,8 @@ pub(crate) struct ElCold {
     pub(crate) lead: Option<(Spring, Spring)>,
     /// `El::animated_changes`: an ancestor's `El::instant_changes` stops here.
     pub(crate) animated_changes: bool,
+    /// `El::instant_entrances`: what this subtree gains mounts whole.
+    pub(crate) instant_entrances: bool,
     /// `El::ime_option_as_alt` / `El::ime_option_as_alt_mode`.
     pub(crate) option_as_alt: OptionAsAlt,
     /// `El::ime_purpose`.
@@ -143,6 +145,8 @@ pub(crate) struct ElCold {
     pub(crate) help_side: Option<crate::Side>,
     /// `El::help_delay`: seconds before the tooltip shows; None for `HelpLook::delay` / `Runtime::help_delay`.
     pub(crate) help_delay: Option<f64>,
+    /// `El::help_anchor`: key or key path of the element the tooltip places against; None for this element.
+    pub(crate) help_anchor: Option<String>,
     /// `El::help_open`: the tooltip shows whatever the pointer does.
     pub(crate) help_open: bool,
     pub(crate) material: Option<(crate::SystemMaterial, crate::MaterialParams)>,
@@ -185,6 +189,7 @@ impl Empty for ElCold {
         opacity_motion: None,
         lead: None,
         animated_changes: false,
+        instant_entrances: false,
         option_as_alt: OptionAsAlt::None,
         ime_purpose: ImePurpose::Normal,
         window_resize: None,
@@ -216,6 +221,7 @@ impl Empty for ElCold {
         help_cut: false,
         help_side: None,
         help_delay: None,
+        help_anchor: None,
         help_open: false,
         material: None,
         aspect_fit: 0.0,

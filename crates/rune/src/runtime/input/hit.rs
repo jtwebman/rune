@@ -363,21 +363,25 @@ impl RuntimeCore {
     }
 
     /// The topmost live, allowed element in `hits` under (x, y), in paint order.
+    #[inline]
     pub(in crate::runtime) fn top_hit(&self, x: f32, y: f32) -> Option<usize> {
-        self.hit.find_hit(|id, r| {
-            if !self.hit_contains(id, r, x, y) { return None; }
-            let i = *self.tree.node_index.get(&id)?;
-            (!self.subtree_exiting(i) && self.allowed(i)).then_some(i)
-        })
+        self.top_hit_where(x, y, |_| true)
     }
 
     /// [`Self::top_hit`] for hover: a layer that hover passes through (`El::hover_passes_below`)
     /// doesn't count, so what lies under it hovers as with no layer there.
+    #[inline]
     pub(in crate::runtime) fn top_hover_hit(&self, x: f32, y: f32) -> Option<usize> {
+        self.top_hit_where(x, y, |i| !self.tree.nodes[i].focus.hover_below)
+    }
+
+    /// [`Self::top_hit`] taking only elements `accept` allows.
+    #[inline]
+    fn top_hit_where(&self, x: f32, y: f32, accept: impl Fn(usize) -> bool) -> Option<usize> {
         self.hit.find_hit(|id, r| {
             if !self.hit_contains(id, r, x, y) { return None; }
             let i = *self.tree.node_index.get(&id)?;
-            (!self.subtree_exiting(i) && self.allowed(i) && !self.tree.nodes[i].focus.hover_below).then_some(i)
+            (!self.subtree_exiting(i) && self.allowed(i) && accept(i)).then_some(i)
         })
     }
 
@@ -483,7 +487,16 @@ impl RuntimeCore {
         let mut p = n.parent;
         while let Some(a) = p {
             if self.subtree_exiting(a) || !self.allowed(a) || self.tree.nodes[a].handlers.modal.is_some() { break; }
-            if handles(&self.tree.nodes[a]) { return a; }
+            if handles(&self.tree.nodes[a]) {
+                // A `claims_drag_axis` container leaves selectable text to select under a mouse
+                // and only claims a finger past touch slop.
+                if self.tree.nodes[a].handlers.claims_drag_axis.is_some()
+                    && self.drags_with(a, crate::PointerButton::Primary)
+                {
+                    break;
+                }
+                return a;
+            }
             p = self.tree.nodes[a].parent;
         }
         i

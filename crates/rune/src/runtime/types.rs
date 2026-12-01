@@ -84,6 +84,8 @@ pub(crate) struct NodeCold {
     pub(super) help_side: Option<crate::Side>,
     /// `El::help_delay`.
     pub(super) help_delay: Option<f64>,
+    /// `El::help_anchor`.
+    pub(super) help_anchor: Option<String>,
     /// `El::help_open`.
     pub(super) help_open: bool,
     /// `El::data`.
@@ -130,6 +132,7 @@ impl crate::cold::Empty for NodeCold {
         help_cut: false,
         help_side: None,
         help_delay: None,
+        help_anchor: None,
         help_open: false,
         data: Vec::new(),
         #[cfg(debug_assertions)]
@@ -176,6 +179,8 @@ pub(crate) struct Node {
     pub(super) instant_changes: bool,
     /// `El::animated_changes` set directly on this element: stops an ancestor's `instant_changes`.
     pub(super) animated_changes: bool,
+    /// Inside an `El::instant_entrances` element, or one itself: it mounts whole.
+    pub(super) instant_entrances: bool,
     pub(super) streaming: bool,
     pub(super) whole: bool,
     /// Inside an `El::inert` subtree (this element or an ancestor).
@@ -231,6 +236,12 @@ impl Node {
         &mut self.cold
     }
 
+    /// Whether a live `Rect` binding (`El::live_rect`) owns this node's scene frame.
+    #[inline]
+    pub(super) fn has_live_rect(&self) -> bool {
+        self.cold.get().is_some_and(|c| c.live.iter().any(|b| b.property == crate::live::Property::Rect))
+    }
+
     #[inline]
     pub(super) fn clear_run_layout(&mut self) {
         if self.cold.get().is_some_and(|c| c.run_layout.is_some()) {
@@ -276,6 +287,7 @@ impl Node {
             width_leads: false,
             instant_changes: old.instant_changes,
             animated_changes: old.animated_changes,
+            instant_entrances: old.instant_entrances,
             streaming: false,
             whole: false,
             inert: false,
@@ -398,6 +410,9 @@ pub(crate) struct ScrollState {
     pub(crate) drawn_x: f32,
     /// Where it drew the vertical offset, and the pinned end's hold (`scroll_drawn`).
     pub(crate) drawn: PixelHold,
+    /// Reflow and virtual-window sub-pixel phase absorbed into `offset` so stationary rows keep
+    /// their pixel-snap phase across resize/reflow commits (`scroll_drawn::SnapPhase`).
+    pub(super) snap_phase: SnapPhase,
     /// Room freed under a pinned growth stack, held under its last row (see `step_slack`).
     pub(super) slack: scroll_bottom::Slack,
     /// The horizontal axis of `El::scroll_x` and `El::scroll_xy`; all zero on a vertical one.

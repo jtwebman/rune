@@ -30,10 +30,7 @@ impl El {
     /// # ;
     /// ```
     pub fn isolate(mut self, range: Range<usize>, dir: Direction) -> Self {
-        if self.cold.input.is_some() {
-            return self;
-        }
-        let Some(t) = &mut self.text else { return self };
+        let Some(t) = self.static_text_mut() else { return self };
         let ok = range.start < range.end && range.end <= t.content.len() && t.content.is_char_boundary(range.start) && t.content.is_char_boundary(range.end);
         let (a, b) = (range.start as u32, range.end as u32);
         if !ok || t.cold.isolates.iter().any(|&(s, e, _)| s < b && a < e) {
@@ -114,6 +111,9 @@ impl TextSpec {
         }
         for b in &mut cold.span_boxes {
             (b.start, b.end) = marked.range(b.start, b.end);
+        }
+        for r in &mut cold.no_wrap_ranges {
+            *r = marked.range(r.0, r.1);
         }
         for b in &mut cold.inline_boxes {
             b.at = marked.range(b.at, b.at).0;

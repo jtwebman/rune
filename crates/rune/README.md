@@ -343,30 +343,35 @@ Rune's core crate: views, layout, animation, rendering, text and the native shel
   Global shortcuts and native menu key equivalents are handled before the window sees the key.
   1. Return and Escape while a field composes (IME preedit), or while `App::on_ime`'s editor
      does, go to the composition and no further.
-  2. `El::on_key_preview` handlers on the focused element's allowed ancestors down to the focused
+  2. The window's `App::on_key_capture`, whatever has focus (a modal included), unless an input
+     method is composing: a keymap's first look. `tx.text_focused()` says whether a text field
+     has focus.
+  3. `El::on_key_preview` handlers on the focused element's allowed ancestors down to the focused
      element itself, outermost first (DOM capture-phase `keydown` / WPF `PreviewKeyDown`),
      including while a text field has focus; stops at an active modal or inert boundary, never
      runs on key-up, and does not make a container focusable or a Tab stop.
-  3. `El::on_key` and state-independent `El::on_key_any` handlers on the focused element and
+  4. `El::on_key` and state-independent `El::on_key_any` handlers on the focused element and
      its allowed ancestors, innermost first (skipped while a text field has focus).
-  4. Return, with no modifiers, presses the window's (or open modal's) `default_button()`
+  5. Return, with no modifiers, presses the window's (or open modal's) `default_button()`
      unless the focused element takes Return (see the table below).
-  5. Nothing focused: the window's `on_key`, with `tx.focused()` `None`.
-  6. The focused field's `on_input_key`.
-  7. Focus navigation: Escape dismisses the open modal, Tab and Shift-Tab move focus, a
+  6. Nothing focused: the window's `on_key`, with `tx.focused()` `None`.
+  7. The focused field's `on_input_key`. Then an unmodified Escape closes the topmost open
+     surface with `El::on_escape` (a popover), unless it is behind an open modal.
+  8. Focus navigation: Escape dismisses the open modal, Tab and Shift-Tab move focus (on macOS
+     Option-Tab too with `Cx::option_tab`, through every control whatever Keyboard navigation says), a
      focused slider's arrows and Page Up and Down step it (`on_step`) and Home and End take it
      to its ends (`on_step_limit`), arrows, Home, End, Page Up/Down and type-select move inside
      (or enter from a focused container of) a `focus_group`, Space, `Alt+Down`, or Up and Down
      open a focused popup button (role `combobox`), Space presses the focused control, and Return
      presses a focused `press_on_return()` (or `Cx::press_on_return()`) control, row or link. Past Tab, keys with Shift do
      none of this (typed capitals still type-select); they go on.
-  8. The focused text field's editor.
-  9. The window's `on_key` again, now with `tx.focused()` naming the focused element (or link), for keys
+  9. The focused text field's editor.
+  10. The window's `on_key` again, now with `tx.focused()` naming the focused element (or link), for keys
      the focused control passed on.
-  10. Selected text, for its copy keys (plain Cmd+A and Cmd+C): an app's `on_key` that takes
+  11. Selected text, for its copy keys (plain Cmd+A and Cmd+C): an app's `on_key` that takes
       them wins, as a menu key equivalent wins over an AppKit text view. A focused text field
-      keeps its own at step 8.
-  11. Page Up, Page Down, Home and End scroll the nearest scroll view around the focused
+      keeps its own at step 9.
+  12. Page Up, Page Down, Home and End scroll the nearest scroll view around the focused
      element, else around the pointer, else the first in the tree, skipping any whose content
      fits: a chat's short composer passes them to the message list beside it. A view that
      overflows keeps them, even at the edge a key moves toward (where it does nothing), as an
@@ -432,7 +437,8 @@ Rune's core crate: views, layout, animation, rendering, text and the native shel
   visual line edges (keeping Cmd+Home/End and Ctrl+Home/End on the document's ends) with
   `El::line_home_end(true)` or `TextEdit::set_line_home_end(true)` / `with_line_home_end(true)`.
 - **Periodic and finite loops**: `.looping(rune_motion::LoopSpec::opacity(..))`, `LoopSpec::rotation(period)`
-  (icon quads), `LoopSpec::slide(period, from, to)` (optionally bounded to `n` sweeps with `.loop_times(n)`,
+  (icon quads; chain `.fps(hz)` to wake on its own timer instead of the display rate, with `Cycle::DISPLAY_RATE`
+  as the default), `LoopSpec::slide(period, from, to)` (optionally bounded to `n` sweeps with `.loop_times(n)`,
   resting at `to` and sleeping once finished), and `El::sequence(Sequence::new(BEATS).repeating())`.
   Tracks use animation time, preserve phase when retimed and only request frames
   while visible through ancestor clips. Removal cools smoothly via amplitude. Reduced
@@ -3594,6 +3600,20 @@ and its goldens are unchanged. `examples/lab` uses it to composite `rune-light` 
   logging. On macOS, engines that need render bundles, indirect draws, occlusion queries, or
   other wgpu features beyond Rune's native Metal subset should opt into
   `App::gpu_backend(GpuBackend::Wgpu)` and `prewarm_gpu_on(GpuBackend::Wgpu)`.
+- **Uploading and building from worker threads.** `Frame::gpu_handle()` returns a `GpuHandle`
+  (`Clone`, `Send + Sync`) that lends the frame's device and queue to any thread:
+  `handle.with(|device, queue| ..)` uploads buffers and atlases and builds pipelines ahead of the
+  frame, and returns `None` once `handle.is_lost()`: the device was lost or Rune let it go. A
+  handle holds the device weakly, so it never keeps a lost device alive; drop what was made on it
+  when it's lost, and take a new handle when `Frame::device_key()` changes (`handle.key()` is the
+  key of the frames it draws in).
+- **Pipeline caches.** Rune's native Metal device has `Features::PIPELINE_CACHE`:
+  `device.create_pipeline_cache` with the bytes an earlier `PipelineCache::get_data` returned, passed
+  as a pipeline descriptor's `cache`, makes the pipelines it holds without compiling them for the
+  GPU (vello's: about 7 ms instead of 0.3 to 2 s cold). Data from another GPU, macOS build or format
+  starts an empty cache and compiles as usual; it never fails. Loading and `get_data` go through a
+  temporary file, so make and save caches off the frame (a `GpuHandle` worker). wgpu's Metal
+  backend has no pipeline cache: check the feature and pass `None` there.
 - **Terminal GPU loss policy (`GpuLossPolicy::Terminal`).** Apps embedding a renderer with
   device-bound resources that cannot silently migrate to a replacement device can opt in via
   `App::gpu_loss_policy(GpuLossPolicy::Terminal)` or `WindowSpec::gpu_loss_policy`. The first GPU

@@ -120,12 +120,7 @@ impl Host {
             self.reset_frame_presented();
         }
         if let Some(after) = self.app.rt_mut().shell_request.take().and_then(Shell::after) {
-            let suppress = crate::quit::start_programmatic_quit(after);
-            self.app.popup_cancel(&mut self.popup);
-            self.app.file_dialog_cancel(&mut self.file_dialog);
-            if !suppress {
-                event_loop.exit();
-            }
+            self.quit_from(event_loop, after);
             return;
         }
         if !self.keep_running {
@@ -136,6 +131,7 @@ impl Host {
             #[cfg(all(unix, not(target_os = "macos"), not(any(target_os = "ios", target_os = "tvos")), not(target_os = "android")))]
             {
                 self.cancel_wayland_activation();
+                self.flush_wayland_external_links(None);
                 self.wayland_drop_closed();
             }
             if !ends && let Some(w) = &mut self.win { w.apply_pointer_lock_core(self.app.rt_mut(), false); w.apply_cursor_core(self.app.rt(), false); w.hide(); }
@@ -153,6 +149,8 @@ impl Host {
         self.app.run_on_close();
         // Before the window hides or the app exits: a lock or clear must reach the worker.
         self.clipboard.flush_core(self.app.rt_mut());
+        #[cfg(all(unix, not(target_os = "macos"), not(any(target_os = "ios", target_os = "tvos")), not(target_os = "android")))]
+        self.flush_wayland_external_links(None);
     }
 
     pub(in crate::window) fn hide(&mut self, event_loop: &ActiveEventLoop) {
@@ -227,7 +225,10 @@ impl Host {
     /// that loses its surface does the same from `draw` (`Host::replace_lost_surface`).
     pub(in crate::window) fn wind_down(&mut self) {
         #[cfg(all(unix, not(target_os = "macos"), not(any(target_os = "ios", target_os = "tvos")), not(target_os = "android")))]
-        self.cancel_wayland_activation();
+        {
+            self.cancel_wayland_activation();
+            self.flush_wayland_external_links(None);
+        }
         self.reset_frame_hold();
         #[cfg(target_os = "windows")]
         self.on_resize_sync_event(crate::window::win32::resize_sync::Event::Hide);
@@ -259,6 +260,11 @@ impl Host {
     pub(in crate::window) fn release(&mut self) {
         self.reset_frame_hold();
         self.assert_no_live_frame_texture();
+        #[cfg(all(unix, not(target_os = "macos"), not(any(target_os = "ios", target_os = "tvos")), not(target_os = "android")))]
+        {
+            self.cancel_wayland_activation();
+            self.flush_wayland_external_links(None);
+        }
         self.notify_window_released();
         #[cfg(target_os = "windows")]
         self.on_resize_sync_event(crate::window::win32::resize_sync::Event::Destroy);

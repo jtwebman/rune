@@ -30,6 +30,8 @@ pub(crate) struct Handlers {
     /// `El::on_spellcheck_languages`: keeps the dictionaries a field's menu chose.
     pub on_spellcheck_languages: Option<LanguagesFn>,
     pub modal: Option<ModalSpec>,
+    /// `El::on_escape`: what closes this open surface (a popover) on Escape.
+    pub on_escape: Option<PressFn>,
     pub on_press: Option<PressFn>,
     pub on_double_press: Option<PressFn>,
     pub on_secondary_press: Option<PointerFn>,
@@ -59,6 +61,8 @@ pub(crate) struct Handlers {
     pub touch_at_once: bool,
     /// `El::touch_drag_axis`: `Some(true)` drags horizontally on touch, `Some(false)` vertically.
     pub touch_drag_axis: Option<bool>,
+    /// `El::claims_drag_axis`: `Some(true)` claims horizontal drags from descendants, `Some(false)` vertical.
+    pub claims_drag_axis: Option<bool>,
     /// `El::on_edge_drag`: per-edge registrations (boxed so elements without one pay 8 bytes).
     pub edge_drags: Option<Box<EdgeDrags>>,
     /// `El::press_on_down`.
@@ -82,6 +86,7 @@ pub(crate) struct Handlers {
     pub drawn_rect: Option<crate::Live<[f32; 4]>>,
     pub on_scroll_offset: Option<ScrollOffsetFn>,
     pub selection_copy: Option<SelectionCopy>,
+    pub selection_copy_html: Option<SelectionCopy>,
     pub on_selection_change: Option<SelectionChangeFn>,
     pub cursor: Option<Cursor>,
     pub press_scale: Option<f32>,
@@ -167,6 +172,7 @@ impl Empty for Handlers {
         on_spellcheck: None,
         on_spellcheck_languages: None,
         modal: None,
+        on_escape: None,
         on_press: None,
         on_double_press: None,
         on_secondary_press: None,
@@ -186,6 +192,7 @@ impl Empty for Handlers {
         drag_threshold: None,
         touch_at_once: false,
         touch_drag_axis: None,
+        claims_drag_axis: None,
         edge_drags: None,
         press_on_down: false,
         on_drag_start: None,
@@ -202,6 +209,7 @@ impl Empty for Handlers {
         drawn_rect: None,
         on_scroll_offset: None,
         selection_copy: None,
+        selection_copy_html: None,
         on_selection_change: None,
         cursor: None,
         press_scale: None,

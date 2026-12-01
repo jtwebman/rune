@@ -10,7 +10,7 @@ mod spec;
 use std::ops::RangeInclusive;
 use std::rc::Rc;
 
-use rune::{El, Icon, KeyEvent, TextEdit, TextStyle, Tx, el, icon, row, text, text_input};
+use rune::{Color, El, Icon, KeyEvent, SelectionStyle, TextEdit, TextStyle, Tx, el, icon, row, text, text_input};
 
 use self::bind::{Bind, Erased, FocusFn, KeyFn, LensFn, ValueFn, erase_lens, state, typed};
 use self::draft::{DraftEvent, DraftState};
@@ -102,7 +102,7 @@ impl NumberFieldState {
     }
 }
 
-/// An editable numeric input (`role="spinbutton"`) styled with [`Kit::field_metrics`].
+/// An editable numeric input (`role="spinbutton"`) styled with `Kit::field_metrics`.
 ///
 /// Supports integer and decimal entry, optional minimum/maximum bounds, configurable step and
 /// page-step increments, optional empty values (`None`) distinct from `0`, editable intermediate
@@ -152,6 +152,10 @@ pub struct NumberField {
     plain: bool,
     invalid: bool,
     read_only: bool,
+    caret_color: Option<Color>,
+    caret_blink: Option<bool>,
+    selection_color: Option<Color>,
+    selection_style: Option<SelectionStyle>,
     visual_state: State,
     lens: Option<LensFn>,
     on_change: Option<ValueFn>,
@@ -187,6 +191,10 @@ impl NumberField {
             plain: false,
             invalid: false,
             read_only: false,
+            caret_color: None,
+            caret_blink: None,
+            selection_color: None,
+            selection_style: None,
             visual_state: State::Rest,
             lens: None,
             on_change: None,
@@ -337,6 +345,35 @@ impl NumberField {
         self
     }
 
+    /// Overrides the insertion caret colour, keeping the kit's selection highlight
+    /// ([`El::caret_color`](rune::El::caret_color)). Defaults to the field's text colour.
+    pub fn caret_color(mut self, color: Color) -> Self {
+        self.caret_color = Some(color);
+        self
+    }
+
+    /// Whether the insertion caret blinks while focused ([`El::caret_blink`](rune::El::caret_blink)).
+    /// On by default; pass `false` for a steady caret.
+    pub fn caret_blink(mut self, on: bool) -> Self {
+        self.caret_blink = Some(on);
+        self
+    }
+
+    /// Overrides the text selection highlight colour, keeping the caret colour
+    /// ([`El::selection_color`](rune::El::selection_color)). Defaults to [`Kit::selection`].
+    pub fn selection_color(mut self, color: Color) -> Self {
+        self.selection_color = Some(color);
+        self
+    }
+
+    /// Active and inactive selection highlight and glyph ink
+    /// ([`El::selection_style`](rune::El::selection_style)). Takes precedence over
+    /// [`Self::selection_color`].
+    pub fn selection_style(mut self, style: SelectionStyle) -> Self {
+        self.selection_style = Some(style);
+        self
+    }
+
     crate::controls::state_setters!(
         visual_state;
         /// Forces a visual state for galleries and stories (`State::Rest` uses live interaction).
@@ -427,6 +464,18 @@ impl NumberField {
             .rich_style(kit_rich_style(k))
             .placeholder(self.placeholder.clone(), hint)
             .caret(ink, k.selection());
+        if let Some(color) = self.caret_color {
+            field = field.caret_color(color);
+        }
+        if let Some(blink) = self.caret_blink {
+            field = field.caret_blink(blink);
+        }
+        if let Some(color) = self.selection_color {
+            field = field.selection_color(color);
+        }
+        if let Some(sel_style) = self.selection_style {
+            field = field.selection_style(sel_style);
+        }
         field = name_field(field, self.label.as_deref(), &self.placeholder, self.description.as_deref(), disabled)
             .invalid(show_invalid)
             .read_only(self.read_only);

@@ -16,6 +16,7 @@ impl OverlayFrame<'_> {
             return false;
         };
         let ok = crate::window::reblend_core(&live.surface, gpu, &mut live.config, renderer, &mut live.alpha, self.app.rt_mut());
+        live.damage.reset();
         #[cfg(target_os = "windows")]
         live.slot.reconfigured(ok);
         #[cfg(target_os = "macos")]
@@ -89,12 +90,23 @@ fn gate(overlay: &mut OverlayFrame<'_>) -> Gate {
         }
         for input in changes.input { overlay.core.surface_input(overlay.app, input); }
         if let Some((w, h)) = changes.size {
-            for effect in overlay.core.wayland_resize.step(super::sizing::WaylandResizeEvent::Configured((w, h))) {
-                let super::sizing::WaylandResizeEffect::ApplyConfigured((cw, ch)) = effect else { continue };
-                let size = (if cw == 0 { overlay.core.at.size.0 } else { cw as f32 }, if ch == 0 { overlay.core.at.size.1 } else { ch as f32 });
-                if size != overlay.core.at.size {
-                    overlay.core.at.size = size;
-                    if let Some(live) = overlay.core.surface.live_mut() { live.scale = 0.0; }
+            let scale = changes.scale.map_or_else(|| layer_resize_scale(overlay.app.rt()), |s| s as f32);
+            let live_px = overlay.core.surface.live().map(|l| (l.config.width, l.config.height));
+            let max_dim = crate::window::max_surface_dim(overlay.core.gpu.as_deref());
+            if let Some(configured) = super::sizing::apply_wayland_configure(
+                &mut overlay.core.wayland_resize,
+                (w, h),
+                overlay.core.at.size,
+                overlay.app.rt().window_viewport(),
+                live_px,
+                scale,
+                max_dim,
+            ) {
+                overlay.core.at.size = configured.size;
+                if configured.needs_rescale
+                    && let Some(live) = overlay.core.surface.live_mut()
+                {
+                    live.scale = 0.0;
                 }
                 overlay.core.dirty = true;
                 overlay.core.release_frame_hold();
@@ -212,6 +224,14 @@ fn gate(overlay: &mut OverlayFrame<'_>) -> Gate {
         live.settle();
         overlay.paced = false;
     }
+    let first_surface_frame = !live.presented_once;
+    #[cfg(target_os = "macos")]
+    let native_blocking = overlay.presume || live.materials.native();
+    #[cfg(all(target_os = "windows", feature = "windows-system-material"))]
+    let native_blocking = live.materials.native();
+    #[cfg(not(any(target_os = "macos", all(target_os = "windows", feature = "windows-system-material"))))]
+    let native_blocking = false;
+    overlay.only_loops = overlay.core.loop_gate(overlay.app, overlay.prewarm, first_surface_frame, native_blocking).allowed();
     // The present queue's vsync paces redraws where no display link does.
     if !overlay.prewarm { overlay.core.meter.redraw(overlay.paced || !cfg!(target_os = "macos")); }
     #[cfg(target_os = "macos")]
@@ -346,11 +366,17 @@ fn step_runtime(overlay: &mut OverlayFrame<'_>) -> StepInfo {
     if let Some(live) = overlay.core.surface.live() {
         overlay.app.rt_mut().paint.set_windows_acrylic_materials(live.materials.native());
     }
-    let (animating, dt) = if !overlay.prewarm && frame::rests(overlay.app, overlay.core.runtime_idle, overlay.core.dirty) {
-        frame::rest(overlay.app, &mut overlay.core.clock, frame_time)
-    } else {
-        step(overlay.app, &mut overlay.core.clock, frame_time, overlay.prewarm)
-    };
+    let stepped = frame::step_runtime_core(
+        overlay.app,
+        &mut overlay.core.clock,
+        frame_time,
+        overlay.prewarm,
+        overlay.core.runtime_idle,
+        overlay.core.dirty,
+        overlay.only_loops,
+    );
+    overlay.looped = stepped.looped;
+    let (animating, dt) = (stepped.animating, stepped.dt);
     let _ = overlay.app.rt_mut().take_urgent_frame();
     let _ = overlay.app.rt_mut().take_hold_frame();
     overlay.core.reset_frame_hold();

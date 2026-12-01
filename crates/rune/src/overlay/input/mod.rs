@@ -163,13 +163,14 @@ impl OverlayCore {
             self.release_frame_hold();
         }
         self.drag_ends_due(app);
-        let mut requests = std::mem::take(&mut *self.shared.requests.lock().unwrap());
+        let mut requests = std::mem::take(&mut *crate::sync::lock_unpoisoned(&self.shared.requests));
         let new_after_hidden = app.take_after_hidden();
         self.start_tokens(requests.tokens.take(), crate::time::now());
         if let Some(input) = requests.input { self.pending_input = Some(input); }
         self.apply_input(app.rt());
         if let Some(exclude) = requests.exclude_from_capture { self.set_capture_exclusion(exclude); }
         if let Some(allow) = requests.xwayland_input { self.options.xwayland_input = allow; }
+        if let Some(inhibit) = requests.inhibit_idle { self.options.inhibit_idle = inhibit; }
         if let Some(follow) = requests.follow_pointer {
             self.options.follow_pointer = follow;
             #[cfg(target_os = "macos")]
@@ -236,7 +237,7 @@ impl OverlayCore {
                         layer.commit();
                     }
                     #[cfg(all(unix, not(target_os = "macos"), not(any(target_os = "ios", target_os = "tvos")), not(target_os = "android")))]
-                    Some(Backing::Xwayland(surface)) => surface.place(self.at, &self.options, Some(event_loop)),
+                    Some(Backing::Xwayland(_)) => self.place_xwayland(app, Some(event_loop)),
                     None => {
                         if self.has_pending_layer() {
                             self.resize_pending_layer();
@@ -292,15 +293,30 @@ impl OverlayCore {
         if self.frameless() && (app.rt().has_input_waiting() || app.rt().drag_ends_pending()) { self.advance(app); }
         if self.presence.shown() {
             #[cfg(target_os = "macos")]
-            if let Some(panel) = &self.panel { self.shared.native.lock().unwrap().1.global_pointer = panel.global_pointer(); }
+            if let Some(panel) = &self.panel { crate::sync::lock_unpoisoned(&self.shared.native).1.global_pointer = panel.global_pointer(); }
             #[cfg(target_os = "windows")]
-            if let Some(native) = &self.native { self.shared.native.lock().unwrap().1.global_pointer = native.global_pointer(); }
+            if let Some(native) = &self.native { crate::sync::lock_unpoisoned(&self.shared.native).1.global_pointer = native.global_pointer(); }
             #[cfg(all(unix, not(target_os = "macos"), not(any(target_os = "ios", target_os = "tvos")), not(target_os = "android")))]
-            if let Some(x11) = &self.x11 { self.shared.native.lock().unwrap().1.global_pointer = x11.global_pointer(); }
+            if let Some(x11) = &self.x11 { crate::sync::lock_unpoisoned(&self.shared.native).1.global_pointer = x11.global_pointer(); }
         }
         #[cfg(target_os = "macos")]
         if requests.keys == Some(KeyRequest::Take) && self.presence.shown() && self.options.keys.takes_keys()
             && let Some(panel) = &self.panel { panel.request_keys(); }
+        #[cfg(all(unix, not(target_os = "macos"), not(any(target_os = "ios", target_os = "tvos")), not(target_os = "android")))]
+        if let Some(inhibit) = requests.inhibit_idle && had_live_layer && !recreate_layer {
+            let layer = match self.surface.live_mut() {
+                Some(Live { backing: Backing::Layer(layer), .. }) => Some(layer),
+                _ => self.pending_layer.layer_mut(),
+            };
+            if let Some(layer) = layer {
+                let supported = layer.set_inhibit_idle(inhibit);
+                crate::sync::lock_unpoisoned(&self.shared.native).1.idle_inhibit = if supported {
+                    OverlaySupport::Supported
+                } else {
+                    OverlaySupport::Unsupported
+                };
+            }
+        }
         #[cfg(all(unix, not(target_os = "macos"), not(any(target_os = "ios", target_os = "tvos")), not(target_os = "android")))]
         if let Some(req) = keys::should_apply_layer_key_request(had_live_layer, requests.keys, self.presence.shown(), self.options.keys) {
             let layer = match self.surface.live_mut() {

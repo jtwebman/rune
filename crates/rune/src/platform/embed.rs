@@ -67,6 +67,7 @@ pub(crate) unsafe fn create_android_surface(
 #[cfg(target_os = "android")]
 pub(crate) unsafe fn android_gpu_and_surface(
     native_window: *mut c_void,
+    transparent: bool,
 ) -> Result<(Arc<Gpu>, wgpu::Surface<'static>), String> {
     let mut slot = ANDROID_SHARED_GPU
         .lock()
@@ -79,10 +80,11 @@ pub(crate) unsafe fn android_gpu_and_surface(
     let instance = Gpu::instance();
     // SAFETY: caller guarantees `native_window` is a valid `ANativeWindow*`.
     let surface = unsafe { create_android_surface(&instance, native_window) }?;
-    let gpu = Arc::new(Gpu::try_with_features(
+    let gpu = Arc::new(Gpu::try_with_surface(
         instance,
-        Some(&surface),
+        &surface,
         wgpu::Features::empty(),
+        transparent,
     )?);
     *slot = Some(Arc::clone(&gpu));
     Ok((gpu, surface))
@@ -211,7 +213,7 @@ impl LayerHostCore {
         scale: f32,
     ) -> Result<(Self, (f32, f32), f32, Instant), String> {
         // SAFETY: caller guarantees `native_window` is a valid `ANativeWindow*` outliving this surface until detached.
-        let (gpu, surface) = unsafe { android_gpu_and_surface(native_window) }?;
+        let (gpu, surface) = unsafe { android_gpu_and_surface(native_window, false) }?;
         Self::from_gpu_and_surface(gpu, surface, viewport, scale)
 
     }
@@ -500,7 +502,7 @@ impl<S: 'static> LayerHost<S> {
     }
 
     /// Steps animations and layout to `Instant::now()` and presents one frame, following the
-    /// shared [`crate::frame::host_step`] order. Returns `drew: false` when suspended or detached.
+    /// shared `frame::host_step` order. Returns `drew: false` when suspended or detached.
     pub fn frame(&mut self) -> EmbedFrame {
         #[cfg(any(target_os = "ios", target_os = "tvos"))]
         self.rt.set_system_text_scale(crate::platform::text_scale::cached());

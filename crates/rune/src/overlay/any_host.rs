@@ -161,7 +161,7 @@ impl OverlayCore {
             let shared = self.shared.clone();
             Arc::new(move || {
                 if shared.is_closed() { return; }
-                let first = !std::mem::replace(&mut shared.requests.lock().unwrap().woken, true);
+                let first = !std::mem::replace(&mut crate::sync::lock_unpoisoned(&shared.requests).woken, true);
                 if first { shared.wake(); }
             })
         };
@@ -492,6 +492,7 @@ impl AnyHost for OverlayHost {
                     let has_contrast = rt.system_contrast().is_some();
                     rt.set_system_increased_contrast(crate::platform::preferences::increased_contrast_with(has_contrast));
                     rt.double_click_interval = crate::platform::preferences::double_click_interval();
+                    rt.set_system_caret_blink(crate::platform::caret_blink::current());
                 }
                 core.dirty = true;
                 core.release_frame_hold();
@@ -738,6 +739,18 @@ impl AnyHost for OverlayHost {
     fn primary_selection_lost(&mut self) {
         #[cfg(target_os = "linux")]
         self.app.rt_mut().primary_selection_lost();
+    }
+    #[cfg(all(unix, not(target_os = "macos"), not(any(target_os = "ios", target_os = "tvos")), not(target_os = "android")))]
+    fn primary_text_wanted(&mut self, source: u64) -> bool {
+        // Built as a clipboard reply is delivered: now when hidden, else on the next frame.
+        #[cfg(target_os = "linux")]
+        if self.app.rt_mut().primary_text_wanted(source) {
+            self.core.clipboard_due(self.app.as_mut());
+            return true;
+        }
+        #[cfg(not(target_os = "linux"))]
+        let _ = source;
+        false
     }
 
     fn keeps_loop(&self) -> bool {

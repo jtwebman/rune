@@ -143,6 +143,20 @@ impl CommitState {
     }
 }
 
+impl Node {
+    pub(in crate::runtime) fn take_moved(slot: &mut Self) -> Self {
+        let stub = Self::moved_stub(slot);
+        let mut n = std::mem::replace(slot, stub);
+        if !n.text.as_ref().is_some_and(|t| t.cold.live.is_some()) {
+            n.text_layout = None;
+            n.elided = None;
+            n.clear_tabular_layout();
+        }
+        n.clear_run_layout();
+        n
+    }
+}
+
 fn move_slice(
     old_nodes: &mut [Node],
     range: Range<usize>,
@@ -164,14 +178,7 @@ fn move_slice(
         let slot = &mut old_nodes[old_idx];
         taffy.reuse_slot(slot.taffy, new_idx as u32);
         let old_parent = slot.parent;
-        let stub = Node::moved_stub(slot);
-        let mut n = std::mem::replace(slot, stub);
-        if !n.text.as_ref().is_some_and(|t| t.cold.live.is_some()) {
-            n.text_layout = None;
-            n.elided = None;
-            n.clear_tabular_layout();
-        }
-        n.clear_run_layout();
+        let mut n = Node::take_moved(slot);
         n.scale_track = false;
         n.group_fade = false;
         n.virtual_mount = if k == 0 { root_virtual_mount.unwrap_or(false) } else { false };
@@ -224,14 +231,7 @@ impl EmitCtx<'_> {
         self.old_to_new[old_idx] = new_idx as u32;
         let slot = &mut self.old_nodes[old_idx];
         let old_parent = slot.parent;
-        let stub = Node::moved_stub(slot);
-        let mut n = std::mem::replace(slot, stub);
-        if !n.text.as_ref().is_some_and(|t| t.cold.live.is_some()) {
-            n.text_layout = None;
-            n.elided = None;
-            n.clear_tabular_layout();
-        }
-        n.clear_run_layout();
+        let mut n = Node::take_moved(slot);
         n.scale_track = false;
         n.group_fade = false;
         n.virtual_mount = virtual_mount;
@@ -611,6 +611,7 @@ impl Measurement<'_> {
             self.languages_gen,
             crate::theme::blends_srgb(),
             self.memo_chrome_bits(),
+            self.window_size,
             self.caret.clone(),
             self.layout_seen.clone(),
         );
@@ -692,6 +693,7 @@ impl Measurement<'_> {
             return RemountOutcome::Fallback;
         }
         self.caret_read |= replayed.caret;
+        self.window_size_read |= replayed.window_size;
         for read in replayed.layout {
             layout_read::note_read_at(&mut self.layout_reads, &read.key, read.same, read.at);
         }
@@ -785,6 +787,7 @@ impl Measurement<'_> {
             defaults: self.defaults.clone(),
             titlebar: self.titlebar,
             caret_read: self.caret_read,
+            window_size_read: Some(self.window_size_read),
             wm_state_read: None,
             primary_pointer_read: None,
             layout_reads: self.layout_reads,

@@ -187,6 +187,9 @@ pub(in crate::runtime) struct InhCold {
     pub(in crate::runtime) snap_steady: [f32; 2],
     /// Origin in points of the paint containment above (`El::paint_contained`).
     pub(in crate::runtime) snap_contain: [f32; 2],
+    /// Vertical device-pixel phase in `[-0.5, 0.5)` (1/64 px grid) absorbed from reflow above
+    /// stationary rows inside an ancestor scroll viewport (`scroll_drawn::SnapPhase`).
+    pub(in crate::runtime) snap_phase: f32,
     /// Nearest scaled snap layer above or here, as an index plus one (0: none).
     pub(in crate::runtime) snap_layer: u32,
     /// The parent's edges, for centring.
@@ -216,6 +219,7 @@ impl InhCold {
         press_off_by: [0.0; 2],
         snap_steady: [0.0; 2],
         snap_contain: [0.0; 2],
+        snap_phase: 0.0,
         snap_layer: 0,
         snap_parent: None,
     };
@@ -290,7 +294,7 @@ pub(in crate::runtime) fn inh_keys(p: &Inh, c: &InhCold, is_default_cold: bool) 
     } else {
         h.write_u8(1);
         hash_f32s(&mut h, &[c.first_fade, c.blur, c.pressed, c.scale_target]);
-        for a in [c.fade, c.fade_origin, c.paint_fade, c.paint_fade_origin, c.group_rect] {
+        for a in [c.fade, c.fade_origin, c.paint_fade, c.paint_fade_origin] {
             hash_f32s(&mut h, &a);
         }
         h.write_u8(u8::from(c.group_hidden));
@@ -300,6 +304,7 @@ pub(in crate::runtime) fn inh_keys(p: &Inh, c: &InhCold, is_default_cold: bool) 
         hash_f32s(&mut h, &c.press_off_by);
         hash_f32s(&mut h, &c.snap_steady);
         hash_f32s(&mut h, &c.snap_contain);
+        hash_f32s(&mut h, &[c.snap_phase]);
         match c.rounded {
             Some((a, b)) => { h.write_u8(1); hash_f32s(&mut h, &a); hash_f32s(&mut h, &b); }
             None => h.write_u8(0),
@@ -325,7 +330,7 @@ pub(in crate::runtime) fn inh_keys(p: &Inh, c: &InhCold, is_default_cold: bool) 
         }
     }
     let base = h.finish();
-    let full = keep::inh_key_from_base(base, [p.dx, p.dy, p.rigid[0], p.rigid[1]]);
+    let full = keep::inh_key_from_base(base, [p.dx, p.dy, p.rigid[0], p.rigid[1]], c.group_rect);
     (full, base)
 }
 

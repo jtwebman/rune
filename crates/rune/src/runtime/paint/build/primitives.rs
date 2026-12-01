@@ -440,7 +440,7 @@ impl RuntimeCore {
                     && !n.vis_flags.hit() && !turned && cover.is_none() && n.help.is_none()
                     && curve.stops.iter().all(|&(_, a)| a.is_finite() && a > 0.001 && a <= 1.0 && base[3] * a > 0.0005)
                 {
-                    self.paint.keep.cycles.record(i, self.instances.len(), curve, (base, o / loop_value.unwrap_or(1.0)), ring.rect);
+                    self.paint.keep.cycles.record(i, self.instances.len(), curve, (base, o / loop_value.unwrap_or(1.0), base_opacity), ring.rect);
                 }
                 self.instances.push(Instance { fill, ..ring });
             }
@@ -510,6 +510,14 @@ impl RuntimeCore {
         };
         let has_web_image = n.vis.cold.get().is_some_and(|c| c.web_image.is_some());
         let web_border_inset = if border_a > 0.0005 || dashed.is_some() { padding } else { [0.0; 4] };
+        let rot_has_children = next.is_some_and(|j| self.tree.nodes[j].parent == Some(i));
+        let rot_in_layer = !rot_has_children && (isolate || in_cache || skip_paint || turned);
+        let rot_eligible = !rot_has_children
+            && !rot_in_layer
+            && loop_vis && base_opacity >= 1.0 / 255.0
+            && cover.is_none()
+            && n.handlers.get().is_none() && n.focus.get().is_none()
+            && !n.vis_flags.hit() && n.help.is_none();
         let text_start = self.paint_content(
             i,
             paint_content::LeafBox {
@@ -528,7 +536,7 @@ impl RuntimeCore {
                 raw_size: [raw_edges[2] - raw_edges[0], raw_edges[3] - raw_edges[1]],
                 origin_pt,
                 shape_size,
-                rigid: pinh.rigid.map(|v| v * s),
+                rigid: [pinh.rigid[0] * s, pinh.rigid[1] * s + pcold.snap_phase],
                 snaps,
                 radii,
                 sc,
@@ -544,6 +552,8 @@ impl RuntimeCore {
                 scale_motion,
                 rest: pcold.still.0,
                 gliding,
+                rot_in_layer,
+                rot_eligible,
                 caret,
                 shown: if !turned && !pinh.in_cache() { [content_clip[1].max(vp[1] - m), content_clip[3].min(vp[3] + m)] } else { [content_clip[1], content_clip[3]] },
                 shown_x: if !turned && !pinh.in_cache() { [content_clip[0].max(vp[0] - m), content_clip[2].min(vp[2] + m)] } else { [content_clip[0], content_clip[2]] },

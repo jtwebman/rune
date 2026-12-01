@@ -2,6 +2,12 @@
 //! keeps layout, animation, input, the window and the headless tooling. `rune::run` never
 //! builds one, so the default path is unchanged; `rune::run_with` or `App::compositor` attaches
 //! one.
+//!
+//! Rune re-exports `wgpu` at [`crate::wgpu`] so compositors can name the exact `wgpu` version and
+//! features Rune built with without adding a separate `wgpu` dependency.
+
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Weak};
 
 use crate::render::{Instance, Kind, Renderer};
 use crate::runtime::Runtime;
@@ -16,7 +22,7 @@ use crate::runtime::Runtime;
 ///
 /// ```
 /// # use std::collections::{HashMap, HashSet};
-/// # use rune::{Compositor, Frame, render::EffectSite};
+/// # use rune::{Compositor, Frame, render::EffectSite, wgpu};
 /// # struct App;
 /// # struct Wave;
 /// # impl Wave {
@@ -70,6 +76,13 @@ pub trait Compositor<S: 'static>: 'static {
     /// True while something the compositor draws moves on its own: the window keeps its display
     /// link running. False lets it go idle (no frames at rest) and rest: a due `wake_after`
     /// runs `poll` alone and draws only when that poll changed something.
+    ///
+    /// For exactly one more frame (a render that ran out of room and draws again), return true
+    /// after that render and false after the next: the link draws that frame, then coasts and
+    /// stops as after any motion. For a frame once GPU work finishes (a readback), don't keep this
+    /// true while waiting: wait on a worker with a [`GpuHandle`] (`Queue::on_submitted_work_done`
+    /// and `Device::poll`), then wake the window once with the app's `Waker` (`AppSpec::setup`)
+    /// or `AppHandle::wake`, so it stays idle meanwhile.
     fn animating(&self) -> bool {
         false
     }
@@ -131,10 +144,121 @@ impl DeviceKey {
     }
 }
 
+/// What a [`GpuHandle`] lends: a Rune GPU's device and queue. The GPU holds the only strong
+/// reference, so no handle keeps a device alive after Rune lets it go.
+pub(crate) struct Lease {
+    device: wgpu::Device,
+    queue: wgpu::Queue,
+    /// D3D12 removes a device before wgpu hears of it, as `Gpu::is_lost` knows.
+    removal: rune_gpu::health::Removal,
+}
+
+impl Lease {
+    pub(crate) fn new(device: &wgpu::Device, queue: &wgpu::Queue) -> Arc<Lease> {
+        Arc::new(Lease { device: device.clone(), queue: queue.clone(), removal: rune_gpu::health::Removal::watch(device) })
+    }
+}
+
+/// Rune's device and queue for work off the frame: worker threads upload buffers and atlases and
+/// build pipelines ahead of the compositor that draws with them. `Clone`, and `Send + Sync` off
+/// the web; take one from [`Frame::gpu_handle`] whenever [`Frame::device_key`] changes, or, on
+/// macOS, before the first frame from [`prewarm_gpu_with`](crate::prewarm_gpu_with).
+///
+/// - **Borrow, don't keep.** [`GpuHandle::with`] lends the device and queue for one closure. Keep
+///   what it makes (buffers, textures, pipelines), not clones of the device or queue.
+/// - **Loss.** [`GpuHandle::is_lost`] turns true, and `with` returns `None`, once the device is
+///   lost (a driver reset, a failed Metal command buffer, `Device::destroy`) or Rune has let it go
+///   (replaced after a loss, its window closed, `GpuLossPolicy::Terminal`). Drop what you made on
+///   it then, as [`Compositor::release_gpu`] drops the compositor's: everything made on a device
+///   keeps it alive, and on D3D12 a removed device blocks its replacement until it's gone. The
+///   compositor's next frame has a new key and a new handle to build on.
+/// - **Matching frames.** What a handle made draws in frames whose `device_key` is its
+///   [`GpuHandle::key`].
+/// - **Pipelines.** Build them on a worker too, while Rune draws the first frames. Pass a
+///   `wgpu::PipelineCache` when `device.features()` has `PIPELINE_CACHE` (Rune's native Metal
+///   device does; wgpu's Metal backend doesn't): save its `get_data` and pass it back on the next
+///   launch, and pipelines it holds are made without compiling. Stale data (another GPU, OS or
+///   Rune build) just compiles again.
+/// - **Ordering.** `Queue::write_buffer` and `write_texture` calls land ahead of the queue's next
+///   submission, so a resource handed to the compositor after `with` returns has its bytes in the
+///   frame that draws it. Command buffers a worker submits run in submission order with Rune's
+///   frames; wait for them off the frame with `Queue::on_submitted_work_done` and `Device::poll`.
+///
+/// ```no_run
+/// # use rune::compose::{Compositor, DeviceKey, Frame, GpuHandle};
+/// # use rune::wgpu;
+/// # use std::sync::mpsc::Sender;
+/// struct Pages { key: Option<DeviceKey>, worker: Sender<GpuHandle> }
+///
+/// impl Compositor<()> for Pages {
+///     fn render(&mut self, f: &mut Frame<'_, ()>) {
+///         if self.key != Some(f.device_key()) && let Some(gpu) = f.gpu_handle() {
+///             self.key = Some(gpu.key());
+///             self.worker.send(gpu).ok(); // the worker builds on this device from now on
+///         }
+///         f.draw_ui();
+///     }
+/// }
+///
+/// // On the worker thread:
+/// fn upload(gpu: &GpuHandle, bytes: &[u8]) -> Option<wgpu::Buffer> {
+///     gpu.with(|device, queue| {
+///         let buffer = device.create_buffer(&wgpu::BufferDescriptor {
+///             label: Some("scene"), size: bytes.len() as u64,
+///             usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false,
+///         });
+///         queue.write_buffer(&buffer, 0, bytes);
+///         buffer
+///     })
+/// }
+/// ```
+#[derive(Clone)]
+pub struct GpuHandle {
+    lease: Weak<Lease>,
+    lost: Arc<AtomicBool>,
+    key: DeviceKey,
+}
+
+impl GpuHandle {
+    pub(crate) fn new(lease: Weak<Lease>, lost: Arc<AtomicBool>, key: DeviceKey) -> GpuHandle {
+        GpuHandle { lease, lost, key }
+    }
+
+    /// The [`Frame::device_key`] of the frames this device draws.
+    pub fn key(&self) -> DeviceKey {
+        self.key
+    }
+
+    /// Whether the device was lost or Rune let it go: drop what was made on it.
+    pub fn is_lost(&self) -> bool {
+        self.lost.load(Ordering::Acquire) || self.lease.upgrade().is_none_or(|lease| lease.removal.removed())
+    }
+
+    /// Runs `f` with the device and queue, or returns `None` once [`GpuHandle::is_lost`]. The
+    /// device stays alive while `f` runs, even if Rune lets it go meanwhile, so keep `f` short.
+    pub fn with<R>(&self, f: impl FnOnce(&wgpu::Device, &wgpu::Queue) -> R) -> Option<R> {
+        if self.lost.load(Ordering::Acquire) { return None }
+        let lease = self.lease.upgrade().filter(|lease| !lease.removal.removed())?;
+        Some(f(&lease.device, &lease.queue))
+    }
+}
+
+impl std::fmt::Debug for GpuHandle {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("GpuHandle").field("key", &self.key).field("lost", &self.is_lost()).finish()
+    }
+}
+
 impl<S: 'static> Frame<'_, S> {
     /// The device `device` is, as a key that changes whenever the frame moves to another one.
     pub fn device_key(&self) -> DeviceKey {
         self.ui.device_key()
+    }
+
+    /// A handle to this frame's device and queue for worker threads ([`GpuHandle`]), when the
+    /// renderer belongs to a Rune host; `None` for a standalone [`Renderer::new`].
+    pub fn gpu_handle(&self) -> Option<GpuHandle> {
+        self.ui.gpu_handle()
     }
 
     /// The `wgpu::Instance` that created this frame's device, when the renderer belongs to a Rune
@@ -153,6 +277,7 @@ impl<S: 'static> Frame<'_, S> {
     ///
     /// ```no_run
     /// # use rune::compose::{Compositor, DeviceKey, Frame};
+    /// # use rune::wgpu;
     /// # struct Engine;
     /// # impl Engine {
     /// #     fn new(_: wgpu::Instance, _: wgpu::Adapter, _: wgpu::Device, _: wgpu::Queue) -> Self { Self }
@@ -204,6 +329,7 @@ impl<S: 'static> Frame<'_, S> {
     ///
     /// ```no_run
     /// # use rune::compose::Frame;
+    /// # use rune::wgpu;
     /// # fn inspect<S: 'static>(f: &Frame<'_, S>) -> Option<wgpu::AdapterInfo> {
     /// f.adapter().map(wgpu::Adapter::get_info)
     /// # }
@@ -222,9 +348,8 @@ impl<S: 'static> Frame<'_, S> {
     ///   Rune's device-lost callback against the same `Gpu::is_lost` flag, and re-registers
     ///   Rune's bounded uncaptured-error logger with the same deduplication state on surface
     ///   devices (headless devices keep wgpu's validation panic).
-    /// - On macOS/iOS native Metal (`GpuBackend::Metal`): re-registers Rune's device-lost
-    ///   callback against the same `Gpu::is_lost` flag (`on_uncaptured_error` is a no-op on the
-    ///   native Metal backend).
+    /// - On macOS/iOS native Metal (`GpuBackend::Metal`): the same, through the backend's own
+    ///   device-lost callback and uncaptured-error handler.
     /// - On browser WebGPU (`wasm32`): clears any foreign JS `device.onuncapturederror` handler
     ///   while leaving Rune's `addEventListener('uncapturederror', ...)` and `device.lost.then`
     ///   watchers intact without adding duplicates.
@@ -234,6 +359,7 @@ impl<S: 'static> Frame<'_, S> {
     ///
     /// ```no_run
     /// # use rune::compose::Frame;
+    /// # use rune::wgpu;
     /// # fn attach_external<S: 'static>(f: &mut Frame<'_, S>, init_engine: impl FnOnce(&wgpu::Instance, &wgpu::Adapter, &wgpu::Device, &wgpu::Queue)) {
     /// if let (Some(inst), Some(adap)) = (f.instance(), f.adapter()) {
     ///     init_engine(inst, adap, f.device, f.queue);
@@ -310,7 +436,7 @@ impl<S: 'static> Frame<'_, S> {
     ///
     /// ```no_run
     /// # use rune::compose::{Compositor, DeviceKey, Frame};
-    /// # use rune::NativeSurface;
+    /// # use rune::{NativeSurface, wgpu};
     /// struct Scene {
     ///     surface: NativeSurface,
     ///     device_key: Option<DeviceKey>,
@@ -364,7 +490,7 @@ impl<S: 'static> Frame<'_, S> {
 /// `origin`, `size`, `in_layer` and `backdrop`.
 ///
 /// ```no_run
-/// # use rune::{Compositor, Frame, render::EffectSite};
+/// # use rune::{Compositor, Frame, render::EffectSite, wgpu};
 /// # const VIEWPORT: u32 = 1;
 /// # struct App;
 /// # struct Scene;

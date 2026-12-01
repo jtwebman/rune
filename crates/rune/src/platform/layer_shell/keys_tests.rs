@@ -161,8 +161,12 @@ fn a_surface_made_holding_the_keys_asks_for_them_in_its_first_commit_and_once() 
 
         let on_demand = OverlayOptions { keys: KeyPolicy::OnDemand, ..Default::default() };
         let l2 = super::LayerSurface::new(display, "ondemand-held", placement, false, &on_demand, None, true)
-            .expect("configured on-demand surface");
+            .expect("configured on-demand held surface");
         drop(l2);
+
+        let l2b = super::LayerSurface::new(display, "ondemand-unheld", placement, false, &on_demand, None, false)
+            .expect("configured on-demand unheld surface");
+        drop(l2b);
 
         let none = OverlayOptions { keys: KeyPolicy::None, ..Default::default() };
         let l3 = super::LayerSurface::new(display, "none-held", placement, false, &none, None, true)
@@ -170,7 +174,7 @@ fn a_surface_made_holding_the_keys_asks_for_them_in_its_first_commit_and_once() 
         drop(l3);
 
         let l4 = super::LayerSurface::new(display, "excl-unheld", placement, false, &exclusive, None, false)
-            .expect("configured unheld surface");
+            .expect("configured unheld exclusive surface");
         drop(l4);
 
         drop(host);
@@ -178,10 +182,11 @@ fn a_surface_made_holding_the_keys_asks_for_them_in_its_first_commit_and_once() 
         assert_eq!(
             *first_commits.lock().unwrap(),
             vec![
-                vec![1], // Exclusive, once, before first commit
-                vec![2], // OnDemand, once, before first commit
+                vec![1], // Exclusive held, once, before first commit
+                vec![2], // OnDemand held, once, before first commit
+                vec![2], // OnDemand unheld commits OnDemand on v4 so click-to-focus works on show
                 vec![0], // KeyPolicy::None stays None
-                vec![0], // hold_keys = false starts at None
+                vec![0], // Exclusive with hold_keys = false starts at None
             ],
         );
     }
@@ -201,20 +206,82 @@ fn a_surface_made_holding_the_keys_asks_for_them_in_its_first_commit_and_once() 
             .expect("configured exclusive v3 surface");
         drop(l1);
 
+        let l1b = super::LayerSurface::new(display, "excl-v3-unheld", placement, false, &exclusive, None, false)
+            .expect("configured unheld exclusive v3 surface");
+        drop(l1b);
+
         let on_demand = OverlayOptions { keys: KeyPolicy::OnDemand, ..Default::default() };
         let l2 = super::LayerSurface::new(display, "ondemand-v3", placement, false, &on_demand, None, true)
             .expect("configured on-demand v3 surface");
         drop(l2);
+
+        let l2b = super::LayerSurface::new(display, "ondemand-v3-unheld", placement, false, &on_demand, None, false)
+            .expect("configured unheld on-demand v3 surface");
+        drop(l2b);
 
         drop(host);
         server_thread.join().unwrap();
         assert_eq!(
             *first_commits.lock().unwrap(),
             vec![
-                vec![1], // Exclusive works on v3
-                vec![0], // OnDemand must not send v4 enum on v3
+                vec![1], // Exclusive held works on v3
+                vec![0], // Exclusive unheld starts at None on v3
+                vec![0], // OnDemand held must not send v4 enum on v3
+                vec![0], // OnDemand unheld must not send v4 enum on v3
             ],
         );
+    }
+
+    Ok(())
+}
+
+#[test]
+fn on_demand_starts_interactive_on_v4_releases_to_none_and_re_enables_on_request_keys() -> std::io::Result<()> {
+    // Version 4: OnDemand starts at OnDemand (2) on show, drops to None (0) on release_keys,
+    // and returns to OnDemand (2) on request_keys.
+    {
+        let (client, server) = UnixStream::pair()?;
+        let (first_commits, post_commits, server_thread) = spawn_interactivity_compositor(server, 4);
+        let Ok(host) = Connection::from_socket(client) else { return Ok(()); };
+        let display = RawDisplayHandle::Wayland(WaylandDisplayHandle::new(
+            NonNull::new(host.display().id().as_ptr().cast()).unwrap(),
+        ));
+        let placement = test_placement();
+        let options = OverlayOptions { keys: KeyPolicy::OnDemand, ..Default::default() };
+
+        let mut layer = super::LayerSurface::new(display, "ondemand-v4", placement, false, &options, None, false)
+            .expect("initial on-demand surface");
+        let _ = layer.release_keys();
+        let _ = layer.request_keys();
+        drop(layer);
+
+        drop(host);
+        server_thread.join().unwrap();
+        assert_eq!(*first_commits.lock().unwrap(), vec![vec![2]]);
+        assert_eq!(*post_commits.lock().unwrap(), vec![vec![0, 2]]);
+    }
+
+    // Version 3: OnDemand stays None (0) and request_keys / release_keys send no extra updates.
+    {
+        let (client, server) = UnixStream::pair()?;
+        let (first_commits, post_commits, server_thread) = spawn_interactivity_compositor(server, 3);
+        let Ok(host) = Connection::from_socket(client) else { return Ok(()); };
+        let display = RawDisplayHandle::Wayland(WaylandDisplayHandle::new(
+            NonNull::new(host.display().id().as_ptr().cast()).unwrap(),
+        ));
+        let placement = test_placement();
+        let options = OverlayOptions { keys: KeyPolicy::OnDemand, ..Default::default() };
+
+        let mut layer = super::LayerSurface::new(display, "ondemand-v3", placement, false, &options, None, false)
+            .expect("initial on-demand v3 surface");
+        assert!(!layer.request_keys());
+        assert!(!layer.release_keys());
+        drop(layer);
+
+        drop(host);
+        server_thread.join().unwrap();
+        assert_eq!(*first_commits.lock().unwrap(), vec![vec![0]]);
+        assert_eq!(*post_commits.lock().unwrap(), vec![Vec::<u32>::new()]);
     }
 
     Ok(())
@@ -270,5 +337,64 @@ fn a_surface_made_in_place_of_one_that_held_the_keys_comes_up_holding_them() -> 
             vec![],  // no follow-up interactivity changes on third surface
         ],
     );
+    Ok(())
+}
+
+#[test]
+fn stalled_exclusive_layer_releases_keys_and_blurs_on_resume_without_leave() -> std::io::Result<()> {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::time::Duration;
+
+    let (client, server) = UnixStream::pair()?;
+    let (first_commits, post_commits, server_thread) = spawn_interactivity_compositor(server, 4);
+    let Ok(host) = Connection::from_socket(client) else { return Ok(()); };
+    let display = RawDisplayHandle::Wayland(WaylandDisplayHandle::new(
+        NonNull::new(host.display().id().as_ptr().cast()).unwrap(),
+    ));
+    let placement = test_placement();
+    let options = OverlayOptions { keys: KeyPolicy::Exclusive, ..Default::default() };
+
+    let mut layer = super::LayerSurface::new(display, "excl-stall", placement, false, &options, None, true)
+        .expect("exclusive layer surface");
+    for _ in 0..100 {
+        if !first_commits.lock().unwrap().is_empty() {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    let wakes = Arc::new(AtomicUsize::new(0));
+    let w = wakes.clone();
+    layer.watch_exclusive_keys_with_stall(
+        Arc::new(move || { w.fetch_add(1, Ordering::Relaxed); }),
+        true,
+        Duration::from_millis(60),
+    );
+    // Simulate active focus with a compositor that emits no synthetic wl_keyboard.leave.
+    layer.state.keyboard_focus = super::keyboard::FocusState::Focused;
+
+    let mut released = false;
+    for _ in 0..100 {
+        if layer.key_watchdog.as_ref().is_some_and(super::key_watchdog::KeyWatchdog::is_released_pending) {
+            released = true;
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    assert!(released, "watchdog should release exclusive keys after stall timeout");
+    assert!(wakes.load(Ordering::Relaxed) >= 1, "watchdog should wake idle loop before releasing");
+
+    // When the event loop resumes, dispatch() reconciles focus and emits blur once.
+    let changes = layer.dispatch();
+    assert!(
+        changes.input.iter().any(|ev| matches!(ev, super::Input::Focus(false))),
+        "resuming after watchdog release must deliver blur even without wl_keyboard.leave"
+    );
+    assert!(!layer.has_keyboard_focus());
+
+    drop(layer);
+    drop(host);
+    server_thread.join().unwrap();
+    assert_eq!(*first_commits.lock().unwrap(), vec![vec![1]]);
+    assert_eq!(*post_commits.lock().unwrap(), vec![vec![0]]);
     Ok(())
 }

@@ -223,6 +223,47 @@ fn xkb_compose_table_is_cached_per_locale_and_states_reset_independently() {
 }
 
 #[test]
+fn xkb_compose_table_compilations_tracks_only_calling_thread_and_its_workers() {
+    // This thread's off-thread warm worker must count into this thread's total once.
+    super::compose::clear_cache_for_test();
+    let before_warm = super::compose::table_compilations();
+    super::compose::warm_for_test("C");
+    let _ = super::compose::state_for_locale("C");
+    let after_warm = super::compose::table_compilations();
+    assert_eq!(after_warm, before_warm + 1, "calling thread's warm worker must count once");
+
+    // Compilations on another thread (both sync and off-thread warm) must not move this thread's count.
+    std::thread::spawn(|| {
+        super::compose::clear_cache_for_test();
+        let start = super::compose::table_compilations();
+        super::compose::warm_for_test("C");
+        let _ = super::compose::state_for_locale("C");
+        assert_eq!(super::compose::table_compilations(), start + 1);
+    })
+    .join()
+    .unwrap();
+    assert_eq!(
+        super::compose::table_compilations(),
+        after_warm,
+        "another thread's warm worker must not increment this thread's count",
+    );
+
+    std::thread::spawn(|| {
+        super::compose::clear_cache_for_test();
+        let start = super::compose::table_compilations();
+        let _ = super::compose::state_for_locale("C");
+        assert_eq!(super::compose::table_compilations(), start + 1);
+    })
+    .join()
+    .unwrap();
+    assert_eq!(
+        super::compose::table_compilations(),
+        after_warm,
+        "another thread's synchronous compile must not increment this thread's count",
+    );
+}
+
+#[test]
 #[allow(unsafe_code)]
 fn has_pending_events_tracks_foreign_queue_until_dispatched_and_false_when_closed() -> std::io::Result<()> {
     use std::io::Read;
@@ -537,17 +578,19 @@ fn drop_destroys_all_proxies_and_drains_queued_events_so_event_queue_does_not_le
         let surface_id = layer.surface.id();
         let surface_proto_id = surface_id.protocol_id();
         let layer_id = layer.layer.id();
-        let shell_id = layer.globals.shell().id();
+        let shell = layer.globals.layer_shell().expect("shell");
+        let shell_id = shell.id();
         let compositor_id = layer.globals.compositor().id();
         let registry_id = layer.globals.registry_id();
         let weaks = [
             ("registry", layer.globals.registry_object_data().unwrap()),
             ("compositor", Arc::downgrade(layer.globals.compositor().object_data().unwrap())),
-            ("shell", Arc::downgrade(layer.globals.shell().object_data().unwrap())),
+            ("shell", Arc::downgrade(shell.object_data().unwrap())),
             ("surface", Arc::downgrade(layer.surface.object_data().unwrap())),
             ("layer", Arc::downgrade(layer.layer.object_data().unwrap())),
             ("frame_callback", Arc::downgrade(cb2.object_data().unwrap())),
         ];
+        drop(shell);
         drop(cb2);
 
         // Queue `wl_callback.done` and `wl_surface.preferred_buffer_scale` into `EventQueueInner`

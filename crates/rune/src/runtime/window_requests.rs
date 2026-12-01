@@ -23,6 +23,8 @@ pub(crate) struct HostState {
     /// fallback so a requested backdrop that could not activate never opens a transparent hole.
     pub(in crate::runtime) backdrop_opaque_fallback: bool,
     pub(in crate::runtime) system_reduced_motion: bool,
+    /// Platform caret blink timing (on/off seconds), or `None` when OS disables blinking.
+    pub(in crate::runtime) system_caret_blink: Option<crate::platform::caret_blink::CaretBlinkTiming>,
     pub(in crate::runtime) system_accent: crate::SystemAccent,
     /// What [`Cx::system_contrast`] reports.
     pub(in crate::runtime) system_contrast: Option<crate::SystemContrast>,
@@ -108,6 +110,11 @@ pub(crate) struct HostState {
     url_scheme_requests: Vec<String>,
     /// True when attached to a live window, overlay or web canvas, not a headless or scripted run.
     pub(crate) open_urls_natively: bool,
+    /// True on a live Wayland window host that defers external link opens so it can attach an
+    /// `xdg_activation_v1` token non-blockingly before spawning `xdg-open`.
+    pub(crate) defer_open_urls: bool,
+    /// External links queued for the Wayland window host to launch once `defer_open_urls` is set.
+    pending_open_urls: Vec<crate::open_url::Link>,
     /// Pop-up menus asked for (`Tx::popup_menu`) and not yet answered, oldest first.
     pub(in crate::runtime) popups: popup_dispatch::Popups,
     /// Lifecycle state of the in-window fallback pop-up menu delivered to `App::on_popup_menu`.
@@ -191,6 +198,7 @@ impl HostState {
             renderer_kind: crate::RendererKind::Gpu,
             backdrop_opaque_fallback: false,
             system_reduced_motion: false,
+            system_caret_blink: Some(crate::platform::caret_blink::CaretBlinkTiming::DEFAULT),
             system_accent: crate::SystemAccent::DEFAULT,
             system_contrast: None,
             system_increased_contrast: false,
@@ -233,6 +241,8 @@ impl HostState {
             path_requests: Vec::new(),
             url_scheme_requests: Vec::new(),
             open_urls_natively: false,
+            defer_open_urls: false,
+            pending_open_urls: Vec::new(),
             popups: Default::default(),
             popup_fallback: Default::default(),
             popup_fallback_seq: 0,
@@ -290,6 +300,20 @@ impl HostState {
     #[inline]
     pub(crate) fn push_url_request(&mut self, url: String) {
         self.url_requests.push(url);
+    }
+
+    #[inline]
+    pub(crate) fn push_pending_open_urls(&mut self, links: Vec<crate::open_url::Link>) {
+        self.pending_open_urls.extend(links);
+    }
+
+    #[cfg_attr(
+        not(any(test, all(unix, not(any(target_os = "macos", any(target_os = "ios", target_os = "tvos"), target_os = "android"))))),
+        allow(dead_code)
+    )]
+    #[inline]
+    pub(crate) fn take_pending_open_urls(&mut self) -> Vec<crate::open_url::Link> {
+        std::mem::take(&mut self.pending_open_urls)
     }
 
     /// Takes the schemes `AppHandle::register_url_scheme` asked to claim that this runtime
@@ -377,13 +401,15 @@ impl HostState {
         }
         if !self.content_sizing.fits_height() { return; }
         let height = size.1.ceil_to(scale).max(1.0);
+        let center = self.fit.take_center_on_first_fit();
         if !self.fit.ask(height, viewport.1) { return; }
         let jump = first || tx.commit.snaps() || tx.relayout || reduced_motion;
         // Only a macOS window and headless runs move the frame on a spring.
         if !jump && self.window_resting && (cfg!(target_os = "macos") || headless) { self.fit.hold = FitHold::Asked; }
         let request = crate::window::frame::FrameRequest {
             size: Some((viewport.0, height)), animate: !jump,
-            spring: (!jump).then(|| tx.motion.map_or(crate::tok::motion::DEFAULT, MotionSource::spring)), center: false,
+            spring: (!jump).then(|| tx.motion.map_or(crate::tok::motion::DEFAULT, MotionSource::spring)),
+            center,
             resize_drag: None,
         };
         self.window_frame = Some(self.window_frame.unwrap_or_default().merge(request));
@@ -569,6 +595,9 @@ pub(crate) struct FitWindow {
     /// None until it asks, and again once someone else resizes the window.
     asked: Option<f32>,
     hold: FitHold,
+    /// When `App::fit_content_height` is paired with `App::centered`, the first content-fit commit
+    /// carries `center: true` so the fitted height lands centred instead of keeping the pre-fit top.
+    center_on_first_fit: bool,
 }
 
 /// A fitting window at rest asked to move. The window can't move until the next frame, so the
@@ -612,6 +641,18 @@ impl FitWindow {
     /// window's move. The hold ends with it.
     pub(crate) fn take_held(&mut self) -> bool {
         std::mem::take(&mut self.hold) == FitHold::Held
+    }
+
+    /// Arms or clears one-shot centring on the first content-fit commit after native creation.
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    pub(crate) fn set_center_on_first_fit(&mut self, on: bool) {
+        self.center_on_first_fit = on;
+    }
+
+    /// Consumes the pending first-fit centring flag so at most one initial fit commit centres the
+    /// window and later content-height changes honour `ResizeAnchor`.
+    fn take_center_on_first_fit(&mut self) -> bool {
+        std::mem::take(&mut self.center_on_first_fit)
     }
 }
 

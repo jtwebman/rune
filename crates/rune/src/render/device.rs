@@ -16,6 +16,8 @@ pub struct Gpu {
     pub(super) callbacks: super::gpu_loss::GpuCallbacks,
     /// D3D12 removes a device before wgpu hears of it (`Gpu::is_lost`).
     pub(super) removal: rune_gpu::health::Removal,
+    /// The device and queue `Frame::gpu_handle` lends; this holds the only strong reference.
+    pub(super) lease: std::sync::Arc<crate::compose::Lease>,
 }
 
 /// Latched process-wide once a Linux direct-driver Vulkan instance fails to serve a device or
@@ -46,6 +48,18 @@ impl Gpu {
     #[cfg(not(target_arch = "wasm32"))]
     pub fn try_with_features(instance: wgpu::Instance, surface: Option<&wgpu::Surface<'_>>, wanted: wgpu::Features) -> Result<Gpu, String> {
         Self::try_picked(instance, surface, wanted, false, false)
+    }
+
+    /// Like [`Self::try_with_features`] for an Android `ANativeWindow` surface, preferring a
+    /// translucent-capable adapter when `translucent` is requested.
+    #[cfg(target_os = "android")]
+    pub(crate) fn try_with_surface(
+        instance: wgpu::Instance,
+        surface: &wgpu::Surface<'_>,
+        wanted: wgpu::Features,
+        translucent: bool,
+    ) -> Result<Gpu, String> {
+        Self::try_picked(instance, Some(surface), wanted, translucent, false)
     }
 
     /// A device for a surface not made yet (`prewarm_gpu`, `warm_gpu`, `embed::LayerHost`):

@@ -132,6 +132,8 @@ impl Host {
     pub(in crate::window) fn set_position(&mut self, event_loop: &ActiveEventLoop, position: (i32, i32)) {
         self.placement = None;
         self.logical_position = None;
+        self.centered = false;
+        self.app.rt_mut().host.fit.set_center_on_first_fit(false);
         self.options.position = Some(position);
         self.reopen.clear_position();
         if !is_wayland(event_loop) && let Some(w) = &self.win {
@@ -160,6 +162,8 @@ impl Host {
     pub(in crate::window) fn set_logical_position(&mut self, event_loop: &ActiveEventLoop, position: (f64, f64)) {
         self.placement = None;
         self.options.position = None;
+        self.centered = false;
+        self.app.rt_mut().host.fit.set_center_on_first_fit(false);
         self.logical_position = Some(position);
         self.reopen.clear_position();
         if !is_wayland(event_loop) && let Some(w) = &self.win {
@@ -359,6 +363,18 @@ impl Host {
         }
     }
 
+    /// Begins programmatic quit (`Windows::exiting` carries out its effects), cancels any open
+    /// pop-up or file dialog (a tracking menu holds the event loop until it ends), and exits the
+    /// event loop unless suppressed.
+    pub(in crate::window::host) fn quit_from(&mut self, event_loop: &ActiveEventLoop, after: crate::quit::After) {
+        let suppress = crate::quit::start_programmatic_quit(after);
+        self.app.popup_cancel(&mut self.popup);
+        self.app.file_dialog_cancel(&mut self.file_dialog);
+        if !suppress {
+            event_loop.exit();
+        }
+    }
+
     /// Applies everything other threads asked for since the last wake-up. A `wake` polls a
     /// hidden window first, so a reveal in the same turn sees what `poll` changed.
     pub(in crate::window) fn drain(&mut self, event_loop: &ActiveEventLoop, wake: bool) {
@@ -381,15 +397,7 @@ impl Host {
         // The next frame polls for the wake.
         if wake && !quiet { self.app.rt_mut().cancel_timer_frame(); }
         if let Some(after) = requests.quit {
-            // Quitting from now on: a close later in this turn closes for the quit.
-            // `Windows::exiting` carries out its effects.
-            let suppress = crate::quit::start_programmatic_quit(after);
-            // A tracking menu holds the event loop until it ends.
-            self.app.popup_cancel(&mut self.popup);
-            self.app.file_dialog_cancel(&mut self.file_dialog);
-            if !suppress {
-                event_loop.exit();
-            }
+            self.quit_from(event_loop, after);
             return;
         }
         #[cfg(target_os = "macos")]
@@ -509,6 +517,8 @@ impl Host {
     /// Carries out what a handler or update asked with `Tx::close_window` / `Tx::quit`, then
     /// opens the pop-up menu it asked for, if the window is still there to open it over.
     pub(in crate::window) fn shell(&mut self, event_loop: &ActiveEventLoop) {
+        #[cfg(all(unix, not(target_os = "macos"), not(any(target_os = "ios", target_os = "tvos")), not(target_os = "android")))]
+        self.flush_deferred_open_urls(Some(event_loop));
         self.apply_tx_macos_document();
         self.show_title();
         self.apply_tx_color_scheme();
@@ -554,14 +564,7 @@ impl Host {
         }
         for _ in 0..8 {
             match take_shell_action(self.app.rt_mut()) {
-                ShellCloseAction::Quit(after) => {
-                    let suppress = crate::quit::start_programmatic_quit(after);
-                    self.app.popup_cancel(&mut self.popup);
-                    self.app.file_dialog_cancel(&mut self.file_dialog);
-                    if !suppress {
-                        event_loop.exit();
-                    }
-                }
+                ShellCloseAction::Quit(after) => self.quit_from(event_loop, after),
                 ShellCloseAction::ProgrammaticClose => self.close(event_loop),
                 ShellCloseAction::UserCloseRequest => self.close_requested(event_loop),
                 ShellCloseAction::Minimize => self.minimize(),

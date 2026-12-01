@@ -37,6 +37,10 @@ pub(crate) trait Member {
     /// x, y, width, height in global points.
     fn frame(&self) -> [f32; 4];
     fn visible(&self) -> bool;
+    /// True after a non-`keep_running` window closed permanently.
+    fn finished(&self) -> bool { false }
+    fn enable_key_warnings(&mut self) {}
+    fn run_on_ready(&mut self) {}
     fn click_through(&self) -> bool;
     fn on_top(&self) -> bool;
     /// Corner radius in points.
@@ -219,8 +223,11 @@ struct WindowInit {
     chrome: crate::Chrome,
     titlebar: Option<crate::Titlebar>,
     fit_height: bool,
+    centered: bool,
     resize_anchor: crate::ResizeAnchor,
+    aspect_ratio: Option<(f32, f32)>,
     min_size: Option<(f32, f32)>,
+    on_ready: Option<crate::app::OnWindow>,
     on_frame_encoded: Option<OnFrameEncoded>,
     fps: f64,
     scroll_bars: Option<crate::platform::scroll_bars::ScrollBars>,
@@ -239,6 +246,7 @@ pub(crate) struct Window {
     shortcuts: crate::shortcuts::Guard,
     menus: crate::native_menu::MenuGuard,
     handle: Option<WindowHandle>,
+    on_ready: Option<crate::app::OnWindow>,
     renderer: Option<Renderer>,
     reports: FrameReports,
     keep_running: bool,
@@ -248,7 +256,9 @@ pub(crate) struct Window {
     /// The app's own window, not one `App::window` added.
     main: bool,
     fit_height: bool,
+    centered: bool,
     resize_anchor: crate::ResizeAnchor,
+    aspect_ratio: Option<(f32, f32)>,
     visible: [f32; 4],
     limits: ((f32, f32), Option<(f32, f32)>),
     frame_anim: Option<crate::window::frame::FrameAnim>,
@@ -272,9 +282,10 @@ impl Window {
         let WindowSpec { key, mut app, options, .. } = spec;
         let own = app.resolve_args(inherited_window_args(args, selected));
         let comp = app.compositor.take();
+        let on_ready = app.on_ready.take().filter(|_| args.realtime);
         let on_frame_encoded = app.on_frame_encoded.take();
-        let (open, keep_running, fit_height, resize_anchor, on_close_request, on_quit_request, on_close, on_reopen, on_power) = (
-            app.open, app.keep_running, app.fit_content_height, app.resize_anchor, app.on_close_request, app.on_quit_request, app.on_close, app.on_reopen, app.on_power,
+        let (open, keep_running, fit_height, centered, resize_anchor, aspect_ratio, on_close_request, on_quit_request, on_close, on_reopen, on_power) = (
+            app.open, app.keep_running, app.fit_content_height, app.placement.centered, app.resize_anchor, app.aspect_ratio, app.on_close_request, app.on_quit_request, app.on_close, app.on_reopen, app.on_power,
         );
         let native = std::mem::take(&mut app.macos_window);
         let (chrome, titlebar) = (app.chrome, app.titlebar);
@@ -306,8 +317,11 @@ impl Window {
             chrome,
             titlebar,
             fit_height,
+            centered,
             resize_anchor,
+            aspect_ratio,
             min_size,
+            on_ready,
             on_frame_encoded,
             fps: args.fps.max(1.0),
             scroll_bars: own.scroll_bars.or(args.scroll_bars),
@@ -322,7 +336,7 @@ impl Window {
     fn from_app(mut app: Box<dyn DesktopApp>, init: WindowInit) -> Self {
         let WindowInit {
             key, shared_core, shortcuts_core, shortcuts, menus, handle, options, native,
-            chrome, titlebar, fit_height, resize_anchor, min_size, on_frame_encoded, fps, scroll_bars,
+            chrome, titlebar, fit_height, centered, resize_anchor, aspect_ratio, min_size, on_ready, on_frame_encoded, fps, scroll_bars,
             key_warnings, open, keep_running, main, size,
         } = init;
         let has_comp = app.has_compositor();
@@ -351,6 +365,7 @@ impl Window {
             shortcuts,
             menus,
             handle,
+            on_ready,
             renderer: None,
             reports,
             keep_running,
@@ -358,7 +373,9 @@ impl Window {
             panel: native.nonactivating_panel,
             main,
             fit_height,
+            centered,
             resize_anchor,
+            aspect_ratio,
             visible: [0.0, 0.0, 1920.0, 1080.0],
             limits,
             frame_anim: None,
@@ -466,15 +483,24 @@ impl Window {
         if let Some(limits) = self.app.rt_mut().host.window_size_limits.take() {
             self.limits = limits.as_tuple();
         }
+        if let Some(ratio) = self.app.rt_mut().host.window_aspect_ratio.take() {
+            self.aspect_ratio = ratio;
+        }
         let rt = self.app.rt_mut();
         rt.host.fit.take_held();
         let Some(request) = rt.host.window_frame.take() else { return };
         if request.size.is_none() && !request.center { return; }
-        let size = request.size.map(|s| crate::window::frame::clamp_size(s, self.limits.0, self.limits.1));
+        let size = request.size.map(|s| {
+            crate::window::frame::clamp_size_with_aspect(s, self.limits.0, self.limits.1, self.aspect_ratio)
+        });
         let scale = rt.window_scale();
         let base = self.frame_anim.as_ref().map_or(self.frame, |a| a.to);
+        let aspect = self.aspect_ratio.map(|ratio| crate::window::frame::AspectConstraint {
+            ratio,
+            chrome: (0.0, 0.0),
+        });
         let to = crate::window::frame::snap_anchored(
-            crate::window::frame::target(base, size, self.limits.0, request.center, self.visible, self.resize_anchor),
+            crate::window::frame::target(base, size, self.limits.0, request.center, self.visible, self.resize_anchor, aspect),
             scale,
             self.resize_anchor,
         );
@@ -520,6 +546,14 @@ impl Member for Window {
     fn key(&self) -> &str { &self.key }
     fn frame(&self) -> [f32; 4] { self.frame }
     fn visible(&self) -> bool { self.life.shown() }
+    fn finished(&self) -> bool { self.life.finished() }
+    fn enable_key_warnings(&mut self) { self.app.rt_mut().commit.enable_key_warnings(); }
+    fn run_on_ready(&mut self) {
+        if let Some(mut ready) = self.on_ready.take() {
+            let handle = self.handle.clone().unwrap_or_else(|| WindowHandle::new(&self.key));
+            ready(&handle);
+        }
+    }
     fn click_through(&self) -> bool { self.click_through }
     fn on_top(&self) -> bool { self.on_top }
     fn radius(&self) -> f32 { self.radius }
@@ -538,7 +572,12 @@ impl Member for Window {
             self.app.rt_mut().set_viewport((w, h), scale);
             h = crate::window::frame::clamp_size((w, self.app.content_height()), self.limits.0, self.limits.1).1;
         }
-        self.resize(desktop.open_at(self.position, (w, h)));
+        let rect = if self.centered && self.position.is_none() {
+            crate::window::frame::target([self.visible[0], self.visible[1], w, h], None, self.limits.0, true, self.visible, self.resize_anchor, None)
+        } else {
+            desktop.open_at(self.position, (w, h))
+        };
+        self.resize(rect);
     }
 
     fn trace_on(&mut self) {
@@ -567,9 +606,11 @@ impl Member for Window {
                 WakeEvent::Position(_, p) => self.move_to(desktop.to_points(p)),
                 WakeEvent::LogicalPosition(_, (x, y)) => self.move_to((x as f32, y as f32)),
                 WakeEvent::Focus(_) if self.life.shown() => { changes.front = true; changes.keys = true; }
+                #[cfg(not(target_arch = "wasm32"))]
+                WakeEvent::Level(_, on) => self.on_top = on,
                 WakeEvent::ResizeAnchor(_, anchor) => { self.resize_anchor = anchor; self.app.rt_mut().host.set_resize_anchor(anchor); }
                 WakeEvent::SizeLimits(_, limits) => self.limits = limits.as_tuple(),
-                WakeEvent::AspectRatio(_, _) => {}
+                WakeEvent::AspectRatio(_, ratio) => self.aspect_ratio = ratio,
 
                 WakeEvent::Frame(_, mut request) => {
                     let rt = self.app.rt_mut();
@@ -622,8 +663,11 @@ impl Member for Window {
         if self.app.rt().host.window_frame.is_some() {
             let shown = if self.app.rt_mut().host.fit.take_held() { 0.0 } else { dt };
             self.take_desktop_frame(self.virtual_t - shown);
-        } else if let Some(anchor) = self.app.rt_mut().host.window_resize_anchor.take() {
-            self.resize_anchor = anchor;
+        } else {
+            let rt = self.app.rt_mut();
+            if let Some(anchor) = rt.host.window_resize_anchor.take() { self.resize_anchor = anchor; }
+            if let Some(limits) = rt.host.window_size_limits.take() { self.limits = limits.as_tuple(); }
+            if let Some(ratio) = rt.host.window_aspect_ratio.take() { self.aspect_ratio = ratio; }
         }
         self.idle = !animating && self.frame_anim.is_none();
     }

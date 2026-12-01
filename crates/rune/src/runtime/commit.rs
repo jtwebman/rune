@@ -217,14 +217,7 @@ impl CommitState {
     }
 
     pub(in crate::runtime) fn rest(&mut self) {
-        fn shrink_map<K: Eq + std::hash::Hash, V, S: std::hash::BuildHasher>(m: &mut std::collections::HashMap<K, V, S>, floor: usize) {
-            let cap = (m.len().saturating_mul(2)).max(floor);
-            if m.capacity() > cap { m.shrink_to(cap); }
-        }
-        fn shrink_set<K: Eq + std::hash::Hash, S: std::hash::BuildHasher>(s: &mut std::collections::HashSet<K, S>, floor: usize) {
-            let cap = (s.len().saturating_mul(2)).max(floor);
-            if s.capacity() > cap { s.shrink_to(cap); }
-        }
+        use crate::runtime::rest::{shrink_map, shrink_set};
         self.memo.rest();
         self.apply_scratch.rest();
         // Asked through `Deref` first: rects shared with the last view's memo are copied only to
@@ -259,6 +252,16 @@ impl CommitState {
     #[inline]
     pub(in crate::runtime) fn set_read_moved(&mut self, moved: bool) {
         self.reuse.read_moved = moved;
+    }
+
+    #[inline]
+    pub(in crate::runtime) fn window_size_read(&self) -> bool {
+        self.reuse.window_size_read
+    }
+
+    #[inline]
+    pub(in crate::runtime) fn set_window_size_read(&mut self, read: bool) {
+        self.reuse.window_size_read = read;
     }
 
     #[cfg(test)]
@@ -504,6 +507,7 @@ pub(super) struct Measurement<'a> {
     pub(super) app: &'a dyn ViewDriver,
     pub(super) env: Env,
     pub(super) viewport: (f32, f32),
+    pub(super) window_size: (f32, f32),
     pub(super) content_sizing: crate::ContentSizing,
     pub(super) content_limits: crate::overlay::sizing::SizeLimits,
     pub(super) system_reduced_motion: bool,
@@ -569,6 +573,7 @@ pub(super) struct Measurement<'a> {
     pub(super) kept_lists: Vec<(String, Vec<bool>)>,
     pub(super) caret: Option<(String, [f32; 4])>,
     pub(super) caret_read: bool,
+    pub(super) window_size_read: bool,
     pub(super) wm_state: crate::WindowManagerState,
     pub(super) wm_state_read: bool,
     pub(super) primary_pointer: cx::PrimaryPointer,
@@ -589,6 +594,7 @@ pub(super) struct Measured {
     pub(super) defaults: cx::ViewDefaults,
     pub(super) titlebar: crate::titlebar::TitlebarSet,
     pub(super) caret_read: bool,
+    pub(super) window_size_read: Option<bool>,
     pub(super) wm_state_read: Option<bool>,
     pub(super) primary_pointer_read: Option<bool>,
     pub(super) layout_reads: layout_read::LayoutReads,

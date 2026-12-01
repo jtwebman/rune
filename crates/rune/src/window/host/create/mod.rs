@@ -73,6 +73,7 @@ impl Host {
         let focus = plan.focus;
         #[cfg(target_os = "windows")]
         let open_as = plan.open_as;
+        let center_on_create = plan.center_on_create;
         #[cfg(target_os = "windows")]
         let created = if effective_theme.is_none() {
             crate::platform::win32::dark_mode::with_system_theme_query(|| event_loop.create_window(attrs))
@@ -102,6 +103,13 @@ impl Host {
         #[cfg(target_os = "windows")]
         let frame = self.titlebar.map(|t| self.app.rt().titlebar_set().over(t))
             .and_then(|t| crate::platform::win32::CustomFrame::install(&window, t.height(), t.has_controls()));
+        // While still hidden and after CustomFrame adjusted the non-client height, so both GPU
+        // and CPU-first windows appear centred on their first frame with no jump.
+        #[cfg(target_os = "windows")]
+        if center_on_create {
+            let (min, _) = self.options.size_limits(self.geometry.min_size);
+            crate::platform::win32::apply_window_frame(&window, None, min, true, self.resize_anchor, self.aspect_ratio);
+        }
         crate::marks::mark("window.frame_installed");
         #[cfg(target_os = "windows")]
         let cloak = crate::platform::win32::Cloak::default();
@@ -180,6 +188,10 @@ impl Host {
             crate::platform::macos::traffic_lights::set_hidden(&window, !t.has_controls());
         }
         self.app.rt_mut().set_titlebar_inset(place_chrome(&window, chrome));
+        // If `fit_content_height` refines the height on the first real commit (e.g. at real DPI
+        // or with titlebar inset), carry `center: true` on that first fit request so the window
+        // stays centred instead of keeping the pre-fit top edge.
+        self.app.rt_mut().host.fit.set_center_on_first_fit(center_on_create && !self.wayland);
         #[cfg(target_os = "macos")]
         {
             let rt = self.app.rt_mut();
@@ -263,7 +275,7 @@ impl Host {
         if visible { self.life.show(); }
         self.idle = true;
         self.app.set_live_visible(visible);
-        *self.native_handle.native.window.lock().unwrap() = Arc::downgrade(&window);
+        *crate::sync::lock_unpoisoned(&self.native_handle.native.window) = Arc::downgrade(&window);
         self.native_handle.native.number.store(native_window_number(&window).unwrap_or(0), Ordering::Release);
         #[cfg(target_os = "macos")]
         let resamples = crate::platform::macos::window_shape::resamples(&window, self.options.transparent);

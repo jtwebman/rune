@@ -23,6 +23,32 @@ impl RuntimeCore {
         true
     }
 
+    /// Escape for the topmost open surface with `El::on_escape` (a popover) that an open modal
+    /// allows (one inside it; one behind it is left to the modal's own Escape): mounted and not
+    /// leaving, however far its entrance has come. True when one took it (a held Escape's
+    /// repeats included, which do nothing more).
+    pub(in crate::runtime) fn escape_surface(&mut self, app: &mut dyn AppDriver, tx: &mut Tx) -> bool {
+        let Some((i, f)) = (0..self.tree.nodes.len()).rev().find_map(|i| {
+            let f = self.tree.nodes[i].handlers.get()?.on_escape.clone()?;
+            (self.allowed(i) && !self.subtree_exiting(i) && !self.subtree_unmounted(i)).then_some((i, f))
+        }) else { return false };
+        if tx.key_repeat { return true; }
+        log_event!(self, "escape {}", self.tree.nodes[i].path);
+        f(app.states(), tx);
+        true
+    }
+
+    /// Focuses element `target`, and scrolls it into view unless it reveals its own caret
+    /// ([`El::reveal_caret_on_focus`]), as Tab, F6 and arrow keys move focus.
+    pub(in crate::runtime) fn focus_and_reveal(&mut self, app: &mut dyn AppDriver, target: usize, tx: &mut Tx) {
+        let path = self.tree.nodes[target].path.clone();
+        let reveal_caret = self.tree.nodes[target].input.as_ref().is_some_and(|i| i.reveal_caret_on_focus);
+        self.set_focus(app, Some(path.clone()), true);
+        if !reveal_caret {
+            tx.cold_mut().scroll_to.push(crate::runtime::ScrollReveal::into_view(None, path));
+        }
+    }
+
     /// F6 (Shift+F6 back): focus moves to the next landmark (`banner`, `navigation`, `main`,
     /// `complementary`, `form`, `search`, a labelled `region`) that has a Tab stop, onto the
     /// control focused last inside it, else its first Tab stop, as browsers and Windows apps
@@ -46,12 +72,7 @@ impl RuntimeCore {
         let remembered = self.kbd.focus.scope_memory(&self.tree.nodes[mark].path)
             .and_then(|p| order.iter().copied().find(|&j| self.tree.nodes[j].path == p));
         let target = remembered.unwrap_or(first);
-        let path = self.tree.nodes[target].path.clone();
-        let reveal_caret = self.tree.nodes[target].input.as_ref().is_some_and(|i| i.reveal_caret_on_focus);
-        self.set_focus(app, Some(path.clone()), true);
-        if !reveal_caret {
-            tx.cold_mut().scroll_to.push(crate::runtime::ScrollReveal::into_view(None, path));
-        }
+        self.focus_and_reveal(app, target, tx);
         true
     }
 
@@ -68,7 +89,11 @@ impl RuntimeCore {
             }
             return false;
         }
-        if ev.mods.cmd || ev.mods.ctrl || ev.mods.alt || ev.mods.logo { return false; }
+        // With `Cx::option_tab`, Option-Tab (Shift-Option-Tab back) on macOS moves focus as Tab
+        // does, through every control whatever the system's Keyboard navigation setting, as
+        // Safari's does. Elsewhere Alt+Tab is the system's window switcher.
+        let option_tab = cfg!(target_os = "macos") && self.commit.defaults.option_tab && ev.key == Key::Tab && ev.mods.alt && !(ev.mods.cmd || ev.mods.ctrl || ev.mods.logo);
+        if (ev.mods.cmd || ev.mods.ctrl || ev.mods.alt || ev.mods.logo) && !option_tab { return false; }
         // Activations (dismiss, press, open) fire once per press. Their repeats are consumed so
         // they reach nothing else; navigation below keeps repeating.
         let repeat = tx.key_repeat;
@@ -86,7 +111,7 @@ impl RuntimeCore {
         if ev.key == Key::Tab {
             if self.focused_index().is_some_and(|i| self.edit.link_tab(&self.tree.nodes[i], ev.mods.shift)) { return true; }
             let mut order = self.tab_order();
-            if !self.kbd.tab_visits_all() {
+            if !self.kbd.tab_visits_all() && !option_tab {
                 // A control that owns its keyboard (`El::on_key`) is a list of its own.
                 order.retain(|&i| self.tree.nodes[i].input.is_some() || self.tree.nodes[i].focus.key.is_some()
                     || self.is_caret_browsing_node(&self.tree.nodes[i])
@@ -107,13 +132,12 @@ impl RuntimeCore {
                 (None, None) if ev.mods.shift => order.len() - 1,
                 (None, None) => 0,
             };
-            let target = order[next];
-            let path = self.tree.nodes[target].path.clone();
-            let reveal_caret = self.tree.nodes[target].input.as_ref().is_some_and(|i| i.reveal_caret_on_focus);
-            self.set_focus(app, Some(path.clone()), true);
-            if !reveal_caret {
-                tx.cold_mut().scroll_to.push(crate::runtime::ScrollReveal::into_view(None, path));
-            }
+            let target = if self.commit.defaults.tab_into_view {
+                self.tab_into_view(&order, next, current.map(|c| order[c]).or(from), ev.mods.shift)
+            } else {
+                order[next]
+            };
+            self.focus_and_reveal(app, target, tx);
             self.edit.enter_links(&self.tree.nodes[target], ev.mods.shift);
             return true;
         }

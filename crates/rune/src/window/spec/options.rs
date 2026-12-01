@@ -8,6 +8,14 @@ pub(crate) const DEFAULT_MIN_SIZE: (f32, f32) = (420.0, 400.0);
 
 #[derive(Clone, Debug)]
 pub struct WindowOptions {
+    /// Allow the window, Android `RuneView` surface, or web canvas to composite translucent pixels
+    /// over what sits behind it (desktop windows on native, translucent Android windows/overlays,
+    /// or page backgrounds such as CSS/WebGL canvases on web). Defaults to `false` (opaque). When
+    /// `true` and the root element has no opaque fill, Rune clears to transparent black
+    /// (`[0, 0, 0, 0]`); on Android, configures `RuneView`'s `SurfaceHolder` for
+    /// `PixelFormat.TRANSLUCENT` and selects a translucent swapchain composite alpha mode; on web,
+    /// configures WebGPU with premultiplied alpha, uses WebGL2's premultiplied alpha canvas, and
+    /// enables alpha on the CPU 2D canvas.
     pub transparent: bool,
     /// A bare window without OS decorations: for HUDs, launchers, overlays and tray pop-ups.
     /// On Windows, borderless windows stay bare with no outer resize borders or edge hit-test
@@ -626,7 +634,7 @@ pub struct WindowsWindowOptions {
 impl WindowsWindowOptions {
     /// Requests `SetWindowDisplayAffinity(WDA_EXCLUDEFROMCAPTURE)` (`true`) or `WDA_NONE`
     /// (`false`) before the window shows. Unset leaves Windows' default affinity unchanged.
-    /// Portable [`App::exclude_from_capture`] and
+    /// Portable [`App::exclude_from_capture`](crate::App::exclude_from_capture) and
     /// [`WindowHandle::set_exclude_from_capture`](crate::WindowHandle::set_exclude_from_capture)
     /// override this when set. Capture exclusion is native best effort, not a security boundary.
     ///

@@ -92,7 +92,9 @@ pub use fonts::system_fonts::system_fonts_enabled;
 pub use icon::Facing;
 pub use icon::Icon;
 #[doc(hidden)]
-pub use icon::anim::{AnimState, AnimatedQuad};
+pub use icon::anim::AnimState;
+#[doc(hidden)]
+pub use icon::anim::AnimatedQuad;
 #[doc(hidden)]
 pub use icon::color::IconKind;
 pub use icon::icon_coverage;
@@ -133,6 +135,8 @@ pub use layout::hash::directed;
 pub use layout::hash::elide_key;
 #[doc(hidden)]
 pub use layout::hash::mix_inline_boxes;
+#[doc(hidden)]
+pub use layout::hash::mix_no_wrap_ranges;
 #[doc(hidden)]
 pub use layout::hash::mix_span_boxes;
 #[doc(hidden)]

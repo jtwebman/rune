@@ -28,7 +28,8 @@ impl Measurement<'_> {
             }
             let st = self.scrolls.get_mut(&scroll.id);
             let sticky = scroll_spec.stick_bottom;
-            let held = (pin_bottom && sticky) || st.as_ref().map_or(sticky, |s| s.pinned());
+            let kept = self.scroll_requests.keeps().any(|k| k.viewport == v.scroll_path);
+            let held = (pin_bottom && sticky) || (!kept && st.as_ref().map_or(sticky, |s| s.pinned()));
             let owned = self.scroll_requests.owns(&v.scroll_path);
             let offset = if let Some(st) = st {
                 if !held && !owned { st.shift_anchor(v.anchor_delta()); }
@@ -145,7 +146,8 @@ impl Measurement<'_> {
             ScrollCtx { path, sticky: false, bound: self.viewport.1, nested: false, no_anchor: true }
         });
         let old_scroll = self.path_ids.get(scroll_path).and_then(|id| self.scrolls.get(id));
-        let pinned = (tx.commit.pins_bottom() && sticky) || old_scroll.map_or(sticky, |s| s.pinned());
+        let kept = self.scroll_requests.keeps().any(|k| k.viewport == scroll_path);
+        let pinned = (tx.commit.pins_bottom() && sticky) || (!kept && old_scroll.map_or(sticky, |s| s.pinned()));
         let mut offset = old_scroll.map_or(0.0, |s| s.offset as f32);
         // A new viewport has no height yet: its bound from the tree, else the window's.
         let first = if scroll_bound.is_finite() { scroll_bound } else { self.viewport.1 };
@@ -164,9 +166,15 @@ impl Measurement<'_> {
             _ => panic!("virtual stack padding must be in points"),
         };
         let list = self.committed_node(path);
-        let v = self.virtuals.entry(path.to_owned()).or_default();
+        if !self.virtuals.contains_key(path) {
+            self.virtuals.insert(path.to_owned(), Default::default());
+        }
+        let v = self.virtuals.get_mut(path).expect("inserted above");
         let estimate = if el.style.whole_rows_column() { (estimate + 0.5).floor() } else { estimate };
-        v.scroll_path = scroll_path.to_owned();
+        if v.scroll_path != scroll_path {
+            v.scroll_path.clear();
+            v.scroll_path.push_str(scroll_path);
+        }
         // A retry keeps the viewport the last pass measured; `self.nodes` is the last commit's.
         if self.pass.trusts_estimates() { v.viewport = height; }
         let el_pad = el.style.padding();
