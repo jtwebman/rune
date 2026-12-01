@@ -112,6 +112,7 @@ impl RuntimeCore {
             wm_state_read: false,
             primary_pointer: self.host.primary_pointer,
             primary_pointer_read: false,
+            device_motion: self.host.device_motion.clone(),
             layout_seen: self.commit.layout_seen.rects.clone(),
             layout_reads: Vec::new(),
             commits: self.commit.commits,
@@ -289,12 +290,14 @@ impl Measurement<'_> {
             wm_state_read: std::cell::Cell::new(false),
             primary_pointer: this.primary_pointer,
             primary_pointer_read: std::cell::Cell::new(false),
+            device_motion: this.device_motion.clone(),
             safe_area: this.safe_area,
             keyboard_inset: this.keyboard_inset,
             layout: this.layout_seen.clone(),
             layout_reads: Default::default(),
         };
         let mut keep_windows = true;
+        self.device_motion.begin_view();
         loop {
             let cx = fresh_cx(self);
             #[cfg(feature = "hot")]

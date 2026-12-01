@@ -65,6 +65,7 @@ pub(crate) mod anchor;
 mod api;
 mod commit;
 mod cx;
+mod device_motion;
 pub(crate) use cx::PrimaryPointer;
 mod drag_out_host;
 mod elements;
@@ -79,6 +80,7 @@ mod interaction;
 mod key_index;
 pub(crate) mod layout_read;
 mod layout_seed;
+pub use device_motion::DeviceMotion;
 pub use layout_seed::LayoutSeed;
 mod motion;
 mod node_index;
@@ -222,6 +224,8 @@ mod hidden_wake_tests;
 mod observer_reports_tests;
 #[cfg(test)]
 mod poll_after_handlers_tests;
+#[cfg(test)]
+mod device_motion_tests;
 #[cfg(test)]
 mod timer_wake_tests;
 #[cfg(test)]
