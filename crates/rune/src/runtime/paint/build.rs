@@ -233,6 +233,9 @@ impl RuntimeCore {
             let g_now = group_factor(&self.scene, self.kbd.focus.keyboard(), self.kbd.focus.path(), n, group_lit(&self.scene, n, pinh.group));
             let mut hit_own = entering_own * g_hov;
             own *= g_now;
+            if n.vis.cold.get().is_some_and(|c| c.backface_hidden) && shows_back(&self.paint.turn_scratch, pinh.turn, n) {
+                (own, hit_own) = (0.0, 0.0);
+            }
             let group_hidden = pcold.group_hidden || g_now < g_hov;
             let base_opacity = (own * pinh.opacity).clamp(0.0, 1.0);
             let hover_owner = n.vis.tracks_hover_paint() || n.vis_flags.hover_group();
@@ -413,7 +416,7 @@ impl RuntimeCore {
             // A node the visibility test below culls paints nothing, and any clip it hands down is
             // off screen too, so it keeps its exact edges.
             let rigid = pinh.rigid.map(|v| v * s);
-            let can_snap = !snap_disabled && p.transform.rotate == 0.0
+            let can_snap = !snap_disabled && p.transform.rotate == 0.0 && n.vis.cold.get().is_none_or(|c| c.transform_3d.is_none())
                 && !(paint_state::PaintState::slide_glides(&self.tree.nodes, &self.motion, self.reduced_motion, i)
                     && !paint_state::PaintState::slide_pair(&self.tree.nodes, &self.motion, i));
             let snaps = can_snap && (pinh.in_cache() || {
@@ -453,9 +456,10 @@ impl RuntimeCore {
             let (w, h) = ((r[2] - r[0]).max(0.0), (r[3] - r[1]).max(0.0));
             // `El::rotate`: this subtree draws into a layer turned about its origin.
             // The layer takes the clips from above; the node's own clips apply inside, upright.
-            let own_turn = p.transform.rotate;
-            let own_turn = (own_turn != 0.0 && own_turn.is_finite() && own_turn.abs() > 1e-6).then_some(own_turn);
+            let own_angle = p.transform.rotate;
+            let own_angle = (own_angle != 0.0 && own_angle.is_finite() && own_angle.abs() > 1e-6).then_some(own_angle);
             let turn_pivot = pose::turn_pivot(flight_dest, n.vis.origin, rect_pt, centre_to, s);
+            let own_turn = own_turn_of(own_angle, n, turn_pivot, s);
             let (node_turn, turn_index) = if pinh.turn == 0 && own_turn.is_none() {
                 (None, 0)
             } else {
@@ -463,10 +467,10 @@ impl RuntimeCore {
                 if let Some((mask, _)) = rounded { outer_clip = intersect(outer_clip, mask); }
                 compose_turn(&mut self.paint.turn_scratch, pinh.turn, own_turn, ([r[0], r[1], w, h], turn_pivot, outer_clip))
             };
-            if let Some(angle) = own_turn {
+            if let Some(own) = own_turn {
                 if !pinh.skip_paint() {
                     open_turned_layer(&mut self.instances, &mut layers, (i, self.surfaces.len()), [r[0], r[1], w, h],
-                        (angle, turn_pivot), (&mut clip, &mut fade, &mut fade_origin, &mut rounded));
+                        crate::render::LayerTurn::of(own, turn_pivot), (&mut clip, &mut fade, &mut fade_origin, &mut rounded));
                 } else {
                     (clip, fade, fade_origin, rounded) = (NO_CLIP, [0.0; 4], NO_CLIP, None);
                 }

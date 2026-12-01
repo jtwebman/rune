@@ -9,8 +9,10 @@ use super::{Blend, LayerSpec, layer_blur};
 
 mod bounds;
 mod place;
+mod proj;
 
 pub(crate) use bounds::turned_bounds;
+pub(crate) use proj::{LayerTurn, Proj};
 
 /// Constants and ABI parameters parsed directly from `crates/rune/src/shaders/*.wgsl` by `build.rs`.
 #[allow(clippy::excessive_precision, reason = "the generated constants keep the digits the WGSL source wrote")]

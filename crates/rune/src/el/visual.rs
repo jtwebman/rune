@@ -195,6 +195,10 @@ pub struct VisualCold {
     pub blur: f32,
     /// `El::rotate`, in radians clockwise.
     pub(crate) rotate: f32,
+    /// `El::transform_3d`.
+    pub(crate) transform_3d: Option<crate::Transform3d>,
+    /// `El::backface_hidden`.
+    pub(crate) backface_hidden: bool,
     /// App-defined tag a compositor reads per instance (`Runtime::marks`); 0 inherits the parent's.
     pub mark: u32,
     /// `El::mirror_in_rtl`: its icon flips left to right in a right-to-left element.
@@ -276,6 +280,8 @@ impl Empty for VisualCold {
         layer_opacity: 1.0,
         blur: 0.0,
         rotate: 0.0,
+        transform_3d: None,
+        backface_hidden: false,
         mark: 0,
         mirror_rtl: false,
         paint_order: 0,

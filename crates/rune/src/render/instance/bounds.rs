@@ -236,9 +236,9 @@ impl Instance {
         if k == Kind::Shadow.as_u8() as usize && self.uv[2] < 0.0 {
             return Some(clamp_band(self.rect, self.uv, lo0, lo1, hi0, hi1));
         }
-        // A turned layer composite (`Instance::turned`) turns about `border[2..4]`.
-        if k == Kind::Layer.as_u8() as usize && self.border[1] != 0.0 {
-            let [x0, y0, x1, y1] = turned_bounds([lo0, lo1, hi0, hi1], self.border[1], [self.border[2], self.border[3]]);
+        // A turned or projected layer composite covers its turned box.
+        if k == Kind::Layer.as_u8() as usize && let Some(turn) = self.layer_turn() {
+            let [x0, y0, x1, y1] = turn.bounds([lo0, lo1, hi0, hi1], super::NO_CLIP);
             return Some((x0, y0, x1, y1));
         }
         Some((lo0, lo1, hi0, hi1))
