@@ -588,6 +588,30 @@ impl RuntimeCore {
         if self.host.set_safe_area(insets) { self.commit.dirty = true; }
     }
 
+    /// Hands the runtime a raw motion reading, gravity in g on Android's axes
+    /// ([`DeviceMotion`](crate::DeviceMotion)), taken at `at` seconds on any steady clock.
+    /// Hosts with a sensor call it; tests and tools inject readings the same way. Readings
+    /// arrive only while a view asks through [`Cx::device_motion`](crate::Cx::device_motion);
+    /// one that changes the smoothed value re-runs the view.
+    pub fn push_device_motion(&mut self, gravity: [f32; 3], at: f64) {
+        if self.host.device_motion.push(gravity, at) { self.commit.dirty = true; }
+    }
+
+    /// How many readings a second the views want from the sensor, or `None` when none asks and
+    /// the host should stop it.
+    pub fn device_motion_rate(&self) -> Option<f32> {
+        self.host.device_motion.rate()
+    }
+
+    /// A host with a sensor keeps frames coming at the asked rate, so readings land while
+    /// nothing else moves.
+    #[cfg(target_os = "ios")]
+    pub(crate) fn wake_for_device_motion(&mut self) {
+        if let Some(hz) = self.device_motion_rate() {
+            self.wake_at(self.clock + 1.0 / f64::from(hz));
+        }
+    }
+
     /// Current on-screen software keyboard bottom overlap in logical points (`0.0` when closed).
     #[inline]
     pub(crate) fn keyboard_inset(&self) -> f32 {

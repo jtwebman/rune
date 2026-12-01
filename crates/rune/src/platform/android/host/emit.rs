@@ -301,6 +301,15 @@ pub(super) fn dispatch(
                         host.stack.draw_top(surface)
                     });
                     if let Some((outcome, pending_haptics, pick_step, (editor, window_sync))) = frame_result {
+                        let rate = host.stack.device_motion_rate();
+                        if rate != host.motion_rate
+                            && let Some(v) = host.bridge.lock().unwrap_or_else(|e| e.into_inner()).as_ref()
+                            && !v.set_motion_rate.is_null()
+                        {
+                            // SAFETY: `env` is the UI thread's `JNIEnv*` and `v` is locked.
+                            unsafe { crate::platform::android::bridge::call_void_float(env, v.obj, v.set_motion_rate, rate.unwrap_or(0.0)) };
+                            host.motion_rate = rate;
+                        }
                         if !pending_haptics.is_empty()
                             && let Some(v) = host.bridge.lock().unwrap_or_else(|e| e.into_inner()).as_ref()
                         {

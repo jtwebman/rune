@@ -594,6 +594,7 @@ pub(super) struct Measurement<'a> {
     pub(super) wm_state_read: bool,
     pub(super) primary_pointer: cx::PrimaryPointer,
     pub(super) primary_pointer_read: bool,
+    pub(super) device_motion: std::rc::Rc<super::device_motion::DeviceMotionState>,
     pub(super) layout_seen: layout_read::LayoutRects,
     pub(super) layout_reads: layout_read::LayoutReads,
     pub(super) panic: &'a mut panic_recovery::PanicRecovery,

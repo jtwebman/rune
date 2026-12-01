@@ -65,6 +65,8 @@ pub(super) struct ViewBridge {
     pub(super) open_document_fd: jmethodID,
     pub(super) update_selection_ui: jmethodID,
     pub(super) set_surface_translucent: jmethodID,
+    /// `setMotionRate(F)V`, null when the host view has none.
+    pub(super) set_motion_rate: jmethodID,
 }
 
 // SAFETY: JNI global references and `jmethodID`s are process-wide and safe to pass across threads
@@ -83,6 +85,8 @@ pub(super) struct Host {
     native_window: *mut ndk_sys::ANativeWindow,
     bridge: Arc<Mutex<Option<ViewBridge>>>,
     waker: Waker,
+    /// The sensor rate last handed to `setMotionRate`.
+    motion_rate: Option<f32>,
     #[cfg(feature = "accessibility")]
     pub(super) a11y: crate::a11y::android::Adapter,
 }
@@ -105,6 +109,7 @@ impl Host {
             native_window: ptr::null_mut(),
             bridge,
             waker,
+            motion_rate: None,
             #[cfg(feature = "accessibility")]
             a11y,
         }

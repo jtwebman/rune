@@ -193,6 +193,8 @@ pub(crate) struct HostState {
     /// (`Runtime::set_keyboard_inset`), kept separate from `safe_area` so edge-drag bands stay
     /// bound to hardware bars and cutouts.
     pub(in crate::runtime) keyboard_inset: f32,
+    /// What the views asked of the motion sensor, and its filtered reading.
+    pub(in crate::runtime) device_motion: std::rc::Rc<super::device_motion::DeviceMotionState>,
     /// Visible vertical band `(top, bottom)` of the host's visual viewport in window points when
     /// smaller than the layout viewport (e.g. an on-screen keyboard under `resizes-visual`), or
     /// `None` when the full layout viewport is visible.
@@ -300,6 +302,7 @@ impl HostState {
             tablet_setting_gen: 0,
             safe_area: None,
             keyboard_inset: 0.0,
+            device_motion: Default::default(),
             visual_viewport_y: None,
             pending_shared_windows: Vec::new(),
         }

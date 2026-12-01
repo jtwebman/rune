@@ -651,6 +651,8 @@ impl<S: 'static> LayerHost<S> {
                 self.rt.set_system_text_scale(cached);
             }
         }
+        #[cfg(target_os = "ios")]
+        crate::platform::ios_motion::poll(self.rt.core_mut());
         let _ = self.receive_clipboard();
         let out: EmbedFrame = embed_frame::run_embed_frame_at(self, target).into();
         self.flush_clipboard();

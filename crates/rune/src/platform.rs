@@ -26,6 +26,8 @@ pub(crate) mod ime;
 pub mod ios;
 #[cfg(all(test, not(target_os = "ios")))]
 pub(crate) mod ios;
+#[cfg(target_os = "ios")]
+pub(crate) mod ios_motion;
 pub(crate) mod languages;
 #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
 pub(crate) mod layer_shell;
