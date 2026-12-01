@@ -346,18 +346,24 @@ Rune's core crate: views, layout, animation, rendering, text and the native shel
   2. The window's `App::on_key_capture`, whatever has focus (a modal included), unless an input
      method is composing: a keymap's first look. `tx.text_focused()` says whether a text field
      has focus.
-  3. `El::on_key_preview` handlers on the focused element's allowed ancestors down to the focused
+  3. An active `El::key_layer` (the last mounted, non-exiting, input-reachable element with
+     `El::key_layer` or `El::key_layer_up`; layers behind an open modal or inside `inert` are
+     inactive). When focus is outside the layer, key-down goes to `key_layer` first (`true`
+     consumes it; `false` falls through to normal focused routing). When focus is inside the
+     layer, normal focused routing runs inside the layer with `key_layer` at the layer boundary.
+     `El::key_layer_up` routes key-up analogously.
+  4. `El::on_key_preview` handlers on the focused element's allowed ancestors down to the focused
      element itself, outermost first (DOM capture-phase `keydown` / WPF `PreviewKeyDown`),
      including while a text field has focus; stops at an active modal or inert boundary, never
      runs on key-up, and does not make a container focusable or a Tab stop.
-  4. `El::on_key` and state-independent `El::on_key_any` handlers on the focused element and
+  5. `El::on_key` and state-independent `El::on_key_any` handlers on the focused element and
      its allowed ancestors, innermost first (skipped while a text field has focus).
-  5. Return, with no modifiers, presses the window's (or open modal's) `default_button()`
+  6. Return, with no modifiers, presses the window's (or open modal's) `default_button()`
      unless the focused element takes Return (see the table below).
-  6. Nothing focused: the window's `on_key`, with `tx.focused()` `None`.
-  7. The focused field's `on_input_key`. Then an unmodified Escape closes the topmost open
+  7. Nothing focused: the window's `on_key`, with `tx.focused()` `None`.
+  8. The focused field's `on_input_key`. Then an unmodified Escape closes the topmost open
      surface with `El::on_escape` (a popover), unless it is behind an open modal.
-  8. Focus navigation: Escape dismisses the open modal, Tab and Shift-Tab move focus (on macOS
+  9. Focus navigation: Escape dismisses the open modal, Tab and Shift-Tab move focus (on macOS
      Option-Tab too with `Cx::option_tab`, through every control whatever Keyboard navigation says), a
      focused slider's arrows and Page Up and Down step it (`on_step`) and Home and End take it
      to its ends (`on_step_limit`), arrows, Home, End, Page Up/Down and type-select move inside
@@ -365,13 +371,13 @@ Rune's core crate: views, layout, animation, rendering, text and the native shel
      open a focused popup button (role `combobox`), Space presses the focused control, and Return
      presses a focused `press_on_return()` (or `Cx::press_on_return()`) control, row or link. Past Tab, keys with Shift do
      none of this (typed capitals still type-select); they go on.
-  9. The focused text field's editor.
-  10. The window's `on_key` again, now with `tx.focused()` naming the focused element (or link), for keys
-     the focused control passed on.
-  11. Selected text, for its copy keys (plain Cmd+A and Cmd+C): an app's `on_key` that takes
+  10. The focused text field's editor.
+  11. The window's `on_key` again, now with `tx.focused()` naming the focused element (or link), for keys
+      the focused control passed on.
+  12. Selected text, for its copy keys (plain Cmd+A and Cmd+C): an app's `on_key` that takes
       them wins, as a menu key equivalent wins over an AppKit text view. A focused text field
-      keeps its own at step 9.
-  12. Page Up, Page Down, Home and End scroll the nearest scroll view around the focused
+      keeps its own at step 10.
+  13. Page Up, Page Down, Home and End scroll the nearest scroll view around the focused
      element, else around the pointer, else the first in the tree, skipping any whose content
      fits: a chat's short composer passes them to the message list beside it. A view that
      overflows keeps them, even at the edge a key moves toward (where it does nothing), as an
@@ -2323,6 +2329,7 @@ to hand a web view as is. RTF is passed through untouched.
 | macOS | text, `public.html`, `public.rtf` in one pasteboard change | HTML; else RTF converted to HTML (TextEdit, Notes, Pages); else text | `public.png` as is, else `public.tiff` converted to PNG |
 | Windows | text and CF_HTML (`HTML Format`); no RTF | CF_HTML fragment, else text | `PNG`, else `CF_DIBV5`, through arboard, encoded as PNG |
 | Linux (X11, Wayland data-control) | text and `text/html`; no RTF | `text/html`, else text | `image/png` through arboard, decoded and encoded again |
+| Linux without the `x11` feature (Wayland data-control) | text and `text/html` through wl-clipboard-rs; no RTF | `text/html`, else text | `image/png` as is |
 | Web | `text/plain` and `text/html` through the async Clipboard API; no RTF | `text/html` from the paste event or `navigator.clipboard.read()`, else text | `image/png` from the paste event's files or `navigator.clipboard.read()` |
 
 `rune::clipboard::revision()` returns the OS clipboard's change counter as `Option<u64>`
@@ -2627,8 +2634,10 @@ Headless runs always draw it, so `--snap` shows it and `--tree` has a top-level 
 Enable Rune's `native-file-dialog` feature and inject `FileDialogs::native()` in the shell.
 `dialogs.open(options).await`, `dialogs.save(options).await` and
 `dialogs.open_folder(options).await` return an optional path (`None` means cancelled);
-`dialogs.open_files(options).await` returns `FileDialogFilesResult` (`Option<Vec<PathBuf>>`). `FileDialogOptions` carries title, directory, suggested filename and
-`.filter("Audio", &["wav", "flac"])`. rfd handles macOS and Windows; on Linux Rune calls the
+`dialogs.open_files(options).await` returns `FileDialogFilesResult` (`Option<Vec<PathBuf>>`). `FileDialogOptions` carries title, directory, suggested filename,
+`.filter("Audio", &["wav", "flac"])`, and `.add_to_recent(false)` (which sets
+`FOS_DONTADDTORECENT` on Windows and is a no-op on macOS and Linux). rfd handles macOS,
+Win32 `IFileDialog` handles Windows, and on Linux Rune calls the
 XDG desktop portal's FileChooser itself over zbus, parented to the focused X11 window, and
 returns an error when the desktop has no portal. Poll these futures on the app's async executor
 and wake Rune when the result arrives.
@@ -2658,7 +2667,7 @@ Or ask from a handler, with no executor or waker to wire up:
   the window on Windows, the portal's chooser on Linux) and keeps drawing while it's up. The
   answer runs the callback on a later frame, as `tx.read_clipboard` does. `tx.open_files` is
   the same for selecting several files at once (`FileDialogFilesResult`, `"multiple": true` in
-  `--tree`, `rfd::AsyncFileDialog::pick_files` on macOS/Windows, and `multiple: true` on the
+  `--tree`, `rfd::AsyncFileDialog::pick_files` on macOS, `FOS_ALLOWMULTISELECT` on Windows, and `multiple: true` on the
   XDG FileChooser portal on Linux). `tx.save_file` is the same for a Save dialog, and
   `tx.open_folder` for an Open dialog that picks a folder (`FileDialogKind::Folder`, `"kind":
   "folder"` in `--tree`; filters and file name don't apply; the portal's `directory` chooser on
@@ -4256,6 +4265,18 @@ VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json target/debug/settings
 Without `libxkbcommon-x11-0` every windowed example panics at startup with
 `Library libxkbcommon-x11.so could not be loaded`; installing the package fixes
 it, and the app then runs under Xvfb. Headless `--snap` runs don't need a display or the XKB library.
+
+An app that only runs on Wayland can turn off the default `x11` feature
+(`default-features = false`, then list the defaults it keeps). Without it winit's X11 backend,
+`x11rb` and arboard aren't built and no X library is linked: there are no X11 windows, no
+XWayland overlay fallback on compositors without layer-shell (overlays fall back to a Wayland
+toplevel there), no X11 global shortcuts, no X11 window menu (`_GTK_SHOW_WINDOW_MENU`), no X11
+WM-state/work-area/aspect-ratio queries and no pointer sampling for file drags, and the clipboard
+and primary-selection fallback use Wayland's data-control protocol through wl-clipboard-rs (text,
+HTML, files and PNG images). That needs a compositor with data control
+(`zwlr_data_control_manager_v1` or `ext_data_control_manager_v1`): on one without it there is no
+clipboard at all, not even between the app's own text fields, and no XWayland fallback as arboard
+has. Copy and paste then do nothing and a secret copy reports `no clipboard`.
 
 ## Agent tooling (headless, no window, same renderer, fixed virtual clock)
 

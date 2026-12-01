@@ -16,7 +16,7 @@ impl OverlayFrame<'_> {
             return false;
         };
         let ok = crate::window::reblend_core(&live.surface, gpu, &mut live.config, renderer, &mut live.alpha, self.app.rt_mut());
-        live.damage.reset();
+        live.reset_damage();
         #[cfg(target_os = "windows")]
         live.slot.reconfigured(ok);
         #[cfg(target_os = "macos")]
@@ -126,7 +126,7 @@ fn gate(overlay: &mut OverlayFrame<'_>) -> Gate {
     }
     #[cfg(all(unix, not(target_os = "macos"), not(any(target_os = "ios", target_os = "tvos")), not(target_os = "android")))]
     overlay.core.poll_wayland_backdrop(overlay.app.rt_mut());
-    #[cfg(all(unix, not(target_os = "macos"), not(any(target_os = "ios", target_os = "tvos")), not(target_os = "android")))]
+    #[cfg(x11)]
     if let Some(Live { backing: Backing::Xwayland(surface), .. }) = overlay.core.surface.live_mut() {
         let input = surface.dispatch();
         for input in input { overlay.core.surface_input(overlay.app, input); }

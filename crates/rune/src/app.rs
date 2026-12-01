@@ -53,7 +53,9 @@ pub(crate) use config::{ambient_period_from_fps, normalize_wheel_line, RuntimeCo
 pub(crate) use hooks::TurnScope;
 pub(crate) use quit_request::QuitRequestHook;
 pub(crate) use requests::{window_request_order, Activation, Shared, SharedCore, WindowRequest, WindowRequests};
-pub(crate) use web::OnGpuFallback;
+pub(crate) use web::{DEFAULT_TEST_ID_ATTRIBUTE, OnGpuFallback};
+#[cfg(test)]
+pub(crate) use web::normalize_test_id_attribute;
 #[cfg(target_arch = "wasm32")]
 pub(crate) use web::with_font;
 
@@ -81,6 +83,8 @@ pub struct App<S: 'static> {
     pub(crate) keyboard_dispatch: crate::KeyboardDispatch,
     pub(crate) pointer_dispatch: crate::PointerDispatch,
     pub(crate) resize_sync: crate::ResizeSync,
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    pub(crate) resize_edges: crate::ResizeEdges,
     pub(crate) gpu_loss_policy: crate::GpuLossPolicy,
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) gpu_loss_latch: Option<Arc<crate::render::loss_latch::GpuLossLatch>>,
@@ -101,6 +105,9 @@ pub struct App<S: 'static> {
     pub(crate) on_power: Option<crate::power::OnPower<S>>,
     pub(crate) on_open_url: Option<crate::open_url::incoming::OnOpenUrl<S>>,
     pub(crate) on_open_files: Option<crate::open_url::incoming::OnOpenFiles<S>>,
+    pub(crate) on_open_args: Option<crate::open_url::incoming::OnOpenArgs<S>>,
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    pub(crate) single_instance_dbus: bool,
     pub(crate) shared: Arc<Shared<S>>,
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) overlays: Vec<Box<dyn crate::overlay::PendingOverlay>>,
@@ -193,6 +200,7 @@ impl<S: 'static> App<S> {
             keyboard_dispatch: crate::KeyboardDispatch::Batched,
             pointer_dispatch: crate::PointerDispatch::Batched,
             resize_sync: crate::ResizeSync::Auto,
+            resize_edges: crate::ResizeEdges::Auto,
             gpu_loss_policy: crate::GpuLossPolicy::Recover,
             #[cfg(not(target_arch = "wasm32"))]
             gpu_loss_latch: None,
@@ -211,6 +219,8 @@ impl<S: 'static> App<S> {
             on_power: None,
             on_open_url: None,
             on_open_files: None,
+            on_open_args: None,
+            single_instance_dbus: true,
             shared,
             #[cfg(not(target_arch = "wasm32"))]
             overlays: Vec::new(),

@@ -20,6 +20,8 @@ struct PreparedOverlayFrame {
     encoder: wgpu::CommandEncoder,
     target_format: wgpu::TextureFormat,
     size: (u32, u32),
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
+    present_input: Option<crate::window::damage::PresentInput>,
 }
 
 struct OverlayFrame<'a> {
@@ -64,6 +66,7 @@ impl OverlayCore {
         {
             let closed = match self.surface.live_mut().map(|l| &mut l.backing) {
                 Some(Backing::Layer(layer)) => layer.drain().map(|kind| (kind, layer.close_reason().map(str::to_owned))),
+                #[cfg(x11)]
                 Some(Backing::Xwayland(surface)) => {
                     surface.drain();
                     None
@@ -216,7 +219,7 @@ impl OverlayCore {
                 let focused = layer.has_keyboard_focus();
                 sync_layer_ime(app.rt_mut(), &mut self.ime, focused, |step| layer.sync_ime(step))
             }
-            #[cfg(all(unix, not(target_os = "macos"), not(any(target_os = "ios", target_os = "tvos")), not(target_os = "android")))]
+            #[cfg(x11)]
             Backing::Xwayland(_) => false,
         }
     }
@@ -320,7 +323,7 @@ impl OverlayCore {
             self.reset_frame_hold();
             if let Some(live) = self.surface.live_mut() {
                 live.presented_once = false;
-                live.damage.reset();
+                live.reset_damage();
                 if let Some(pacing) = &mut live.pacing { pacing.stop(); }
             }
             app.set_live_visible(false);

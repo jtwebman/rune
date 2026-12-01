@@ -7,7 +7,7 @@ description = "GPU-rendered Rust UI framework (wgpu, winit) with keyed element t
 autotests = false
 
 [features]
-default = ["accessibility", "dbus", "embedded-fonts", "hunspell", "metal-backend", "ogg-audio", "png", "svg", "wayland-csd-title", "rune-gpu/default", "rune-image/default", "rune-media/default", "rune-text/default"]
+default = ["accessibility", "dbus", "embedded-fonts", "hunspell", "metal-backend", "ogg-audio", "png", "svg", "wayland-csd-title", "x11", "rune-gpu/default", "rune-image/default", "rune-media/default", "rune-text/default"]
 # Bundle Inter (Regular, Medium, SemiBold; on web also IBM Plex Mono) as the fonts text falls back
 # to when the app registers none. Disable when AppSpec::fonts supplies the app's own fonts to omit
 # the bytes (about 1.25 MB native).
@@ -37,7 +37,7 @@ segmenter-dictionaries = ["rune-text/segmenter-dictionaries"]
 frame-profile = ["tooling", "dep:procwatch"]
 # A measuring build's heap dumps (procwatch's `alloc-sites`) also list the GPU device's allocations.
 alloc-sites = ["dep:procwatch", "procwatch/alloc-sites", "wgpu/counters"]
-# Native Open, Save and folder dialogs: rfd on macOS and Windows, the XDG desktop portal over zbus on Linux.
+# Native Open, Save and folder dialogs: rfd on macOS, Win32 IFileDialog on Windows, the XDG desktop portal over zbus on Linux.
 native-file-dialog = ["dep:rfd", "dbus"]
 hot = ["dep:subsecond", "dep:dioxus-devtools"]
 # macOS: let an overlay set its element's cursor while its app isn't frontmost. macOS ignores
@@ -103,9 +103,16 @@ wayland-csd-title = ["winit/wayland-csd-adwaita"]
 # the FileChooser portal. Off, those D-Bus crates are not compiled for Rune's own services: a
 # window winit gives no theme draws dark, `Tray::new` returns `TrayError::Unsupported` on Linux, a
 # Wayland session's global shortcuts return `ShortcutError::Unsupported` (X11 shortcuts keep
-# working) and `Credentials::system` returns `CredentialError::Unsupported`. No effect on other
-# platforms.
+# working with the `x11` feature) and `Credentials::system` returns `CredentialError::Unsupported`.
+# No effect on other platforms.
 dbus = ["dep:async-channel", "dep:async-executor", "dep:async-io", "dep:futures-lite", "dep:serde", "dep:zbus"]
+# Linux and the BSDs: X11 windows (winit's X11 backend), the XWayland overlay fallback, X11 global
+# shortcuts, X11 window menus, WM state, aspect-ratio hints and pointer/display queries (x11rb),
+# and the clipboard through arboard. Off, none of them are built and no X library is linked:
+# windows and overlays are Wayland only, and the clipboard and primary-selection fallback go
+# through Wayland's data-control protocol (wl-clipboard-rs: text, HTML, files and PNG images).
+# No effect on other platforms.
+x11 = ["winit/x11", "dep:x11rb", "dep:arboard"]
 # macOS and iOS: Rune's native Metal backend (research/34). Mac apps draw with it by default; an
 # app opts out with `App::gpu_backend(GpuBackend::Wgpu)`, or a launch with `RUNE_GPU_BACKEND=wgpu`,
 # and an app built with `default-features = false` draws with wgpu unless it adds this feature.
@@ -145,7 +152,7 @@ rune-text = { workspace = true }
 wgpu = { workspace = true, features = ["std", "parking_lot", "wgsl"] }
 # Keep Wayland client-side frames/buttons even with `default-features = false`; the default
 # `wayland-csd-title` feature adds `winit/wayland-csd-adwaita` for headerbar title rendering.
-winit = { workspace = true, features = ["rwh_06", "x11", "wayland", "wayland-dlopen", "wayland-csd-adwaita-notitle"] }
+winit = { workspace = true, features = ["rwh_06", "wayland", "wayland-dlopen", "wayland-csd-adwaita-notitle"] }
 taffy = { workspace = true, features = ["std", "taffy_tree", "flexbox", "grid", "block_layout", "content_size"] }
 parley = { workspace = true, features = ["std"] }
 bytemuck = { workspace = true }
@@ -165,12 +172,21 @@ image = { workspace = true, features = ["png"] }
 png = { workspace = true }
 pollster = { workspace = true }
 
-[target.'cfg(all(not(target_arch = "wasm32"), not(any(target_os = "ios", target_os = "tvos")), not(target_os = "android")))'.dependencies]
-arboard = { version = "3.6", default-features = false, features = ["wayland-data-control"] }
+[target.'cfg(target_os = "macos")'.dependencies.arboard]
+version = "3.6"
+default-features = false
 
 # Pasted images on Windows and Linux; macOS reads the pasteboard's PNG or TIFF itself.
-[target.'cfg(any(target_os = "windows", all(unix, not(any(target_os = "macos", any(target_os = "ios", target_os = "tvos"), target_os = "android")))))'.dependencies]
-arboard = { version = "3.6", default-features = false, features = ["wayland-data-control", "image-data"] }
+[target.'cfg(target_os = "windows")'.dependencies.arboard]
+version = "3.6"
+default-features = false
+features = ["image-data"]
+
+# Linux and the BSDs: arboard (X11 and Wayland) with the `x11` feature; without it the clipboard
+# goes through wl-clipboard-rs, which arboard uses for Wayland anyway.
+[target.'cfg(all(unix, not(any(target_os = "macos", any(target_os = "ios", target_os = "tvos"), target_os = "android"))))'.dependencies]
+arboard = { version = "3.6", default-features = false, features = ["wayland-data-control", "image-data"], optional = true }
+wl-clipboard-rs = "0.9"
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 image = { workspace = true, features = ["png"], optional = true }
@@ -181,9 +197,6 @@ js-sys = { workspace = true }
 console_error_panic_hook = "0.1"
 wgpu = { workspace = true, features = ["webgpu"] }
 web-sys = { workspace = true, features = ["Window", "Document", "Element", "HtmlElement", "HtmlCanvasElement", "CanvasRenderingContext2d", "ImageData", "CssStyleDeclaration", "MediaQueryList", "Node", "console"] }
-
-[target.'cfg(any(target_os = "macos", target_os = "windows"))'.dependencies]
-rfd = { version = "0.17", optional = true, default-features = false }
 
 # Metal on macOS and iOS: present timing and system materials on macOS.
 [target.'cfg(target_vendor = "apple")'.dependencies]
@@ -198,10 +211,11 @@ wgpu = { workspace = true, features = ["metal"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 accesskit_macos = { version = "0.27.2", optional = true }
+rfd = { version = "0.17", optional = true, default-features = false }
 # Names for the interaction watchdog's stack samples (`tooling::interaction::stack`).
 rustc-demangle = "0.1"
-objc2-foundation = { workspace = true, features = ["std", "NSArray", "NSAttributedString", "NSData", "NSDictionary", "NSEnumerator", "NSError", "NSGeometry", "NSObject", "NSRange", "NSValue", "NSProcessInfo", "NSString", "NSThread", "NSURL", "NSUserDefaults", "objc2-core-foundation"] }
-objc2-app-kit = { workspace = true, features = ["std", "bitflags", "objc2-core-foundation", "NSApplication", "NSButton", "NSCell", "NSColorSpace", "NSControl", "NSEvent", "NSFont", "NSFontDescriptor", "NSHapticFeedback", "NSMenu", "NSMenuItem", "NSResponder", "NSRunningApplication", "NSStatusBar", "NSStatusBarButton", "NSStatusItem", "NSView", "NSWindow", "NSColor", "NSGraphics", "NSPanel", "NSScreen", "NSPasteboard", "NSPasteboardItem", "NSDragging", "NSDraggingItem", "NSDraggingSession", "NSGraphicsContext", "NSImage", "NSImageRep", "NSBitmapImageRep", "NSAttributedString"] }
+objc2-foundation = { workspace = true, features = ["std", "NSArray", "NSAttributedString", "NSCoder", "NSData", "NSDictionary", "NSEnumerator", "NSError", "NSGeometry", "NSKeyedArchiver", "NSObject", "NSRange", "NSValue", "NSProcessInfo", "NSString", "NSThread", "NSURL", "NSUserDefaults", "objc2-core-foundation"] }
+objc2-app-kit = { workspace = true, features = ["std", "bitflags", "objc2-core-foundation", "NSApplication", "NSButton", "NSCell", "NSColorSpace", "NSControl", "NSEvent", "NSFont", "NSFontDescriptor", "NSHapticFeedback", "NSMenu", "NSMenuItem", "NSResponder", "NSRunningApplication", "NSStatusBar", "NSStatusBarButton", "NSStatusItem", "NSView", "NSWindow", "NSWindowRestoration", "NSColor", "NSGraphics", "NSPanel", "NSScreen", "NSPasteboard", "NSPasteboardItem", "NSDragging", "NSDraggingItem", "NSDraggingSession", "NSGraphicsContext", "NSImage", "NSImageRep", "NSBitmapImageRep", "NSAttributedString"] }
 objc2-core-video = { workspace = true, features = ["std", "CVBase", "CVDisplayLink", "CVHostTime", "CVReturn", "objc2-core-graphics"] }
 objc2-core-graphics = { workspace = true, features = ["std", "CGColorSpace"] }
 
@@ -212,7 +226,7 @@ wayland-client = "0.31"
 wayland-protocols = { version = "0.32", features = ["client", "staging", "unstable"] }
 wayland-protocols-plasma = { version = "0.3", features = ["client"] }
 wayland-protocols-wlr = { version = "0.3", features = ["client"] }
-x11rb = { version = "0.13", features = ["shape", "xinput", "randr", "allow-unsafe-code", "dl-libxcb"] }
+x11rb = { version = "0.13", optional = true, features = ["shape", "xinput", "randr", "allow-unsafe-code", "dl-libxcb"] }
 xkbcommon = "0.9"
 
 [target.'cfg(target_os = "windows")'.dependencies]

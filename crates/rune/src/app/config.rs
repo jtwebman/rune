@@ -57,7 +57,9 @@ pub(crate) struct RuntimeConfig<S: 'static> {
     pub(crate) reveal_fps: f32,
     pub(crate) wheel_glide: bool,
     pub(crate) wheel_line: Option<f32>,
+    pub(crate) test_id_attribute: Option<String>,
     pub(crate) dev_stats: Option<fn() -> String>,
+    pub(crate) scene_setup: Option<crate::SceneSetup>,
 }
 
 impl<S: 'static> RuntimeConfig<S> {
@@ -95,7 +97,9 @@ impl<S: 'static> Clone for RuntimeConfig<S> {
             reveal_fps: self.reveal_fps,
             wheel_glide: self.wheel_glide,
             wheel_line: self.wheel_line,
+            test_id_attribute: self.test_id_attribute.clone(),
             dev_stats: self.dev_stats,
+            scene_setup: self.scene_setup.clone(),
         }
     }
 }
@@ -121,7 +125,9 @@ impl<S: 'static> Default for RuntimeConfig<S> {
             reveal_fps: 0.0,
             wheel_glide: true,
             wheel_line: None,
+            test_id_attribute: None,
             dev_stats: None,
+            scene_setup: None,
         }
     }
 }
@@ -137,7 +143,9 @@ pub(crate) struct CoreConfig {
     pub(crate) max_native_materials: usize,
     pub(crate) wheel_glide: bool,
     pub(crate) wheel_line: Option<f32>,
+    pub(crate) test_id_attribute: Option<String>,
     pub(crate) dev_stats: Option<fn() -> String>,
+    pub(crate) scene_setup: Option<crate::SceneSetup>,
 }
 
 impl crate::runtime::RuntimeCore {
@@ -153,7 +161,9 @@ impl crate::runtime::RuntimeCore {
             max_native_materials,
             wheel_glide,
             wheel_line,
+            test_id_attribute,
             dev_stats,
+            scene_setup,
         } = core;
         self.set_modifier_keys(modifier_keys);
         self.set_media_keys(media_keys);
@@ -167,7 +177,17 @@ impl crate::runtime::RuntimeCore {
         self.set_max_native_materials(max_native_materials);
         self.set_wheel_glide(wheel_glide);
         self.set_wheel_line(wheel_line);
+        self.host.test_id_attribute = test_id_attribute;
         self.host.set_app_stats(dev_stats);
+        if let Some(setup) = scene_setup {
+            self.frame.merge_scene_setup(setup);
+        }
+    }
+
+    /// Effective HTML attribute name for `El::test_id` (`App::test_id_attribute`, default `"data-testid"`).
+    #[inline]
+    pub(crate) fn test_id_attribute(&self) -> &str {
+        self.host.test_id_attribute.as_deref().unwrap_or(crate::app::DEFAULT_TEST_ID_ATTRIBUTE)
     }
 }
 
@@ -193,7 +213,9 @@ impl<S: 'static> Runtime<S> {
             reveal_fps,
             wheel_glide,
             wheel_line,
+            test_id_attribute,
             dev_stats,
+            scene_setup,
         } = config;
         self.core_mut().set_reveal_fps(reveal_fps);
         self.hooks.on_focus = on_focus;
@@ -214,7 +236,9 @@ impl<S: 'static> Runtime<S> {
             max_native_materials,
             wheel_glide,
             wheel_line,
+            test_id_attribute,
             dev_stats,
+            scene_setup,
         });
     }
 }
@@ -421,6 +445,7 @@ mod tests {
             .reveal_fps(30.0)
             .wheel_glide(false)
             .wheel_line(60.0)
+            .test_id_attribute("data-qa")
             .dev_stats(stats)
     }
 
@@ -443,6 +468,7 @@ mod tests {
         assert_eq!(rt.reveal_fps(), 30.0);
         assert!(!rt.wheel_glide());
         assert_eq!(rt.wheel_line(), Some(60.0));
+        assert_eq!(rt.core().test_id_attribute(), "data-qa");
         assert_eq!(rt.host.app_stats.map(|f| f()).as_deref(), Some("ok"));
 
         // tab_visits_controls overrides full_keyboard_access(false) so Tab reaches a focusable control.
@@ -485,6 +511,7 @@ mod tests {
         assert_eq!(cfg.reveal_fps, 0.0);
         assert!(cfg.wheel_glide);
         assert_eq!(cfg.wheel_line, None);
+        assert_eq!(cfg.test_id_attribute, None);
         assert!(cfg.on_focus.is_none() && cfg.on_mods.is_none() && cfg.on_visibility.is_none() && cfg.on_ime.is_none() && cfg.on_field_menu.is_none() && cfg.on_popup_menu.is_none() && cfg.dev_stats.is_none());
     }
 }

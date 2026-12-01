@@ -296,6 +296,7 @@ impl<S: 'static> App<S> {
         self.window_options = options.options; self.placement.override_from_options(&self.window_options);
         self.macos_window = options.native;
         self.windows_window = options.windows;
+        if let Some(edges) = options.resize_edges { self.resize_edges = edges; }
         self
     }
 
@@ -676,6 +677,26 @@ impl<S: 'static> App<S> {
         }
         self.playground = Some(playground);
         self.attach_playground = Some(crate::playground::attach::<S>);
+        self
+    }
+
+    /// Controls whether [`crate::single_instance`] claims the app's id on the Linux session D-Bus
+    /// and serves `org.freedesktop.Application` (default `true`).
+    ///
+    /// Set this to `false` when the app registers its own session-bus name or additional D-Bus
+    /// interfaces (such as `org.freedesktop.FileManager1` or `org.gtk.Application`) so Rune does
+    /// not claim the bus name first. Socket-based single-instance locking and argument handoff
+    /// ([`App::on_open_args`], [`App::on_open_url`], [`App::on_open_files`], [`App::on_reopen`])
+    /// remain active either way. No-op outside Linux with the `dbus` feature enabled.
+    ///
+    /// ```no_run
+    /// use rune::{App, AppSpec, el};
+    ///
+    /// let spec = AppSpec::new("Files", (720.0, 480.0), || (), |_, _| el());
+    /// let _app = App::new(spec).single_instance_dbus(false);
+    /// ```
+    pub fn single_instance_dbus(mut self, enabled: bool) -> Self {
+        self.single_instance_dbus = enabled;
         self
     }
 }
