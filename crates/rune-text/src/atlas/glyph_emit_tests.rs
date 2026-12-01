@@ -134,3 +134,31 @@ fn set_ink_spans_overlap_path_scales_linearly() {
         "doubling overlapping ink spans should scale ~2x, not ~4x (s200={s200}, s400={s400})"
     );
 }
+
+#[test]
+fn a_stroked_glyph_is_a_hollow_mask_half_the_width_past_its_fill() {
+    let mut ts = TextSystem::default();
+    let layout = ts.layout_rich("I", &[], TextStyle::new(96.0, 700.0), 1.0, None);
+    let texel = |ts: &TextSystem, q: &GlyphQuad, x: f32, y: f32| {
+        let (u, v) = (q.uv[0] + x - q.rect[0], q.uv[1] + y - q.rect[1]);
+        ts.atlas.data[(v as u32 * ATLAS_SIZE + u as u32) as usize]
+    };
+    let (mut fill, mut stroke, mut again) = (Vec::new(), Vec::new(), Vec::new());
+    ts.glyphs_in_band_cached(&layout, [0.0, 0.0], 1.0, false, f32::NEG_INFINITY..f32::INFINITY, &mut fill);
+    ts.set_stroke(4.0);
+    ts.glyphs_in_band_cached(&layout, [0.0, 0.0], 1.0, false, f32::NEG_INFINITY..f32::INFINITY, &mut stroke);
+    ts.glyphs_in_band_cached(&layout, [0.0, 0.0], 1.0, false, f32::NEG_INFINITY..f32::INFINITY, &mut again);
+    ts.set_stroke(0.0);
+    let (f, s) = (fill[0], stroke[0]);
+    assert_eq!(again[0].uv, s.uv, "a cached replay draws the same stroke mask");
+    assert_ne!(f.uv, s.uv, "the stroke has its own mask");
+    // Two px past the fill on every side, give or take a pixel of rounding.
+    for (grow, side) in [(f.rect[0] - s.rect[0], "left"), (f.rect[1] - s.rect[1], "top"), (s.rect[2] - f.rect[2], "width"), (s.rect[3] - f.rect[3], "height")] {
+        let want = if side == "width" || side == "height" { 4.0 } else { 2.0 };
+        assert!((grow - want).abs() <= 1.0, "{side} grew {grow}");
+    }
+    let (cx, cy) = (f.rect[0] + f.rect[2] / 2.0, f.rect[1] + f.rect[3] / 2.0);
+    assert_eq!(texel(&ts, &f, cx, cy), 255, "the fill covers the stem's middle");
+    assert_eq!(texel(&ts, &s, cx, cy), 0, "the stroke leaves it empty");
+    assert_eq!(texel(&ts, &s, s.rect[0] + 2.0, cy), 255, "and covers the stem's edge");
+}

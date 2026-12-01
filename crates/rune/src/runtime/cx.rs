@@ -112,6 +112,7 @@ pub(crate) struct CxCore {
     pub(super) primary_pointer_read: std::cell::Cell<bool>,
     pub(super) safe_area: [f32; 4],
     pub(super) keyboard_inset: f32,
+    pub(super) device_motion: std::rc::Rc<super::device_motion::DeviceMotionState>,
     pub(super) layout: layout_read::LayoutRects,
     pub(super) layout_reads: std::cell::RefCell<layout_read::LayoutReads>,
 }
@@ -685,6 +686,16 @@ impl<S> Cx<S> {
     /// `cx.safe_area()[2].max(cx.keyboard_inset())`. A change re-runs the view and its memos.
     #[inline(always)]
     pub fn keyboard_inset(&self) -> f32 { self.core.keyboard_inset() }
+    /// The device's latest smoothed motion reading, asking the host to run its sensor while
+    /// views keep asking: at least `rate_hz` readings a second (1 to 200), each smoothed one
+    /// pole by `smoothing` (1.0 is raw, 0.15 keeps 85% of the last value). Several asks take
+    /// the fastest rate and the lightest smoothing. A new reading re-runs the view. `None`
+    /// until a reading arrives, and always where there is no sensor (desktop, web, tvOS):
+    /// map the pointer with [`DeviceMotion::tilted`](crate::DeviceMotion::tilted) there.
+    /// Ask outside a `memo`, whose replay doesn't repeat the ask.
+    pub fn device_motion(&self, rate_hz: f32, smoothing: f32) -> Option<crate::DeviceMotion> {
+        self.core.device_motion.ask(rate_hz, smoothing)
+    }
     /// The primary pointer can't hover: on the web, the browser's `(hover: none)` media query;
     /// natively, tracks the window's primary pointer—starting `true` on touch-first postures
     /// (Windows slate mode or touchscreen without a mouse, and iOS), switching to `true` on

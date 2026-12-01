@@ -50,6 +50,7 @@ mod ride_trailing;
 mod scroll;
 mod selection_scope;
 mod selection_style;
+pub(crate) mod shader;
 mod sticky;
 mod text;
 
@@ -60,6 +61,7 @@ pub fn text(content: impl Into<String>) -> El {
     e
 }
 mod text_spec;
+mod transform_3d;
 mod tx;
 pub(crate) mod virtual_list;
 pub(crate) mod virtual_rows;
@@ -86,6 +88,7 @@ pub(crate) use help::{HELP_KEY, HELP_ROW, HelpKeyIcon, help_words};
 pub use input::{Autofill, InputMode, InputSpec, auto_grow, edit_access, text_input};
 pub(crate) use input::InputModelFlags;
 pub use items::VirtualItems;
+pub use shader::{SHADER_PARAMS, ShaderLayer};
 #[doc(hidden)]
 pub use layout::PathBind;
 pub use pills::{InlineIcon, InlineImage};
@@ -102,6 +105,7 @@ pub(crate) use sticky::{Sticky, StickyEdge};
 pub(crate) use text_spec::{Elide, Extract, InlineAnchor, LinkIds, TextDir, TextDirEvent, TextFlags, step_text_dir, wipe_links, wipe_string};
 pub use text_spec::LineFill;
 pub use text_spec::TextSpec;
+pub use transform_3d::Transform3d;
 pub(crate) use tx::{Commit, FocusAsk, FullScreenRequest, HoverSnapshot, MotionSource, SelectRequest, TraceCalls, innermost_hover_key};
 pub use tx::{Shell, Tx};
 pub(crate) use visual::VisualFlags;

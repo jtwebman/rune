@@ -624,6 +624,7 @@ pub(crate) fn prepare_gpu_resources_with(
     }
     before_surfaces(renderer, rt);
     renderer.prepare_surfaces(&gpu.device, &gpu.queue, &rt.surfaces, size);
+    renderer.prepare_shaders(&rt.paint.shaders);
     if async_surfaces {
         renderer.set_frame_wake(rt.live_wake());
     }

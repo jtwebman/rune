@@ -65,6 +65,7 @@ pub(crate) mod anchor;
 mod api;
 mod commit;
 mod cx;
+mod device_motion;
 pub(crate) use cx::PrimaryPointer;
 mod drag_out_host;
 mod elements;
@@ -79,6 +80,7 @@ mod interaction;
 mod key_index;
 pub(crate) mod layout_read;
 mod layout_seed;
+pub use device_motion::DeviceMotion;
 pub use layout_seed::LayoutSeed;
 mod motion;
 mod node_index;
@@ -209,7 +211,7 @@ pub use pick::{Pick, Picked};
 #[cfg(debug_assertions)]
 pub(crate) use layout_read::{anchor_read_key, split_scoped_key, window_read_key};
 pub(crate) use turn::intersect;
-use turn::{Turn, compose_turn, open_turned_layer, screen_clip_of};
+use turn::{Turn, compose_turn, open_turned_layer, own_turn_of, screen_clip_of, shows_back};
 pub(crate) use types::{AnimSource, Node};
 pub use types::{FrameStats, TitlebarAction};
 use paint::inh::{Inh, InhCold, ScaleMotion};
@@ -223,7 +225,11 @@ mod observer_reports_tests;
 #[cfg(test)]
 mod poll_after_handlers_tests;
 #[cfg(test)]
+mod device_motion_tests;
+#[cfg(test)]
 mod timer_wake_tests;
+#[cfg(test)]
+mod transform_3d_tests;
 #[cfg(test)]
 mod grid_tests;
 #[cfg(test)]

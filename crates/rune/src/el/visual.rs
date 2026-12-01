@@ -112,6 +112,8 @@ pub struct VisualCold {
     pub(crate) image_menu: Option<Rc<crate::ImageMenu>>,
     /// An effect slot (`El::effect`).
     pub(crate) effect: Option<crate::el::effect::EffectSlot>,
+    /// A shader layer over the subtree (`El::shader`).
+    pub(crate) shader: Option<Box<crate::el::shader::ShaderUse>>,
     /// Backdrop blur standard deviation in points (`El::backdrop_blur`); 0 is off.
     pub(crate) backdrop_blur: f32,
     /// The hover track's enter and exit curves (default: snappy spring both ways).
@@ -195,6 +197,10 @@ pub struct VisualCold {
     pub blur: f32,
     /// `El::rotate`, in radians clockwise.
     pub(crate) rotate: f32,
+    /// `El::transform_3d`.
+    pub(crate) transform_3d: Option<crate::Transform3d>,
+    /// `El::backface_hidden`.
+    pub(crate) backface_hidden: bool,
     /// App-defined tag a compositor reads per instance (`Runtime::marks`); 0 inherits the parent's.
     pub mark: u32,
     /// `El::mirror_in_rtl`: its icon flips left to right in a right-to-left element.
@@ -236,6 +242,7 @@ impl Empty for VisualCold {
         image_filter: crate::ImageFilter::Linear,
         image_menu: None,
         effect: None,
+        shader: None,
         backdrop_blur: 0.0,
         hover_motion: None,
         hover_motion_default: false,
@@ -276,6 +283,8 @@ impl Empty for VisualCold {
         layer_opacity: 1.0,
         blur: 0.0,
         rotate: 0.0,
+        transform_3d: None,
+        backface_hidden: false,
         mark: 0,
         mirror_rtl: false,
         paint_order: 0,

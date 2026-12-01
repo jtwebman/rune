@@ -519,6 +519,11 @@ fn parse_shader_consts(src: &WgslSources<'_>) -> ParsedShaderConsts {
         "LAYER_ADDITIVE_PARAM",
         capture_once(shader_path, "fs additive flag", &fs, "let additive = i.params.x == {};")[0],
     );
+    let (_, layer_projected_lit) = parse_f32(
+        shader_path,
+        "LAYER_PROJECTED_PARAM",
+        capture_once(shader_path, "fs projected flag", &fs, "let projected = i.params.w == {};")[0],
+    );
     let fs_max_kind = parse_f32(shader_path, "fs max kind", capture_once(shader_path, "fs discard threshold", &fs, "if (kind > {}) { discard; }")[0]).0;
     assert_eq!(fs_max_kind, uber_max_kind, "{shader_path}: base_vs and fs max kind thresholds differ");
     let rect_thr = parse_f32(shader_path, "fs rect threshold", capture_once(shader_path, "fs rect branch", &fs, "if (kind < {}) { let d = sd_rounded")[0]).0;
@@ -810,6 +815,7 @@ fn parse_shader_consts(src: &WgslSources<'_>) -> ParsedShaderConsts {
     writeln!(out, "pub const OPACITY_EPSILON: f32 = {opacity_eps_lit};").unwrap();
     writeln!(out, "pub const OPAQUE_HIDE_THRESHOLD: f32 = {opaque_hide_lit};").unwrap();
     writeln!(out, "pub const LAYER_ADDITIVE_PARAM: f32 = {layer_additive_lit};").unwrap();
+    writeln!(out, "pub const LAYER_PROJECTED_PARAM: f32 = {layer_projected_lit};").unwrap();
     writeln!(out, "pub const INSET_SHARP_SIGMA: f32 = {inset_sharp_lit};").unwrap();
     writeln!(out, "pub const RADIAL_OPEN_THRESHOLD: f32 = {radial_open_thr_lit};").unwrap();
     writeln!(out, "pub const RADIAL_OPEN_OFFSET: f32 = {radial_open_off_lit};").unwrap();

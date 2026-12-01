@@ -263,6 +263,7 @@ impl Host {
             renderer.upload_images_retaining_cpu(&gpu.device, &gpu.queue, &mut rt.images);
             renderer.build_surfaces(&gpu.device, &rt.surfaces, rt.live_notifier());
             renderer.prepare_surfaces(&gpu.device, &gpu.queue, &rt.surfaces, (l.config.width, l.config.height));
+            renderer.prepare_shaders(&rt.paint.shaders);
             renderer.set_frame_wake(rt.live_wake());
         }
         let mut enc = gpu.device.create_command_encoder(&Default::default());

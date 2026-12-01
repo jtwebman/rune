@@ -174,6 +174,9 @@ pub(super) trait AndroidPage {
     fn touch(&mut self, id: u64, phase: TouchPhase, x: f32, y: f32, time_secs: f64, env: StackEnv, wake: &Waker);
     #[cfg(target_os = "android")]
     fn take_haptics(&mut self) -> Vec<Haptic>;
+    /// The runtime motion readings go to, when the page has one.
+    #[cfg(target_os = "android")]
+    fn motion_core(&mut self) -> Option<&mut crate::runtime::RuntimeCore>;
     #[cfg(target_os = "android")]
     fn take_file_pick(&mut self) -> PickStep;
     #[cfg(target_os = "android")]
@@ -554,6 +557,11 @@ impl<S: 'static> AndroidPage for TypedPage<S> {
     #[cfg(target_os = "android")]
     fn take_haptics(&mut self) -> Vec<Haptic> {
         self.rt.as_mut().map(Runtime::take_haptics).unwrap_or_default()
+    }
+
+    #[cfg(target_os = "android")]
+    fn motion_core(&mut self) -> Option<&mut crate::runtime::RuntimeCore> {
+        self.rt.as_mut().map(|rt| rt.core_mut())
     }
 
     #[cfg(target_os = "android")]

@@ -29,7 +29,7 @@ pub(super) struct Layer {
     pub(super) cache: Option<(u64, u64)>,
     pub(super) planned: Planned,
     /// `Instance::turned`: the composite turns `angle` radians about `pivot`.
-    pub(super) turn: Option<(f32, [f32; 2])>,
+    pub(super) turn: Option<crate::render::instance::LayerTurn>,
     /// Turned, or inside a turned layer: the window, clips and filter limits above don't line
     /// up with this layer's pixels, so `frame` bounds it instead.
     pub(super) free: bool,
@@ -38,6 +38,8 @@ pub(super) struct Layer {
     /// The round hole its composite cuts (`El::cutout_circle`): centre, then the radii it's clear
     /// within and whole from, in window device pixels; zeros for none.
     pub(super) hole: [f32; 4],
+    /// The `El::shader` use it runs, as its index in `Layers::draws` plus one; 0 for none.
+    pub(super) shader: u32,
 }
 
 /// What the planning walk knew when it reached a layer, before the frame settles it into a
@@ -174,7 +176,7 @@ pub(crate) fn isolated_surfaces(
                 let additive = inst.params[0] == 1.0;
                 let blur = layer_blur::sigma(inst.params[2]);
                 let cache = inst.params[3] == 1.0;
-                let turn = inst.border[1] != 0.0;
+                let turn = inst.layer_turn().is_some();
                 let hole = if cache { 0.0 } else { inst.radii[3] };
                 let isolates = cache
                     || opacity != 1.0
@@ -184,7 +186,8 @@ pub(crate) fn isolated_surfaces(
                     || inst.fade[3] != 0
                     || !is_scissor_clip(inst.clip, inst.fade)
                     || turn
-                    || hole != 0.0;
+                    || hole != 0.0
+                    || (!cache && inst.border[0] != 0.0);
                 stack.push((isolates, additive));
                 if isolates {
                     isolated_depth += 1;
@@ -476,7 +479,7 @@ impl Planner {
             let scissor_clip = is_scissor_clip(layer.clip, layer.fade);
             if cache.is_none() && layer.opacity == 1.0 && layer.blend == Blend::SourceOver && !additive_parent
                 && layer.blur == 0.0 && layer.fade[3] == 0 && scissor_clip
-                && layer.turn.is_none() && layer.hole[3] == 0.0 {
+                && layer.turn.is_none() && layer.hole[3] == 0.0 && layer.shader == 0 {
                 self.dispositions[index] = Disposition::Inline;
                 continue;
             }

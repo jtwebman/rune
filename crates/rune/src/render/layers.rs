@@ -34,6 +34,9 @@ mod cache_tests;
 #[path = "layer_filter_tests.rs"]
 mod filter_tests;
 #[cfg(test)]
+#[path = "layer_shader_tests.rs"]
+mod shader_tests;
+#[cfg(test)]
 #[path = "../runtime/rounded_clip_tests.rs"]
 mod rounded_clip_tests;
 #[cfg(test)]
@@ -59,6 +62,9 @@ pub(super) struct Layers {
     pub(super) pipelines: Vec<(wgpu::TextureFormat, wgpu::RenderPipeline)>,
     pub additive: Option<(wgpu::RenderPipeline, wgpu::RenderPipeline)>,
     pub blur: Option<layer_blur::Pipeline>,
+    pub(super) shaders: layer_shader::Programs,
+    /// This frame's `El::shader` uses (`Renderer::prepare_shaders`).
+    pub(super) draws: Vec<layer_shader::ShaderDraw>,
     viewport: (u32, u32),
     image_generation: u64,
     allocations: u64,
@@ -163,6 +169,8 @@ impl Default for Layers {
             pipelines: Vec::new(),
             additive: None,
             blur: None,
+            shaders: Default::default(),
+            draws: Vec::new(),
             viewport: (0, 0),
             image_generation: 0,
             allocations: 0,
@@ -190,6 +198,7 @@ pub(super) struct Target {
     pub glyphs: Vec<wgpu::BindGroup>,
     image_generation: u64,
     blur: Option<layer_blur::Scratch>,
+    shader: Option<layer_shader::Scratch>,
     /// The node and signature of the cached content, if this target is kept.
     cache: Option<(u64, u64)>,
     last_used: u64,
@@ -246,6 +255,7 @@ impl Renderer {
     fn target_bytes(t: &Target) -> u64 {
         let mut bytes = u64::from(t.texture.width()) * u64::from(t.texture.height())
             * u64::from(FORMAT.block_copy_size(None).unwrap());
+        if let Some(shader) = &t.shader { bytes += shader.bytes(); }
         if let Some(blur) = &t.blur {
             bytes += blur.bytes();
         }
@@ -426,6 +436,7 @@ impl Renderer {
         }
         self.layers.plan.clear();
         self.layers.stack.clear();
+        self.layers.shaders.begin();
         for (index, i) in instances.iter().enumerate() {
             if i.kind() == Some(Kind::Layer) {
                     let parent = self.layers.stack.last().copied();
@@ -452,7 +463,7 @@ impl Renderer {
                     });
                     let blur = layer_blur::sigma(i.params[2]);
                     let cache = (i.params[3] == 1.0).then(|| (unpack_u64_f32(i.radii), unpack_u64_f32(i.uv)));
-                    let turn = (i.border[1] != 0.0).then_some((i.border[1], [i.border[2], i.border[3]]));
+                    let turn = i.layer_turn();
                     let parent_free = parent.is_some_and(|p| self.layers.plan[p].free);
                     let free = turn.is_some() || parent_free;
                     let frame = if free {
@@ -465,7 +476,7 @@ impl Renderer {
                         };
                         let shown = [outer[0].max(i.clip[0]), outer[1].max(i.clip[1]), outer[2].min(i.clip[2]), outer[3].min(i.clip[3])];
                         match turn {
-                            Some((angle, pivot)) if shown[2] > shown[0] && shown[3] > shown[1] => turned_bounds(shown, -angle, pivot),
+                            Some(turn) if shown[2] > shown[0] && shown[3] > shown[1] => turn.unturned_bounds(shown, NO_CLIP),
                             _ => shown,
                         }
                     } else { [0.0; 4] };
@@ -489,6 +500,8 @@ impl Renderer {
                         frame,
                         // A cached scope's `radii` name its node instead.
                         hole: if cache.is_some() { [0.0; 4] } else { i.radii },
+                        // A projected record's `border` holds its projection, not a shader.
+                        shader: if cache.is_some() || i.layer_proj().is_some() { 0 } else { i.border[0] as u32 },
                     });
             } else if i.kind() == Some(Kind::LayerEnd) {
                     let Some(at) = self.layers.stack.pop() else { continue }; // A stray end closes nothing.
@@ -517,7 +530,7 @@ impl Renderer {
                         l.edges = vis;
                     }
                     let edges = match l.turn {
-                        Some((angle, pivot)) if l.edges[2] > l.edges[0] && l.edges[3] > l.edges[1] => turned_bounds(l.edges, angle, pivot),
+                        Some(turn) if l.edges[2] > l.edges[0] && l.edges[3] > l.edges[1] => turn.bounds(l.edges, l.frame),
                         _ => l.edges,
                     };
                     if let Some(parent) = l.parent.filter(|&p| self.layers.plan[p].cache.is_none()) {
@@ -531,6 +544,9 @@ impl Renderer {
         }
         hide_unclosed(&mut self.layers.plan, &mut self.layers.stack, instances.len());
         let isolate = self.check_layer_features(device);
+        for at in 0..self.layers.plan.len() {
+            if let Some(shader) = self.layers.plan[at].shader.checked_sub(1) { self.ready_layer_shader(device, queue, shader); }
+        }
         while self.layers.targets.len() > self.layers.plan.len() {
             if let Some(t) = self.layers.targets.pop().flatten() { self.layers.park(t); }
         }
@@ -637,7 +653,7 @@ impl Renderer {
         self.layers.allocations += 1;
         Target { texture, view, projection,
             identity: self.layers.allocations, composite_parent: None,
-            quad: Self::instance_buffer(device, 1), base, composite, images: Vec::new(), glyphs: Vec::new(), image_generation: u64::MAX, blur: None,
+            quad: Self::instance_buffer(device, 1), base, composite, images: Vec::new(), glyphs: Vec::new(), image_generation: u64::MAX, blur: None, shader: None,
             cache: None, last_used: 0, content_size: [0.0; 2], binding: self.layers.bindings,
             #[cfg(test)]
             outline_rows: self.uber.outlines().map_or(0, wgpu::Texture::height) }
@@ -657,13 +673,13 @@ impl Renderer {
                     if cache.is_some() { t.last_used = stamp; }
                     let mut quad = Instance::begin_layer(rect, l.clip, LayerSpec {
                         opacity: l.opacity, blend: l.blend, ..Default::default() });
-                    // A hit composites the same turned quad a miss drew: the turn belongs to the
-                    // scope, not to the pass that filled its texture.
-                    if let Some((angle, pivot)) = l.turn { quad = quad.turned(angle, pivot); }
                     quad.fade = l.fade;
                     if (t.content_size[0] - rect[2]).abs() > 0.5 || (t.content_size[1] - rect[3]).abs() > 0.5 {
                         quad.uv = [0.0, 0.0, t.content_size[0], t.content_size[1]];
                     }
+                    // A hit composites the same turned quad a miss drew: the turn belongs to the
+                    // scope, not to the pass that filled its texture.
+                    if let Some(turn) = l.turn { quad = quad.with_turn(turn); }
                     staging.write_buffer(&t.quad, 0, bytemuck::bytes_of(&quad));
                 }
                 Disposition::Render { rect, cache } => {
@@ -684,10 +700,15 @@ impl Renderer {
                             self.layers.allocations += 1;
                         }
                     }
+                    let draw = l.shader.checked_sub(1).and_then(|at| self.layers.draws.get(at as usize));
+                    let t = self.layers.targets[index].as_mut().expect("a rendering layer has its target");
+                    if !draw.is_some_and(|d| self.layers.shaders.prepare(device, staging, &mut t.shader, (&t.texture, rect), d, self.srgb_blend)) {
+                        t.shader = None;
+                    }
                     staging.write_buffer(&t.projection, 0, bytemuck::cast_slice(&rect));
                     let mut quad = Instance::begin_layer(rect, l.clip, LayerSpec {
                         opacity: l.opacity, blend: l.blend, ..Default::default() });
-                    if let Some((angle, pivot)) = l.turn { quad = quad.turned(angle, pivot); }
+                    if let Some(turn) = l.turn { quad = quad.with_turn(turn); }
                     quad.fade = l.fade;
                     quad.radii = l.hole;
                     staging.write_buffer(&t.quad, 0, bytemuck::bytes_of(&quad));
@@ -740,7 +761,7 @@ impl Renderer {
         let l = &self.layers.plan[index];
         let additive_parent = l.parent.is_some_and(|p| self.layers.plan[p].blend == Blend::PlusLighter);
         l.cache.is_some() || l.opacity != 1.0 || l.blend != Blend::SourceOver || additive_parent
-            || l.blur != 0.0 || l.fade[3] != 0 || l.clip != NO_CLIP || l.turn.is_some() || l.hole[3] != 0.0
+            || l.blur != 0.0 || l.fade[3] != 0 || l.clip != NO_CLIP || l.turn.is_some() || l.hole[3] != 0.0 || l.shader != 0
     }
 
     /// Drops the composite pipelines (`breaker`), and with `targets` every target, which no
@@ -941,6 +962,7 @@ impl Renderer {
             if let Some(blur) = &target.blur {
                 self.layers.blur.as_ref().unwrap().encode(encoder, blur, &target.view);
             }
+            if let Some(shader) = &target.shader { layer_shader::encode(encoder, shader, &target.texture, &target.view); }
         }
     }
 
@@ -1031,7 +1053,7 @@ pub(super) fn needed_layer_features(instances: &[Instance]) -> (bool, bool, bool
                 if !hidden {
                     let sigma = layer_blur::sigma(i.params[2]);
                     let cache = i.params[3] == 1.0;
-                    let turn = i.border[1] != 0.0;
+                    let turn = i.layer_turn().is_some();
                     let hole = if cache { [0.0; 4] } else { i.radii };
                     plus_lighter |= additive;
                     blur |= sigma > 0.0;

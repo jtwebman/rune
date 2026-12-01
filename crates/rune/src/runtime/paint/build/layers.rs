@@ -58,7 +58,7 @@ pub(super) struct NodeLayers<'a> {
     pub(super) dissolve: bool,
     pub(super) additive_parent: bool,
     pub(super) is_flight: bool,
-    pub(super) own_turn: Option<f32>,
+    pub(super) own_turn: Option<crate::runtime::turn::OwnTurn>,
     pub(super) node_turn: Option<&'a Turn>,
     pub(super) next: Option<usize>,
     pub(super) scale_motion: ScaleMotion,
@@ -201,7 +201,7 @@ impl RuntimeCore {
             if k != 0 && ancestor.parent.map_or(0, |pp| self.paint.inh_scratch[pp].turn) != k {
                 let t = self.paint.turn_scratch[k as usize - 1];
                 let start = self.instances.len();
-                let marker = Instance::begin_layer(t.rect, t.outer_clip, Default::default()).turned(t.angle, t.pivot);
+                let marker = Instance::begin_layer(t.rect, t.outer_clip, Default::default()).with_turn(t.own);
                 self.instances.push(marker);
                 layers.push((p, start, surfaces_len));
             }
@@ -471,6 +471,11 @@ impl RuntimeCore {
                     blur: p.blur * sc * s, clip_radius: 0.0 });
             marker.fade = crate::render::pack_fade(*fade, *fade_origin, *clip);
             if let Some((_, radii)) = *rounded { marker.round_clip_corners(radii); }
+            if let Some(shader) = n.vis.shader.as_deref() {
+                self.paint.shaders.push(crate::render::layer_shader::ShaderDraw { program: shader.layer.0.clone(),
+                    rect: [r[0], r[1], w, h], scale: sc * s, time: shader.time, params: shader.params });
+                marker.border[0] = self.paint.shaders.len() as f32;
+            }
             self.instances.push(marker);
             // Clip the completed layer, never its inputs (including off-wall blur taps).
             *clip = NO_CLIP; *fade = [0.0; 4]; *fade_origin = NO_CLIP; *rounded = None;
