@@ -158,7 +158,7 @@ pub(super) fn own_and_dynamic(rt: &RuntimeCore, ctx: &ScanCtx, i: usize) -> (u64
     bits(&mut h, &[rt.paint.row_dy[i], rt.paint.row_h[i], rt.paint.row_mask[i]]);
     let dissolve = ctx.has_dissolve && rt.paint.dissolve_scratch.get(i).copied().unwrap_or(false);
     let modal = !ctx.has_modal || rt.modal_member(i);
-    h.write_u8((dissolve as u8) | ((modal as u8) << 1));
+    h.write_u8((dissolve as u8) | ((modal as u8) << 1) | ((rt.paint.cuts_child(i) as u8) << 2));
     let own = h.finish();
     let k = &rt.paint.keep;
     let fit = k.fits[i] && dynamic_ok_with(rt, ctx, i, &k.ranged);
@@ -230,7 +230,7 @@ pub(super) fn own_key(rt: &RuntimeCore, i: usize) -> u64 {
     bits(&mut h, &[rt.paint.row_dy[i], rt.paint.row_h[i], rt.paint.row_mask[i]]);
     let dissolve = rt.tree.has_dissolve && rt.paint.dissolve_scratch.get(i).copied().unwrap_or(false);
     let modal = rt.active_modal().is_none() || rt.modal_member(i);
-    h.write_u8((dissolve as u8) | ((modal as u8) << 1));
+    h.write_u8((dissolve as u8) | ((modal as u8) << 1) | ((rt.paint.cuts_child(i) as u8) << 2));
     h.finish()
 }
 

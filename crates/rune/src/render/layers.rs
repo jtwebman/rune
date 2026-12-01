@@ -4,6 +4,7 @@ use super::*;
 #[cfg(test)]
 use bytemuck::Zeroable;
 
+mod cut;
 mod encode;
 mod plan;
 pub(super) use plan::is_scissor_clip;
@@ -37,6 +38,9 @@ mod filter_tests;
 #[path = "layer_shader_tests.rs"]
 mod shader_tests;
 #[cfg(test)]
+#[path = "layer_cut_tests.rs"]
+mod cut_tests;
+#[cfg(test)]
 #[path = "../runtime/rounded_clip_tests.rs"]
 mod rounded_clip_tests;
 #[cfg(test)]
@@ -61,6 +65,8 @@ pub(super) struct Layers {
     stack: Vec<usize>,
     pub(super) pipelines: Vec<(wgpu::TextureFormat, wgpu::RenderPipeline)>,
     pub additive: Option<(wgpu::RenderPipeline, wgpu::RenderPipeline)>,
+    /// `El::destination_out`'s composite.
+    pub(super) cut: cut::Cut,
     pub blur: Option<layer_blur::Pipeline>,
     pub(super) shaders: layer_shader::Programs,
     /// This frame's `El::shader` uses (`Renderer::prepare_shaders`).
@@ -90,7 +96,8 @@ impl Layers {
     pub(super) fn in_place(&self) -> bool {
         self.plan.iter().enumerate().all(|(i, l)| match self.planner.dispositions.get(i) {
             Some(Disposition::Inline | Disposition::Skip) | None => true,
-            Some(Disposition::Render { .. } | Disposition::Cached { .. }) => l.turn.is_none() && !l.free && l.blur == 0.0,
+            Some(Disposition::Render { .. } | Disposition::Cached { .. }) => l.turn.is_none() && !l.free && l.blur == 0.0
+                && !l.shader.checked_sub(1).and_then(|at| self.draws.get(at as usize)).is_some_and(|d| d.program.backdrop),
         })
     }
 
@@ -172,6 +179,7 @@ impl Default for Layers {
             stack: Vec::new(),
             pipelines: Vec::new(),
             additive: None,
+            cut: Default::default(),
             blur: None,
             shaders: Default::default(),
             draws: Vec::new(),
@@ -485,6 +493,8 @@ impl Renderer {
                         }
                     } else { [0.0; 4] };
                     let limit = if parent_free { NO_CLIP } else { limit };
+                    let cut = i.params[0] == LAYER_DESTINATION_OUT;
+                    if let Some(p) = parent.filter(|_| cut) { self.layers.plan[p].holds_cut = true; }
                     self.layers.stack.push(self.layers.plan.len());
                     self.layers.plan.push(Layer {
                         begin: index as u32, end: 0, parent,
@@ -506,6 +516,7 @@ impl Renderer {
                         hole: if cache.is_some() { [0.0; 4] } else { i.radii },
                         // A projected record's `border` holds its projection, not a shader.
                         shader: if cache.is_some() || i.layer_proj().is_some() { 0 } else { i.border[0] as u32 },
+                        cut, holds_cut: false,
                     });
             } else if i.kind() == Some(Kind::LayerEnd) {
                     let Some(at) = self.layers.stack.pop() else { continue }; // A stray end closes nothing.
@@ -714,8 +725,9 @@ impl Renderer {
                         }
                     }
                     let draw = l.shader.checked_sub(1).and_then(|at| self.layers.draws.get(at as usize));
+                    let below = self.pass_below(index);
                     let t = self.layers.targets[index].as_mut().expect("a rendering layer has its target");
-                    if !draw.is_some_and(|d| self.layers.shaders.prepare(device, staging, &mut t.shader, (&t.texture, rect), d, self.srgb_blend, (self.format, t.blur.is_some()))) {
+                    if !draw.is_some_and(|d| self.layers.shaders.prepare(device, staging, &mut t.shader, (&t.texture, rect), d, self.srgb_blend, (self.format, t.blur.is_some(), below))) {
                         t.shader = None;
                     }
                     staging.write_buffer(&t.projection, 0, bytemuck::cast_slice(&rect));
@@ -754,7 +766,9 @@ impl Renderer {
         let isolation = shown().any(|(index, _)| self.isolates(index));
         let plus_lighter = shown().any(|(_, l)| l.blend == Blend::PlusLighter);
         let blur = shown().any(|(_, l)| l.blur > 0.0);
+        let cut = shown().any(|(_, l)| l.cut);
         if !isolation && !plus_lighter && !blur && !self.breakers.checking() { return false; }
+        if cut && !self.cut_ready(device) { cut::hide(&mut self.layers.plan); }
         self.check_features(device, |feature| match feature {
             breaker::Feature::Isolation => isolation,
             breaker::Feature::PlusLighter => plus_lighter,
@@ -773,7 +787,7 @@ impl Renderer {
     fn isolates(&self, index: usize) -> bool {
         let l = &self.layers.plan[index];
         let additive_parent = l.parent.is_some_and(|p| self.layers.plan[p].blend == Blend::PlusLighter);
-        l.cache.is_some() || l.opacity != 1.0 || l.blend != Blend::SourceOver || additive_parent
+        l.cache.is_some() || l.opacity != 1.0 || l.blend != Blend::SourceOver || additive_parent || l.cut || l.holds_cut
             || l.blur != 0.0 || l.fade[3] != 0 || l.clip != NO_CLIP || l.turn.is_some() || l.hole[3] != 0.0 || l.shader != 0
     }
 
@@ -892,6 +906,7 @@ pub(super) fn needed_layer_features(instances: &[Instance]) -> (bool, bool, bool
                 let opacity = i.fill[3].clamp(0.0, 1.0);
                 let hidden = parent_hidden || opacity == 0.0;
                 let additive = i.params[0] == 1.0;
+                let cut = i.params[0] == LAYER_DESTINATION_OUT;
                 stack.push((hidden, additive));
                 if !hidden {
                     let sigma = layer_blur::sigma(i.params[2]);
@@ -903,6 +918,7 @@ pub(super) fn needed_layer_features(instances: &[Instance]) -> (bool, bool, bool
                     isolation |= cache
                         || opacity != 1.0
                         || additive
+                        || cut
                         || parent_additive
                         || sigma > 0.0
                         || i.fade[3] != 0

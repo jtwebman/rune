@@ -24,6 +24,9 @@ pub const SHADER_PARAMS: usize = 16;
 /// - `content(uv)`: the drawn subtree at element `uv`, premultiplied and sRGB-encoded, as a
 ///   CSS or Skia shader sees it; `content_linear(uv)` gives it in linear light.
 /// - `image(uv)`: the image set with [`ShaderLayer::image`], or transparent black.
+/// - `backdrop(uv)` and `backdrop_linear(uv)`: what is drawn behind the element at element
+///   `uv`, as `content` and `content_linear` give the element, once the shader
+///   [`reads_backdrop`](ShaderLayer::reads_backdrop); transparent black otherwise.
 /// - `encode(c)` and `decode(c)`: premultiplied linear to sRGB-encoded and back.
 ///
 /// The subtree draws only what its clips leave visible, so a sample outside that area reads
@@ -39,6 +42,7 @@ pub struct Program {
     pub(crate) wgsl: Box<str>,
     pub(crate) linear_output: bool,
     pub(crate) image: Option<(u32, u32, Box<[u8]>)>,
+    pub(crate) backdrop: bool,
 }
 
 impl std::fmt::Debug for ShaderLayer {
@@ -50,7 +54,7 @@ impl std::fmt::Debug for ShaderLayer {
 impl ShaderLayer {
     /// A shader from WGSL that defines `effect` (see [`ShaderLayer`]). Its output is sRGB-encoded.
     pub fn new(wgsl: &str) -> Self {
-        Self(Arc::new(Program { id: next_id(), wgsl: wgsl.into(), linear_output: false, image: None }))
+        Self(Arc::new(Program { id: next_id(), wgsl: wgsl.into(), linear_output: false, image: None, backdrop: false }))
     }
 
     /// `effect` returns linear-light colour instead of sRGB-encoded.
@@ -67,9 +71,31 @@ impl ShaderLayer {
         self.rebuilt(|p| p.image = Some((width, height, rgba)))
     }
 
+    /// `backdrop(uv)` reads what is drawn behind the element: everything its group drew before
+    /// it, up to the nearest ancestor drawn as a layer of its own, or the window. The output
+    /// still composites over that backdrop, so a blend that replaces it with `r` returns
+    /// `r - d * (1 - a)` at alpha `a`, where `d` is the backdrop. A difference blend, as
+    /// Skia's `BlendMode::difference` gives it:
+    ///
+    /// ```wgsl
+    /// fn effect(uv: vec2<f32>, px: vec2<f32>) -> vec4<f32> {
+    ///     let s = content(uv);
+    ///     let d = backdrop(uv);
+    ///     return vec4<f32>(s.rgb + d.rgb * s.a - 2.0 * min(s.rgb * d.a, d.rgb * s.a), s.a);
+    /// }
+    /// ```
+    ///
+    /// The shader runs once what is behind the element has drawn, which costs a copy of the
+    /// pixels under the element each frame. A turned element reads a transparent backdrop. One
+    /// drawn into a caller's own `wgpu::RenderPass` (`Renderer::draw_range`), or into a target
+    /// that can't be copied (no `COPY_SRC`), draws nothing.
+    pub fn reads_backdrop(self) -> Self {
+        self.rebuilt(|p| p.backdrop = true)
+    }
+
     fn rebuilt(self, change: impl FnOnce(&mut Program)) -> Self {
         let p = &self.0;
-        let mut program = Program { id: next_id(), wgsl: p.wgsl.clone(), linear_output: p.linear_output, image: p.image.clone() };
+        let mut program = Program { id: next_id(), wgsl: p.wgsl.clone(), linear_output: p.linear_output, image: p.image.clone(), backdrop: p.backdrop };
         change(&mut program);
         Self(Arc::new(program))
     }

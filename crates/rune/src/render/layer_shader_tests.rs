@@ -6,7 +6,7 @@ const RED: Color = Color { r: 1.0, g: 0.0, b: 0.0, a: 1.0 };
 const BLUE: Color = Color { r: 0.0, g: 0.0, b: 1.0, a: 1.0 };
 
 /// Runs a frame of `rt` and reads back what it drew.
-fn snap<S: 'static>(gpu: &Gpu, renderer: &mut Renderer, rt: &mut Runtime<S>, (w, h): (u32, u32)) -> Vec<u8> {
+pub(super) fn snap<S: 'static>(gpu: &Gpu, renderer: &mut Renderer, rt: &mut Runtime<S>, (w, h): (u32, u32)) -> Vec<u8> {
     let target = Offscreen::new(&gpu.device, w, h);
     rt.frame(1.0 / 60.0);
     renderer.prepare_shaders(&rt.paint.shaders);
@@ -14,7 +14,7 @@ fn snap<S: 'static>(gpu: &Gpu, renderer: &mut Renderer, rt: &mut Runtime<S>, (w,
     pixels(gpu, renderer, &target)
 }
 
-fn at(out: &[u8], w: u32, x: u32, y: u32) -> &[u8] {
+pub(super) fn at(out: &[u8], w: u32, x: u32, y: u32) -> &[u8] {
     let i = ((y * w + x) * 4) as usize;
     &out[i..i + 4]
 }
@@ -149,6 +149,57 @@ fn a_pixelate_shader_follows_its_cell_size() {
         runs.push(column);
     }
     assert_ne!(runs[0][20], runs[1][20]);
+}
+
+/// Skia's `BlendMode::difference`, composited over the backdrop it read.
+const DIFFERENCE: &str = "fn effect(uv: vec2<f32>, px: vec2<f32>) -> vec4<f32> {
+    let s = content(uv);
+    let d = backdrop(uv);
+    return vec4<f32>(s.rgb + d.rgb * s.a - 2.0 * min(s.rgb * d.a, d.rgb * s.a), s.a);
+}";
+
+#[test]
+fn a_difference_shader_inverts_what_is_behind_white_and_keeps_white_over_nothing() {
+    // White through a difference shader, over a known colour on its left half and nothing on
+    // its right.
+    const BEHIND: Color = Color { r: 0.2, g: 0.5, b: 0.05, a: 1.0 };
+    fn view(layer: &ShaderLayer, _: &mut Cx<ShaderLayer>) -> El {
+        el().size(32.0, 16.0).child(el().absolute(0.0, 0.0).size(16.0, 16.0).fill(BEHIND))
+            .child(el().absolute(0.0, 0.0).size(32.0, 16.0).fill(Color::WHITE).shader(layer, 0.0, &[]))
+    }
+    let layer = ShaderLayer::new(DIFFERENCE).reads_backdrop();
+    let behind = rgba([BEHIND.r, BEHIND.g, BEHIND.b, 1.0]);
+    for gpu in [Gpu::test_headless(), Gpu::test_headless_wgpu()].into_iter().flatten() {
+        let mut renderer = Renderer::new(&gpu.device, OFFSCREEN_FORMAT);
+        let mut rt = Runtime::new(layer.clone(), view, (32.0, 16.0), Env::new(true, 1.0));
+        for _ in 0..2 {
+            let out = snap(&gpu, &mut renderer, &mut rt, (32, 16));
+            near(at(&out, 32, 4, 8), [255 - behind[0], 255 - behind[1], 255 - behind[2], 255]);
+            near(at(&out, 32, 28, 8), [255; 4]);
+        }
+    }
+}
+
+#[test]
+fn a_difference_shader_reads_a_shader_layer_behind_it_inside_its_group() {
+    // Inside a half-faded group, a red box a shader turns green sits under the left half of a
+    // white difference layer. The backdrop is the group's own green, so the left half is
+    // magenta and the right half white, each at the group's half opacity.
+    fn view(layer: &ShaderLayer, _: &mut Cx<ShaderLayer>) -> El {
+        let swap = ShaderLayer::new(SWAP);
+        el().size(32.0, 16.0).fill(BLUE).child(el().size(32.0, 16.0).layer_opacity(0.5)
+            .child(el().absolute(0.0, 0.0).size(16.0, 16.0).fill(RED).shader(&swap, 0.0, &[]))
+            .child(el().absolute(0.0, 0.0).size(32.0, 16.0).fill(Color::WHITE).shader(layer, 0.0, &[])))
+    }
+    let layer = ShaderLayer::new(DIFFERENCE).reads_backdrop();
+    for gpu in [Gpu::test_headless(), Gpu::test_headless_wgpu()].into_iter().flatten() {
+        let mut renderer = Renderer::new(&gpu.device, OFFSCREEN_FORMAT);
+        let mut rt = Runtime::new(layer.clone(), view, (32.0, 16.0), Env::new(true, 1.0));
+        let out = snap(&gpu, &mut renderer, &mut rt, (32, 16));
+        // Half of magenta and half of white, each over the blue behind the group.
+        near(at(&out, 32, 4, 8), [128, 0, 255, 255]);
+        near(at(&out, 32, 28, 8), [128, 128, 255, 255]);
+    }
 }
 
 #[test]

@@ -437,29 +437,31 @@ impl Default for Visual {
 
 /// `Visual`'s flags, one bit each, kept beside it on `El` and `Node`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(crate) struct VisualFlags(u8);
+pub(crate) struct VisualFlags(u16);
 
 impl VisualFlags {
     /// Rectangular native input region for overlays using `OverlayInput::Regions`.
-    pub(crate) const HIT: u8 = 1;
+    pub(crate) const HIT: u16 = 1;
     /// Corners follow Apple's continuous curve instead of circular arcs (`El::continuous_corners`).
-    pub(crate) const CONTINUOUS_CORNERS: u8 = 1 << 1;
+    pub(crate) const CONTINUOUS_CORNERS: u16 = 1 << 1;
     /// Composites with `Blend::PlusLighter` (`El::plus_lighter`).
-    pub(crate) const PLUS_LIGHTER: u8 = 1 << 2;
+    pub(crate) const PLUS_LIGHTER: u16 = 1 << 2;
     /// Tracks hover for its descendants' `group_*` styles even without a hover colour. Any
     /// element with a hover colour is a group too.
-    pub(crate) const HOVER_GROUP: u8 = 1 << 3;
+    pub(crate) const HOVER_GROUP: u16 = 1 << 3;
     /// Rasterize this subtree once into an offscreen texture when settled (`El::cache`).
-    pub(crate) const CACHE: u8 = 1 << 4;
+    pub(crate) const CACHE: u16 = 1 << 4;
     /// `El::raise`: paints and takes input above the rest of the window.
-    pub(crate) const RAISE: u8 = 1 << 5;
+    pub(crate) const RAISE: u16 = 1 << 5;
     /// `El::pixel_snap(false)`: this subtree paints at its exact fractional rects.
-    pub(crate) const NO_PIXEL_SNAP: u8 = 1 << 6;
+    pub(crate) const NO_PIXEL_SNAP: u16 = 1 << 6;
     /// `El::ride_trailing`: x holds against the parent's trailing edge while its width moves.
-    pub(crate) const RIDE_TRAILING: u8 = 1 << 7;
+    pub(crate) const RIDE_TRAILING: u16 = 1 << 7;
+    /// Erases what its parent drew under it (`El::destination_out`).
+    pub(crate) const DESTINATION_OUT: u16 = 1 << 8;
 
     #[inline(always)]
-    pub(crate) fn set(&mut self, bit: u8, on: bool) {
+    pub(crate) fn set(&mut self, bit: u16, on: bool) {
         if on { self.0 |= bit } else { self.0 &= !bit }
     }
 
@@ -481,6 +483,8 @@ impl VisualFlags {
     pub(crate) fn no_pixel_snap(self) -> bool { self.0 & Self::NO_PIXEL_SNAP != 0 }
     #[inline(always)]
     pub(crate) fn ride_trailing(self) -> bool { self.0 & Self::RIDE_TRAILING != 0 }
+    #[inline(always)]
+    pub(crate) fn destination_out(self) -> bool { self.0 & Self::DESTINATION_OUT != 0 }
 }
 
 impl Visual {

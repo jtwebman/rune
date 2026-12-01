@@ -183,7 +183,8 @@ fn plan_layers_into(
                 _ => NO_CLIP,
             };
             let opacity = i.fill[3].clamp(0.0, 1.0);
-            let hidden = opacity == 0.0 || parent.is_some_and(|p| plans[p].show == Show::Hidden);
+            // An erase (`El::destination_out`) needs the GPU's blend: the parent stays as drawn.
+            let hidden = opacity == 0.0 || i.params[0] == crate::render::LAYER_DESTINATION_OUT || parent.is_some_and(|p| plans[p].show == Show::Hidden);
             let cache = i.params[3] == 1.0;
             let additive = i.params[0] == shader_consts::LAYER_ADDITIVE_PARAM;
             let additive_parent = parent.is_some_and(|p| plans[p].additive);

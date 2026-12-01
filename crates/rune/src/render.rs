@@ -152,6 +152,7 @@ pub use instance::KIND_SEGMENT;
 pub use instance::KIND_SHADOW;
 pub use instance::KIND_TRIANGLE;
 pub use instance::Kind;
+pub(crate) use instance::LAYER_DESTINATION_OUT;
 pub use instance::NO_CLIP;
 pub(crate) use instance::STOP_FADE_BIAS;
 pub use instance::pack_clip_radii;

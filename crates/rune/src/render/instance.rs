@@ -222,6 +222,9 @@ pub const KIND_IMAGE: f32 = Kind::Image.as_f32();
 /// rasterized as ordinary quads. Keep scopes intact when partitioning compositor lists.
 pub const KIND_LAYER: f32 = Kind::Layer.as_f32();
 pub const KIND_LAYER_END: f32 = Kind::LayerEnd.as_f32();
+/// A layer record's `params[0]` when its composite erases its parent (`El::destination_out`).
+/// Only planning reads it: the composite quad carries 0 there, and its pipeline erases.
+pub(crate) const LAYER_DESTINATION_OUT: f32 = 2.0;
 /// A dashed border ring (`El::border_dash`), `params.x` wide inside the rounded rect, drawn
 /// alone (the fill is its own instance, showing through the gaps). Its colour runs from `fill`
 /// at the top to `border` at the bottom; `uv.xyz` = dash, gap, phase in device pixels.

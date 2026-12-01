@@ -183,6 +183,7 @@ impl Renderer {
     pub(super) fn shader_changed(&mut self, device: &wgpu::Device) {
         self.effect_warm.shader_changed();
         for feature in [Feature::Isolation, Feature::PlusLighter] { self.run_breaker(device, feature, Event::ShaderChanged); }
+        self.layers.cut.shader_changed();
     }
 
     /// Steps `feature`'s breaker on `event` and carries out what it asks, until nothing is left.

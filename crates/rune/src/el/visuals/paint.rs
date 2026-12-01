@@ -337,6 +337,35 @@ impl El {
         self
     }
 
+    /// Draws this subtree as one layer that erases what its parent drew under it, by the
+    /// layer's alpha (Porter-Duff destination-out, Skia's `dstOut`): opaque pixels clear the
+    /// parent, transparent ones leave it. The parent then draws as an isolated group, so the
+    /// erase reaches only what the parent and its earlier children drew, never what is behind
+    /// the parent. Nothing of the subtree itself shows.
+    ///
+    /// Two of them nested keep a picture only inside a shape, as a mask does: the outer one
+    /// erases a cover from which the inner one has erased the shape, which is everything
+    /// outside the shape.
+    ///
+    /// ```no_run
+    /// use rune::{Color, El, el};
+    ///
+    /// fn masked(picture: El, shape: El, (w, h): (f32, f32)) -> El {
+    ///     el().size(w, h)
+    ///         .child(picture)
+    ///         .child(el().absolute(0.0, 0.0).size(w, h).destination_out()
+    ///             .child(el().absolute(0.0, 0.0).size(w, h).fill(Color::BLACK))
+    ///             .child(el().absolute(0.0, 0.0).size(w, h).destination_out().child(shape)))
+    /// }
+    /// ```
+    ///
+    /// A device without isolated layers, and the first frame painted on the CPU, leave the
+    /// parent as it was.
+    pub fn destination_out(mut self) -> Self {
+        self.vis_flags.set(VisualFlags::DESTINATION_OUT, true);
+        self
+    }
+
     /// Rasterize this subtree once into an offscreen texture when settled and composite that
     /// texture until the subtree's draw output changes, including while an ancestor's
     /// [`live_offset`](Self::live_offset) or [`live_scale`](Self::live_scale) moves it. While a
