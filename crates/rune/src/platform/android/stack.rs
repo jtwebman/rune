@@ -161,6 +161,16 @@ impl PageStack {
     }
 
     #[cfg(target_os = "android")]
+    pub(crate) fn push_device_motion(&mut self, gravity: [f32; 3], at: f64) {
+        if let Some(core) = self.top_page_mut().and_then(|p| p.motion_core()) { core.push_device_motion(gravity, at); }
+    }
+
+    #[cfg(target_os = "android")]
+    pub(crate) fn device_motion_rate(&mut self) -> Option<f32> {
+        self.top_page_mut().and_then(|p| p.motion_core()).and_then(|core| core.device_motion_rate())
+    }
+
+    #[cfg(target_os = "android")]
     pub(crate) fn take_haptics(&mut self) -> Vec<Haptic> {
         self.top_page_mut().map(|p| p.take_haptics()).unwrap_or_default()
     }

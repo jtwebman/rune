@@ -537,6 +537,10 @@ impl<S: 'static> Runtime<S> {
     /// ```
     #[inline(always)]
     pub fn set_keyboard_inset(&mut self, points: f32) { self.core_mut().set_keyboard_inset(points); }
+    /// Hands the runtime a raw motion reading: see [`RuntimeCore::push_device_motion`].
+    pub fn push_device_motion(&mut self, gravity: [f32; 3], at: f64) { self.core_mut().push_device_motion(gravity, at); }
+    /// The sensor rate the views ask for: see [`RuntimeCore::device_motion_rate`].
+    pub fn device_motion_rate(&self) -> Option<f32> { self.core().device_motion_rate() }
     #[cfg(test)]
     #[inline(always)]
     pub(crate) fn set_caption(&mut self, caption: Option<crate::titlebar::Caption>) { self.core_mut().set_caption(caption); }

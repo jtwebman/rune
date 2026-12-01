@@ -63,6 +63,7 @@ pub unsafe fn jni_on_load(vm: *mut c_void, entry: fn()) -> i32 {
             jni_method(c"nativeTouch", c"(IIIFFJ)V", native_touch as *const () as *mut c_void),
             jni_method(c"nativeLongPressTimeout", c"(I)V", native_long_press_timeout as *const () as *mut c_void),
             jni_method(c"nativeWake", c"()V", native_wake as *const () as *mut c_void),
+            jni_method(c"nativeMotion", c"(FFFJ)V", native_motion as *const () as *mut c_void),
             jni_method(c"nativeDestroy", c"()V", native_destroy as *const () as *mut c_void),
             jni_method(c"nativeFilePickResult", c"(J[Ljava/lang/String;[Ljava/lang/String;)V", document::native_file_pick_result as *const () as *mut c_void),
             jni_method(c"nativeFilePickCancelled", c"(J)V", document::native_file_pick_cancelled as *const () as *mut c_void),
@@ -127,6 +128,8 @@ unsafe fn build_view_bridge(env: *mut JNIEnv, view: jobject) -> Option<ViewBridg
         let open_url = get_method(c"openUrl", c"(Ljava/lang/String;)Ljava/lang/String;");
         let get_clipboard = get_method(c"getClipboard", c"()Ldev/rune/RuneClipboard;");
         let update_selection_ui = get_method(c"updateSelectionUi", selection_jni::UPDATE_SELECTION_UI_SIG);
+        // A host view without it never reads the sensor.
+        let set_motion_rate = get_method(c"setMotionRate", c"(F)V");
         if let Some(del) = (**env).DeleteLocalRef { del(env, cls); }
         if !open_url.is_null() { bridge::set_link_target(env, view, open_url); }
         if !get_clipboard.is_null() { bridge::init_clipboard(env, view, get_clipboard); }
@@ -151,6 +154,7 @@ unsafe fn build_view_bridge(env: *mut JNIEnv, view: jobject) -> Option<ViewBridg
             start_document_pick,
             open_document_fd,
             update_selection_ui,
+            set_motion_rate,
         })
     }
 }
@@ -330,6 +334,17 @@ unsafe extern "system" fn native_touch(
 ) {
     jni_guard((), || {
         let _ = dispatch(env, this, Event::Touch { action, flags, pointer_id, x_px, y_px, time_ms }, ptr::null_mut());
+    })
+}
+
+unsafe extern "system" fn native_motion(env: *mut JNIEnv, this: jobject, x: jfloat, y: jfloat, z: jfloat, timestamp_ns: jlong) {
+    jni_guard((), || {
+        HOST.with(|slot| {
+            if let Some(host) = slot.borrow_mut().as_mut() {
+                host.stack.push_device_motion([x, y, z], timestamp_ns as f64 * 1e-9);
+            }
+        });
+        let _ = dispatch(env, this, Event::Wake, ptr::null_mut());
     })
 }
 

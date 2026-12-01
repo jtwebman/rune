@@ -426,6 +426,7 @@ pub use rune_motion::Vec2;
 pub use rune_motion::Velocity;
 pub use rune_spell as spell;
 pub use runtime::Cx;
+pub use runtime::DeviceMotion;
 pub use runtime::ElementInfo;
 pub use runtime::Env;
 pub use runtime::HelpLook;

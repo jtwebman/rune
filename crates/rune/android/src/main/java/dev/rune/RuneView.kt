@@ -7,6 +7,10 @@ import android.content.ContextWrapper
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Rect
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -131,6 +135,7 @@ open class RuneView(
 
     override fun onDetachedFromWindow() {
         selectionOverlay.dismissAll()
+        setMotionRate(0f)
         super.onDetachedFromWindow()
     }
 
@@ -621,6 +626,30 @@ open class RuneView(
         performHapticFeedback(feedbackConstant)
     }
 
+    private var motionListener: SensorEventListener? = null
+
+    /**
+     * Called by Rust (UI thread) with how many accelerometer readings a second the views ask for,
+     * or 0 to stop. Readings come back through [nativeMotion] in g, on this looper.
+     */
+    fun setMotionRate(hz: Float) {
+        val sensors = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager ?: return
+        motionListener?.let { sensors.unregisterListener(it) }
+        motionListener = null
+        val accelerometer = sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) ?: return
+        if (hz <= 0f) return
+        val listener = object : SensorEventListener {
+            override fun onSensorChanged(event: SensorEvent) {
+                val g = SensorManager.GRAVITY_EARTH
+                nativeMotion(event.values[0] / g, event.values[1] / g, event.values[2] / g, event.timestamp)
+            }
+
+            override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
+        }
+        sensors.registerListener(listener, accelerometer, (1_000_000f / hz).toInt())
+        motionListener = listener
+    }
+
     /** Called by Rust during [nativeInit] to bind the process-wide clipboard wrapper. */
     fun getClipboard(): RuneClipboard = clipboard
 
@@ -859,6 +888,7 @@ open class RuneView(
     )
     private external fun nativeLongPressTimeout(timeoutMs: Int)
     private external fun nativeWake()
+    private external fun nativeMotion(x: Float, y: Float, z: Float, timestampNs: Long)
     private external fun nativeDestroy()
     private external fun nativeFilePickResult(
         requestId: Long,

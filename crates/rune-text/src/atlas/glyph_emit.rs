@@ -1,6 +1,6 @@
 //! Glyph emission: walking a laid-out paragraph's glyphs into atlas quads.
 use crate::*;
-use crate::raster::synthetic_bold;
+use crate::raster::{stroke, synthetic_bold};
 use super::fill::Residency;
 
 /// Positions a device pixel that the glyphs of a gliding box draw at down the screen
@@ -211,7 +211,7 @@ impl TextSystem {
         if crate::fonts::platform_face::is(&face.font) {
             return self.push_platform_glyph(face, glyph, at, k, ink, byte, out);
         }
-        if self.emit == outline::Emit::Outline && let Some(placed) = self.push_outline(face, coords, glyph, at, k, ink, byte, out) {
+        if self.emit == outline::Emit::Outline && self.stroke == 0.0 && let Some(placed) = self.push_outline(face, coords, glyph, at, k, ink, byte, out) {
             return placed;
         }
         let [gx, gy] = at;
@@ -222,6 +222,9 @@ impl TextSystem {
         let radius = if direct_write { 0.0 } else { self.apple.radius(ink, font_size) * if windfoil { outline::TEXT_WEIGHT } else { 1.0 } };
         let gamma = self.windows.bucket(ink);
         let ([fx, fy], [subpx, subpy]) = place(at, font_size, self.glide, direct_write || windfoil);
+        if self.stroke > 0.0 {
+            return self.push_stroke(face, coords, glyph, font_size, self.stroke * k, [fx, fy], [subpx, subpy], ink, byte, out);
+        }
         let key = GlyphKey {
             font: font.data.id(),
             index: font.index,
@@ -234,6 +237,7 @@ impl TextSystem {
             apple: if direct_write { DIRECT_WRITE_KEY | (self.smoothing == FontSmoothing::ClearType) as u8 } else { self.smoothing.outline_key().unwrap_or_else(|| self.apple.key()) },
             skew,
             bold: face.bold,
+            stroke: 0,
         };
         let miss = rune_core::marks::counting() && !self.atlas.map.contains_key(&key);
         if miss { rune_core::marks::add("text.glyphs", 1); }
@@ -249,7 +253,7 @@ impl TextSystem {
             None => {
                 let _glyph_atlas = crate::profile::TextStageScope::enter(crate::profile::TextStage::GlyphAtlas);
                 // Colour glyphs sit on whole pixels and ignore emboldening and obliques.
-                let color_key = GlyphKey { subpx: 0, subpy: 0, dilation: 0, apple: 0, skew: 0, bold: false, ..key };
+                let color_key = GlyphKey { subpx: 0, subpy: 0, dilation: 0, apple: 0, skew: 0, bold: false, stroke: 0, ..key };
                 if let Some(c) = self.color_glyphs.get_mut(&color_key) {
                     c.used = true;
                     out.push(c.quad(gx, gy, glide, ink, byte));
@@ -350,6 +354,54 @@ impl TextSystem {
         }
     }
 
+    /// The stroke of `glyph` ([`Self::set_stroke`]), `width` device px wide, from the atlas or
+    /// rasterized once (`stroke::mask`). Color glyphs have no stroke.
+    #[allow(clippy::too_many_arguments)]
+    fn push_stroke(&mut self, face: &Face, coords: &[i16], glyph: u32, ppem: f32, width: f32, [fx, fy]: [f32; 2], sub: [u8; 2], ink: u32, byte: u32, out: &mut Vec<GlyphQuad>) -> Placed {
+        let font = &face.font;
+        let key = GlyphKey {
+            font: font.data.id(), index: font.index, glyph, size: ppem.to_bits(), coords: face.coords_key,
+            subpx: sub[0], subpy: sub[1], dilation: 0, apple: 0, skew: face.skew, bold: false, stroke: width.to_bits(),
+        };
+        if let Some(e) = self.atlas.map.get(&key) {
+            return match e.mask() {
+                Some(a) => {
+                    self.atlas.touch(a.page, a.w * a.h);
+                    out.push(atlas_quad(a, fx, fy, ink, byte));
+                    Placed::Atlas(a, sub)
+                }
+                None => Placed::Empty(sub),
+            };
+        }
+        let Some(font_ref) = FontRef::from_index(font.data.as_ref(), font.index as usize) else { return Placed::Other };
+        let (phase_x, shift_y) = (sub[0] as f32 / coretext_match::PHASES, sub[1] as f32 / GLIDE_PHASES as f32);
+        let color_font = [*b"COLR", *b"CBDT", *b"sbix"].iter().any(|t| font_ref.table(swash::tag_from_bytes(t)).is_some());
+        let mask = if color_font { None } else { stroke::mask(&mut self.scale_cx, font_ref, coords, glyph as u16, ppem, width, phase_x, shift_y, face.skew) };
+        let Some((data, at)) = mask else {
+            self.atlas.map.insert(key, Residency::Blank);
+            return Placed::Empty(sub);
+        };
+        match self.atlas.put(at.width, at.height, &data, at.left, at.top) {
+            Some(a) => {
+                self.atlas.map.insert(key, Residency::Uploaded(a));
+                out.push(atlas_quad(a, fx, fy, ink, byte));
+                Placed::Atlas(a, sub)
+            }
+            None => {
+                rune_core::marks::text_missed();
+                Placed::Other
+            }
+        }
+    }
+
+    /// Draws the glyphs placed from here on as their outlines' strokes, `width` device px wide
+    /// at the layout's scale (times the raster factor), as a stroke paint draws text; `0.0`, the
+    /// default, draws them filled.
+    #[doc(hidden)]
+    pub fn set_stroke(&mut self, width: f32) {
+        self.stroke = if width > 0.0 && width.is_finite() { width } else { 0.0 };
+    }
+
     /// Keeps colour glyph `key`'s image, painted now or saved by an earlier launch, and notes its
     /// font so the cross-launch cache can name it by its bytes.
     fn add_color_glyph(&mut self, key: GlyphKey, face: &Face, pixels: rune_image::pixels::Pixels, at: swash::zeno::Placement) -> ColorGlyph {
@@ -375,7 +427,7 @@ impl TextSystem {
         let phase = (quarters - fx * 4.0) as u8;
         let fy = at[1].round();
         let key = GlyphKey { font: face.font.data.id(), index: face.font.index, glyph, size: size.to_bits(), coords: 0,
-            subpx: phase, subpy: 0, dilation: 0, apple: 0, skew: 0, bold: false };
+            subpx: phase, subpy: 0, dilation: 0, apple: 0, skew: 0, bold: false, stroke: 0 };
         if let Some(c) = self.color_glyphs.get_mut(&key) {
             c.used = true;
             out.push(c.quad(fx, fy, self.glide, ink, byte));

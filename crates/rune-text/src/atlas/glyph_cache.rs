@@ -47,6 +47,8 @@ struct Key {
     layout: usize,
     inks: u64,
     apple: u8,
+    /// `TextSystem::set_stroke`'s width bits: a stroked text keeps its own masks.
+    stroke: u32,
 }
 
 #[derive(Default)]
@@ -227,6 +229,7 @@ impl TextSystem {
             layout: Rc::as_ptr(layout) as usize,
             inks: inks.iter().fold(0xcbf2_9ce4_8422_2325, |h, &b| (h ^ b as u64).wrapping_mul(0x100_0000_01b3)),
             apple,
+            stroke: self.stroke.to_bits(),
         };
         let frame = cache.frame;
         let (entry, before) = match cache.entries.entry(key) {

@@ -504,6 +504,8 @@ impl<S: 'static> LayerHost<S> {
     pub fn frame(&mut self) -> EmbedFrame {
         #[cfg(target_os = "ios")]
         self.rt.set_system_text_scale(crate::platform::text_scale::cached());
+        #[cfg(target_os = "ios")]
+        crate::platform::ios_motion::poll(self.rt.core_mut());
         embed_frame::run_embed_frame(self).into()
     }
 }
