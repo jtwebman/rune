@@ -99,11 +99,16 @@ impl paint_state::PaintState {
         // Matched flights paint last (see `update_layer_paint_order`).
         ((flying || tree.has_sticky || tree.has_raise || tree.has_paint_order || !self.lifted_anchors.is_empty()) && !self.layer_paint_order.is_empty()) || self.layer_paint_order.windows(2).any(|pair| {
             let n = &tree.nodes[pair[0]];
-            tree.nodes[pair[1]].parent == Some(pair[0]) && ((tree.has_dissolve && self.dissolve_scratch[pair[0]]) || n.vis_flags.cache() || n.vis.clip_radius.is_some() || n.vis.group_opacity.is_some() || n.group_fade || n.collapsing
+            tree.nodes[pair[1]].parent == Some(pair[0]) && ((tree.has_dissolve && self.dissolve_scratch[pair[0]]) || self.cuts_child(pair[0]) || n.vis_flags.cache() || n.vis.clip_radius.is_some() || n.vis.group_opacity.is_some() || n.group_fade || n.collapsing
                 || n.vis.layer_opacity < 1.0 || fades(n.looping.as_deref().copied())
                 || scene.presented(n.id).is_some_and(|p| (p.opacity > 0.0 && p.opacity < 1.0) || p.blur > 0.0 || p.transform.rotate.abs() > 1e-6))
         })
     }
+
+    /// Whether a child of node `i` is `El::destination_out`, which has to erase this node's
+    /// group and nothing behind it.
+    #[inline(always)]
+    pub(in crate::runtime) fn cuts_child(&self, i: usize) -> bool { self.cut_parents.get(i) == Some(&true) }
 
     #[inline]
     pub(super) fn close_all_layers(&mut self, sink: &mut LayerSink<'_>) {
@@ -150,6 +155,13 @@ impl RuntimeCore {
     #[inline(always)]
     pub(super) fn prepare_dissolve(&mut self) {
         let n_nodes = self.tree.nodes.len();
+        self.paint.cut_parents.clear();
+        if self.paint.has_cut {
+            self.paint.cut_parents.resize(n_nodes, false);
+            for n in &self.tree.nodes {
+                if let Some(p) = n.parent.filter(|_| n.vis_flags.destination_out()) { self.paint.cut_parents[p] = true; }
+            }
+        }
         // One linear pass, including retained exits, Live opacity, presence and loops. Reuse
         // inherited scratch for hover groups so activation samples exactly the paint values.
         self.paint.dissolve_scratch.clear();
@@ -476,6 +488,7 @@ impl RuntimeCore {
                     blur: p.blur * sc * s, clip_radius: 0.0 });
             marker.fade = crate::render::pack_fade(*fade, *fade_origin, *clip);
             if let Some((_, radii)) = *rounded { marker.round_clip_corners(radii); }
+            if n.vis_flags.destination_out() { marker.params[0] = crate::render::LAYER_DESTINATION_OUT; }
             if let Some(shader) = n.vis.shader.as_deref() {
                 self.paint.shaders.push(crate::render::layer_shader::ShaderDraw { program: shader.layer.0.clone(),
                     rect: [r[0], r[1], w, h], scale: sc * s, time: shader.time, params: shader.params });

@@ -3759,6 +3759,12 @@ state can fold directly into the additive pass. Shared backgrounds belong outsid
 the container's own paint also participates in addition. Normal opacity/Live bindings control
 the weights. Hit testing still uses effective opacity.
 
+`El::destination_out()` is the other way round: its subtree composites as one layer that erases
+its parent by the layer's alpha (Porter-Duff destination-out) and shows nothing itself. Its parent
+draws as an isolated group, so only the parent and its earlier children are erased. Two nested
+keep a picture only inside a shape: the outer one erases a cover from which the inner one erased
+the shape.
+
 The low-level equivalent is `LayerSpec { blend: Blend::PlusLighter, ..Default::default() }`.
 Its direct primitives and native surfaces add; wrap each multi-draw state in a normal child
 scope, including at opacity 1. The completed dissolve clamps its premultiplied result before
