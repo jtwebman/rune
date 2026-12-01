@@ -57,7 +57,7 @@ impl Instance {
             // keeps its pivot in `border.zw`.
             Kind::Layer => Points {
                 radii_xy: self.params[3] != 1.0 && self.radii[3] > 0.0,
-                border_zw: self.border[1] != 0.0,
+                border_zw: self.border[1] != 0.0 && self.layer_proj().is_none(),
                 ..none
             },
             // Everything else they place is relative to `rect`.

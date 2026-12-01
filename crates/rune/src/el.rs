@@ -61,6 +61,7 @@ pub fn text(content: impl Into<String>) -> El {
     e
 }
 mod text_spec;
+mod transform_3d;
 mod tx;
 pub(crate) mod virtual_list;
 pub(crate) mod virtual_rows;
@@ -104,6 +105,7 @@ pub(crate) use sticky::{Sticky, StickyEdge};
 pub(crate) use text_spec::{Elide, Extract, InlineAnchor, LinkIds, TextDir, TextDirEvent, TextFlags, step_text_dir, wipe_links, wipe_string};
 pub use text_spec::LineFill;
 pub use text_spec::TextSpec;
+pub use transform_3d::Transform3d;
 pub(crate) use tx::{Commit, FocusAsk, FullScreenRequest, HoverSnapshot, MotionSource, SelectRequest, TraceCalls, innermost_hover_key};
 pub use tx::{Shell, Tx};
 pub(crate) use visual::VisualFlags;
