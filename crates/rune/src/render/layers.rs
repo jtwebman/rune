@@ -477,7 +477,7 @@ impl Renderer {
                     let shader = (i.params[3] == LAYER_SHADER_PARAM)
                         .then(|| self.layers.pending_shaders.binary_search_by_key(&(index as u32), |s| s.layer_instance).ok())
                         .flatten();
-                    let turn = (i.border[1] != 0.0).then_some((i.border[1], [i.border[2], i.border[3]]));
+                    let turn = i.layer_turn();
                     let parent_free = parent.is_some_and(|p| self.layers.plan[p].free);
                     let free = turn.is_some() || parent_free;
                     let frame = if free {
@@ -490,7 +490,7 @@ impl Renderer {
                         };
                         let shown = [outer[0].max(i.clip[0]), outer[1].max(i.clip[1]), outer[2].min(i.clip[2]), outer[3].min(i.clip[3])];
                         match turn {
-                            Some((angle, pivot)) if shown[2] > shown[0] && shown[3] > shown[1] => turned_bounds(shown, -angle, pivot),
+                            Some(turn) if shown[2] > shown[0] && shown[3] > shown[1] => turn.unturned_bounds(shown, NO_CLIP),
                             _ => shown,
                         }
                     } else { [0.0; 4] };
@@ -544,7 +544,7 @@ impl Renderer {
                         l.edges = vis;
                     }
                     let edges = match l.turn {
-                        Some((angle, pivot)) if l.edges[2] > l.edges[0] && l.edges[3] > l.edges[1] => turned_bounds(l.edges, angle, pivot),
+                        Some(turn) if l.edges[2] > l.edges[0] && l.edges[3] > l.edges[1] => turn.bounds(l.edges, l.frame),
                         _ => l.edges,
                     };
                     if let Some(parent) = l.parent.filter(|&p| self.layers.plan[p].cache.is_none()) {
@@ -687,13 +687,13 @@ impl Renderer {
                     if cache.is_some() { t.last_used = stamp; }
                     let mut quad = Instance::begin_layer(rect, l.clip, LayerSpec {
                         opacity: l.opacity, blend: l.blend, ..Default::default() });
-                    // A hit composites the same turned quad a miss drew: the turn belongs to the
-                    // scope, not to the pass that filled its texture.
-                    if let Some((angle, pivot)) = l.turn { quad = quad.turned(angle, pivot); }
                     quad.fade = l.fade;
                     if (t.content_size[0] - rect[2]).abs() > 0.5 || (t.content_size[1] - rect[3]).abs() > 0.5 {
                         quad.uv = [0.0, 0.0, t.content_size[0], t.content_size[1]];
                     }
+                    // A hit composites the same turned quad a miss drew: the turn belongs to the
+                    // scope, not to the pass that filled its texture.
+                    if let Some(turn) = l.turn { quad = quad.with_turn(turn); }
                     staging.write_buffer(&t.quad, 0, bytemuck::bytes_of(&quad));
                 }
                 Disposition::Render { rect, cache } => {
@@ -726,7 +726,7 @@ impl Renderer {
                     staging.write_buffer(&t.projection, 0, bytemuck::cast_slice(&rect));
                     let mut quad = Instance::begin_layer(rect, l.clip, LayerSpec {
                         opacity: l.opacity, blend: l.blend, ..Default::default() });
-                    if let Some((angle, pivot)) = l.turn { quad = quad.turned(angle, pivot); }
+                    if let Some(turn) = l.turn { quad = quad.with_turn(turn); }
                     quad.fade = l.fade;
                     quad.radii = l.hole;
                     staging.write_buffer(&t.quad, 0, bytemuck::bytes_of(&quad));
@@ -957,7 +957,7 @@ pub(super) fn needed_layer_features(instances: &[Instance]) -> (bool, bool, bool
                     let sigma = layer_blur::sigma(i.params[2]);
                     let cache = i.params[3] == 1.0;
                     let shader = i.params[3] == LAYER_SHADER_PARAM;
-                    let turn = i.border[1] != 0.0;
+                    let turn = i.layer_turn().is_some();
                     let hole = if cache { [0.0; 4] } else { i.radii };
                     let blend = if additive { Blend::PlusLighter } else { Blend::SourceOver };
                     plus_lighter |= additive;

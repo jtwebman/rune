@@ -93,6 +93,22 @@ fn base_vs(i: In) -> Out {
         screen = i.border.zw + vec2<f32>(c * q.x - s * q.y, s * q.x + c * q.y);
     }
     var o: Out;
+    o.border = i.border;
+    o.uv = i.uv;
+    o.params = i.params;
+    // A projected layer composite (`Instance::projected`): `border`, `uv.xy` and `uv.zw` are the
+    // rows of a homography relative to `rect.xy`. The fragment stage needs its inverse.
+    if (kind > 7.5 && kind < 8.5 && i.params.w == 3.0) {
+        let h = array<f32, 9>(i.border.x, i.border.y, i.border.z, i.border.w, i.uv.x, i.uv.y, i.uv.z, i.uv.w, 1.0);
+        let local = p - i.rect.xy;
+        let w = h[6] * local.x + h[7] * local.y + h[8];
+        screen = i.rect.xy + vec2<f32>(h[0] * local.x + h[1] * local.y + h[2], h[3] * local.x + h[4] * local.y + h[5]) / max(w, 1e-4);
+        let det = h[0] * (h[4] * h[8] - h[5] * h[7]) - h[1] * (h[3] * h[8] - h[5] * h[6]) + h[2] * (h[3] * h[7] - h[4] * h[6]);
+        let k = select(0.0, 1.0 / det, det != 0.0);
+        o.border = vec4<f32>(h[4] * h[8] - h[5] * h[7], h[2] * h[7] - h[1] * h[8], h[1] * h[5] - h[2] * h[4], h[5] * h[6] - h[3] * h[8]) * k;
+        o.uv = vec4<f32>(h[0] * h[8] - h[2] * h[6], h[2] * h[3] - h[0] * h[5], h[3] * h[7] - h[4] * h[6], h[1] * h[6] - h[0] * h[7]) * k;
+        o.params.z = (h[0] * h[4] - h[1] * h[3]) * k;
+    }
     let size_px = select(g.viewport, projection.zw, projection.z > 0.0);
     let local = screen - projection.xy;
     o.pos = vec4<f32>(local.x / size_px.x * 2.0 - 1.0, 1.0 - local.y / size_px.y * 2.0, 0.0, 1.0);
@@ -100,9 +116,6 @@ fn base_vs(i: In) -> Out {
     o.rect = i.rect;
     o.radii = i.radii;
     o.fill = i.fill;
-    o.border = i.border;
-    o.params = i.params;
-    o.uv = i.uv;
     o.clip = i.clip;
     o.fade = i.fade;
     return o;
@@ -412,7 +425,19 @@ fn fs(i: Out) -> @location(0) vec4<f32> {
         // preserve plus-lighter's bounded coverage.
         let additive = i.params.x == 1.0;
         var color: vec4<f32>;
-        if (i.border.y != 0.0) {
+        let projected = i.params.w == 3.0;
+        if (projected) {
+            // Projected: sample the upright contents where this pixel projects back to.
+            let q = mat3x3<f32>(vec3<f32>(i.border.x, i.border.w, i.uv.z), vec3<f32>(i.border.y, i.uv.x, i.uv.w),
+                vec3<f32>(i.border.z, i.uv.y, i.params.z)) * vec3<f32>(p, 1.0);
+            if (q.z <= 0.0) { discard; }
+            let local = q.xy / q.z - vec2<f32>(0.5);
+            let base = floor(local);
+            let f = local - base;
+            let t0 = vec2<i32>(base);
+            color = mix(mix(layer_texel(t0, i.rect.zw, additive), layer_texel(t0 + vec2<i32>(1, 0), i.rect.zw, additive), f.x),
+                        mix(layer_texel(t0 + vec2<i32>(0, 1), i.rect.zw, additive), layer_texel(t0 + vec2<i32>(1, 1), i.rect.zw, additive), f.x), f.y);
+        } else if (i.border.y != 0.0) {
             // Turned: sample the upright contents where this pixel turns back to, bilinearly,
             // with nothing outside the layer.
             let q = screen - i.border.zw;

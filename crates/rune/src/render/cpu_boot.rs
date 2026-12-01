@@ -273,7 +273,7 @@ impl<'a> Scene<'a> {
         self.instances.iter().find_map(|i| match i.kind() {
             Some(Kind::Layer) if i.params[2] != 0.0 => Some(NeedsGpu::LayerBlur),
             // A quarter turn paints (`bin::quarter`); any other needs the GPU's resampling.
-            Some(Kind::Layer) if i.border[1] != 0.0 && bin::quarter(i).is_none() => Some(NeedsGpu::TurnedLayer),
+            Some(Kind::Layer) if i.layer_proj().is_some() || (i.border[1] != 0.0 && bin::quarter(i).is_none()) => Some(NeedsGpu::TurnedLayer),
             Some(Kind::Layer) => { depth += 1; None }
             Some(Kind::LayerEnd) => { depth = depth.saturating_sub(1); None }
             Some(Kind::BackdropBlur) if depth > 0 => Some(NeedsGpu::BackdropBlur),

@@ -363,6 +363,9 @@ impl RuntimeCore {
                 group_lit(&self.scene, n, pinh.group),
             );
             own *= g_now;
+            if n.vis.cold.get().is_some_and(|c| c.backface_hidden) && shows_back(&self.paint.turn_scratch, pinh.turn, n) {
+                own = 0.0;
+            }
             let base_opacity = (own * pinh.opacity).clamp(0.0, 1.0);
             let hover_owner = n.vis.tracks_hover_paint() || n.vis_flags.hover_group();
             let group = if hover_owner {
@@ -491,9 +494,10 @@ impl RuntimeCore {
             };
             let (w, h) = ((r[2] - r[0]).max(0.0), (r[3] - r[1]).max(0.0));
 
-            let own_turn = p.transform.rotate;
-            let own_turn = (own_turn != 0.0 && own_turn.is_finite() && own_turn.abs() > 1e-6).then_some(own_turn);
+            let own_angle = p.transform.rotate;
+            let own_angle = (own_angle != 0.0 && own_angle.is_finite() && own_angle.abs() > 1e-6).then_some(own_angle);
             let turn_pivot = pose::turn_pivot(flight_dest, n.vis.origin, rect_pt, centre_to, s);
+            let own_turn = own_turn_of(own_angle, n, turn_pivot, s);
             let (node_turn, turn_index) = if pinh.turn == 0 && own_turn.is_none() {
                 (None, 0)
             } else {
@@ -531,13 +535,13 @@ impl RuntimeCore {
                 vp = [x0, y0, x0 + w_px as f32, y0 + h_px as f32];
             }
 
-            if let Some(angle) = own_turn {
+            if let Some(own) = own_turn {
                 open_turned_layer(
                     &mut self.instances,
                     &mut layers,
                     (i, self.surfaces.len()),
                     [r[0], r[1], w, h],
-                    (angle, turn_pivot),
+                    crate::render::LayerTurn::of(own, turn_pivot),
                     (&mut clip, &mut fade, &mut fade_origin, &mut rounded),
                 );
                 pinh.clip = NO_CLIP;

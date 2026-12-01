@@ -61,6 +61,7 @@ pub fn text(content: impl Into<String>) -> El {
     e
 }
 mod text_spec;
+mod transform_3d;
 mod tx;
 pub(crate) mod virtual_list;
 pub(crate) mod virtual_rows;
@@ -114,6 +115,7 @@ pub use text_spec::LineFill;
 pub use text_spec::TextShadow;
 pub use text_spec::TextSpec;
 pub use text_spec::TextStroke;
+pub use transform_3d::Transform3d;
 pub(crate) use tx::{Commit, FocusAsk, FullScreenRequest, HoverSnapshot, MotionSource, SelectRequest, SharedWindowRequest, SubtreeCaptureFn, SubtreeCaptureRequest, TraceCalls, innermost_hover_key};
 pub use tx::{Shell, Tx};
 pub(crate) use visual::{PaintContain, VisualFlags};
