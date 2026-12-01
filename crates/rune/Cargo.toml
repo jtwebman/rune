@@ -165,11 +165,11 @@ image = { workspace = true, features = ["png"] }
 png = { workspace = true }
 pollster = { workspace = true }
 
-[target.'cfg(all(not(target_arch = "wasm32"), not(target_os = "ios"), not(target_os = "android")))'.dependencies]
+[target.'cfg(all(not(target_arch = "wasm32"), not(any(target_os = "ios", target_os = "tvos")), not(target_os = "android")))'.dependencies]
 arboard = { version = "3.6", default-features = false, features = ["wayland-data-control"] }
 
 # Pasted images on Windows and Linux; macOS reads the pasteboard's PNG or TIFF itself.
-[target.'cfg(any(target_os = "windows", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")))))'.dependencies]
+[target.'cfg(any(target_os = "windows", all(unix, not(any(target_os = "macos", any(target_os = "ios", target_os = "tvos"), target_os = "android")))))'.dependencies]
 arboard = { version = "3.6", default-features = false, features = ["wayland-data-control", "image-data"] }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
@@ -205,7 +205,7 @@ objc2-app-kit = { workspace = true, features = ["std", "bitflags", "objc2-core-f
 objc2-core-video = { workspace = true, features = ["std", "CVBase", "CVDisplayLink", "CVHostTime", "CVReturn", "objc2-core-graphics"] }
 objc2-core-graphics = { workspace = true, features = ["std", "CGColorSpace"] }
 
-[target.'cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))'.dependencies]
+[target.'cfg(all(unix, not(target_os = "macos"), not(any(target_os = "ios", target_os = "tvos")), not(target_os = "android")))'.dependencies]
 raw-window-handle = "0.6"
 wayland-backend = { version = "0.3", features = ["client_system"] }
 wayland-client = "0.31"

@@ -103,7 +103,7 @@ fn off_draws_coverage_as_is_on_apple_platforms() {
     assert!(off([0.0, 0.0, 0.0, 1.0]) > 1.0 && off([1.0, 1.0, 1.0, 1.0]) < 1.0, "Off elsewhere takes the gamma");
     assert_eq!(coverage_exponent(FontSmoothing::On, [1.0; 4], false, false), 1.0);
     assert_eq!(coverage_exponent(FontSmoothing::DirectWrite, [1.0; 4], false, true), 1.0, "DirectWrite masks carry their own gamma");
-    if cfg!(any(target_os = "macos", target_os = "ios")) {
+    if cfg!(any(target_os = "macos", any(target_os = "ios", target_os = "tvos"))) {
         let mut text = TextSystem::default();
         text.set_font_smoothing(FontSmoothing::Off);
         assert_eq!(text.coverage_exponent([0.9, 0.9, 0.9, 1.0]), 1.0, "a window on this Mac draws Off as is");

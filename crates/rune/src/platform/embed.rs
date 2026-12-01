@@ -384,10 +384,10 @@ impl<S: 'static> LayerHost<S> {
     ) -> Result<Self, String> {
         // SAFETY: caller upholds `from_core_animation_layer`'s safety contract.
         let (mut core, size, scale, now) = unsafe { LayerHostCore::from_core_animation_layer(layer, viewport, scale) }?;
-        #[cfg(target_os = "ios")]
+        #[cfg(any(target_os = "ios", target_os = "tvos"))]
         let text_scale_wake = wake.clone();
         let mut rt = runtime_for(spec, state, size, Env::new(dark, scale), wake);
-        #[cfg(target_os = "ios")]
+        #[cfg(any(target_os = "ios", target_os = "tvos"))]
         {
             rt.set_touch_controls(true);
             rt.set_system_text_scale(crate::platform::text_scale::current());
@@ -502,7 +502,7 @@ impl<S: 'static> LayerHost<S> {
     /// Steps animations and layout to `Instant::now()` and presents one frame, following the
     /// shared [`crate::frame::host_step`] order. Returns `drew: false` when suspended or detached.
     pub fn frame(&mut self) -> EmbedFrame {
-        #[cfg(target_os = "ios")]
+        #[cfg(any(target_os = "ios", target_os = "tvos"))]
         self.rt.set_system_text_scale(crate::platform::text_scale::cached());
         #[cfg(target_os = "ios")]
         crate::platform::ios_motion::poll(self.rt.core_mut());
