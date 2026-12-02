@@ -32,7 +32,7 @@ impl RuntimeCore {
         let mut cut = false;
         for n in &self.tree.nodes {
             dissolve |= n.vis_flags.blend() == crate::render::Blend::PlusLighter;
-            cut |= n.vis_flags.destination_out();
+            cut |= n.vis.destination_out;
             cache |= n.vis_flags.cache();
             if let Some(c) = n.cold.get() {
                 pix |= c.pixel_aspect.is_some();

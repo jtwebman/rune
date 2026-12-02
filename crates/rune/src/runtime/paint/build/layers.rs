@@ -159,7 +159,7 @@ impl RuntimeCore {
         if self.paint.has_cut {
             self.paint.cut_parents.resize(n_nodes, false);
             for n in &self.tree.nodes {
-                if let Some(p) = n.parent.filter(|_| n.vis_flags.destination_out()) { self.paint.cut_parents[p] = true; }
+                if let Some(p) = n.parent.filter(|_| n.vis.destination_out) { self.paint.cut_parents[p] = true; }
             }
         }
         // One linear pass, including retained exits, Live opacity, presence and loops. Reuse
@@ -488,7 +488,7 @@ impl RuntimeCore {
                     blur: p.blur * sc * s, clip_radius: 0.0 });
             marker.fade = crate::render::pack_fade(*fade, *fade_origin, *clip);
             if let Some((_, radii)) = *rounded { marker.round_clip_corners(radii); }
-            if n.vis_flags.destination_out() { marker.params[0] = crate::render::LAYER_DESTINATION_OUT; }
+            if n.vis.destination_out { marker.params[0] = crate::render::LAYER_DESTINATION_OUT; }
             if let Some(shader) = n.vis.shader.as_deref() {
                 self.paint.shaders.push(crate::render::layer_shader::ShaderDraw { program: shader.layer.0.clone(),
                     rect: [r[0], r[1], w, h], scale: sc * s, time: shader.time, params: shader.params });
