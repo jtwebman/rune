@@ -595,7 +595,10 @@ enum Bar {
 
 #[cfg(target_os = "macos")]
 thread_local! {
-    static BAR: std::cell::RefCell<Bar> = const { std::cell::RefCell::new(Bar::Free) };
+    /// Never dropped with the thread: `exit()` destroys the main thread's locals in no set order,
+    /// and taking the items out (`Native`'s drop) reads `DOCK` and AppKit's menus, which may be
+    /// gone by then. A guard's drop or a `claim` still takes them out by replacing the bar.
+    static BAR: std::cell::RefCell<std::mem::ManuallyDrop<Bar>> = const { std::cell::RefCell::new(std::mem::ManuallyDrop::new(Bar::Free)) };
     static NEXT_GUARD: std::cell::Cell<u64> = const { std::cell::Cell::new(1) };
     /// The launch's menu bar while it waits for the first window's first frame.
     static BAR_WAIT: std::cell::Cell<bar_wait::BarWait> = const { std::cell::Cell::new(bar_wait::BarWait::new()) };
@@ -772,13 +775,13 @@ impl MenuGuard {
             let state = core.state.lock().unwrap();
             if state.presence.headless() || state.descriptions.is_empty() { return; }
             drop(state);
-            let taken = BAR.with(|bar| match &*bar.borrow() {
+            let taken = BAR.with(|bar| match &**bar.borrow() {
                 Bar::Owned { guard, .. } => *guard != self.id,
                 Bar::Free => true,
             });
             if taken {
                 // The previous holder's items leave with its `Native`, before this one's go in.
-                BAR.with(|bar| *bar.borrow_mut() = Bar::Free);
+                BAR.with(|bar| **bar.borrow_mut() = Bar::Free);
                 self.placed = Placed::Fresh;
                 self.drain();
             }
@@ -809,7 +812,7 @@ impl MenuGuard {
                 });
                 BAR.with(|bar| {
                     let mut bar = bar.borrow_mut();
-                    let (next, result) = match std::mem::replace(&mut *bar, Bar::Free) {
+                    let (next, result) = match std::mem::replace(&mut **bar, Bar::Free) {
                         // Another window's App has the bar until this one's window takes focus.
                         Bar::Owned { guard, native } if guard != self.id => (Bar::Owned { guard, native }, Ok(())),
                         // Dropping the `Native` takes its items out.
@@ -826,7 +829,7 @@ impl MenuGuard {
                             Err(error) => (Bar::Free, Err(error)),
                         },
                     };
-                    *bar = next;
+                    **bar = next;
                     result
                 })
             }
@@ -871,7 +874,7 @@ impl Drop for MenuGuard {
         #[cfg(target_os = "macos")]
         BAR.try_with(|bar| {
             let mut bar = bar.borrow_mut();
-            if matches!(&*bar, Bar::Owned { guard, .. } if *guard == self.id) { *bar = Bar::Free; }
+            if matches!(&**bar, Bar::Owned { guard, .. } if *guard == self.id) { **bar = Bar::Free; }
         }).ok();
     }
 }
