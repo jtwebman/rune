@@ -297,6 +297,7 @@ impl<S: 'static> App<S> {
         self.macos_window = options.native;
         self.windows_window = options.windows;
         if let Some(edges) = options.resize_edges { self.resize_edges = edges; }
+        self.transient.merge_from(options.transient);
         self
     }
 
@@ -338,6 +339,29 @@ impl<S: 'static> App<S> {
     /// ```
     pub fn exclude_from_capture(mut self, exclude: bool) -> Self {
         self.exclude_from_capture = Some(exclude);
+        self
+    }
+
+    /// Requests that the platform keep the display awake while this window is shown (default
+    /// `false`). Toggle at runtime with [`Tx::set_keep_awake`](crate::Tx::set_keep_awake) or
+    /// [`WindowHandle::set_keep_awake`](crate::WindowHandle::set_keep_awake).
+    ///
+    /// Held while the window is shown and released cleanly on disable, hide, close, or drop:
+    /// macOS uses `IOPMAssertionCreateWithName(kIOPMAssertionTypePreventUserIdleDisplaySleep)`,
+    /// Windows uses refcounted `SetThreadExecutionState`, Linux Wayland binds
+    /// `zwp_idle_inhibit_manager_v1` on the window's `wl_surface`, Linux X11 uses D-Bus
+    /// `org.freedesktop.ScreenSaver` when `dbus` is enabled, and web uses the Screen Wake Lock
+    /// API (`navigator.wakeLock`). Fails soft if the platform manager is unavailable.
+    ///
+    /// ```no_run
+    /// use rune::{App, AppSpec, el};
+    ///
+    /// App::new(AppSpec::new("Wall", (1280.0, 720.0), || (), |_, _| el()))
+    ///     .keep_awake(true)
+    ///     .run();
+    /// ```
+    pub fn keep_awake(mut self, keep_awake: bool) -> Self {
+        self.keep_awake = keep_awake;
         self
     }
 
@@ -645,6 +669,19 @@ impl<S: 'static> App<S> {
     pub fn layout_seed(mut self, seed: Option<crate::LayoutSeed>, keep: impl FnMut(crate::LayoutSeed) + 'static) -> Self {
         self.layout_seed = seed;
         self.keep_layout = Some(Box::new(keep));
+        self
+    }
+
+    /// Render on an app-owned [`Gpu`](crate::Gpu) (built via [`Gpu::try_from_wgpu`](crate::Gpu::try_from_wgpu))
+    /// instead of opening a new wgpu device, so textures rendered by the app can be drawn live in
+    /// a [`Compositor`](crate::Compositor) without CPU copies.
+    ///
+    /// Skips CPU-first startup and prewarmed-device takeover for this window. When opening a
+    /// native or web surface, Rune verifies `adapter.is_surface_supported(&surface)` and returns a
+    /// clear startup error if the provided adapter cannot present to that surface. Also applies to
+    /// headless runs (`--snap`, `--tree`, `--script`, `--desktop`).
+    pub fn with_gpu(mut self, gpu: crate::render::Gpu) -> Self {
+        self.gpu = Some(gpu);
         self
     }
 

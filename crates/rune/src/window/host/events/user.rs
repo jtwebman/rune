@@ -33,6 +33,7 @@ impl Host {
                     WakeEvent::ResizeAnchor(_, anchor) => self.set_resize_anchor(anchor),
                     WakeEvent::SizeLimits(_, limits) => self.set_size_limits(limits),
                     WakeEvent::AspectRatio(_, ratio) => self.set_aspect_ratio(ratio),
+                    WakeEvent::KeepAwake(_, keep_awake) => self.set_keep_awake(keep_awake),
 
                     _ => {}
                 },
@@ -84,6 +85,7 @@ impl Host {
             WakeEvent::ResizeAnchor(_, anchor) => self.set_resize_anchor(anchor),
             WakeEvent::SizeLimits(_, limits) => self.set_size_limits(limits),
             WakeEvent::AspectRatio(_, ratio) => self.set_aspect_ratio(ratio),
+            WakeEvent::KeepAwake(_, keep_awake) => self.set_keep_awake(keep_awake),
 
             WakeEvent::Frame(_, mut request) => {
                 let rt = self.app.rt_mut();
@@ -117,6 +119,8 @@ impl Host {
             WakeEvent::ResizeSync(_) => {}
             #[cfg(all(target_os = "windows", feature = "windows-system-material"))]
             WakeEvent::MaterialPolicyChanged => {}
+            #[cfg(all(debug_assertions, not(target_os = "android")))]
+            WakeEvent::SaveDevState(_) | WakeEvent::SaveDevStateAndExit => {}
             WakeEvent::Reopen | WakeEvent::Turn | WakeEvent::Quit(_) | WakeEvent::QuitRequest | WakeEvent::FileDrop | WakeEvent::LayerPending | WakeEvent::AppColorScheme | WakeEvent::DisplaysChanged | WakeEvent::Power(_) => {}
         }
     }

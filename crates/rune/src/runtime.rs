@@ -88,6 +88,7 @@ mod node_lists;
 use node_index::NodeIndex;
 mod paint;
 mod paint_probe;
+pub(crate) mod panic_recovery;
 mod pick;
 mod playground;
 mod rest;
@@ -169,6 +170,7 @@ use paint::shape::push_shape;
 use paint::soft_edges::{in_fade, inherit_fade};
 
 pub(crate) use scroll::offset::{ScrollAnchor, ScrollRequest};
+pub use scroll::wheel::WheelCurve;
 pub(crate) use scroll::reveal::ScrollReveal;
 #[doc(hidden)]
 pub use commit::path::{child_path, path_segment};
@@ -176,10 +178,13 @@ pub use commit::path::{child_path, path_segment};
 pub use scroll::watch::scroll_watch_state;
 #[cfg(not(target_os = "windows"))]
 pub(crate) use scroll::x::LINE_POINTS;
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) use scroll::trackpad::NATIVE_DEFAULT as NATIVE_TRACKPAD_MOMENTUM;
 pub(crate) use scroll::x::{SHIFT_TURNS_WHEEL, wheel_delta};
 use scroll::{
     bottom as scroll_bottom, edge as scroll_edge, mode as scroll_mode, nudge as scroll_nudge,
-    offset as scroll_offset, requests, sticky, touch as scroll_touch, watch as scroll_watch,
+    offset as scroll_offset, requests, sticky, touch as scroll_touch,
+    trackpad as scroll_trackpad, watch as scroll_watch,
     wheel as scroll_wheel, x as scroll_x,
 };
 use scroll::drawn::{PixelHold, SnapEvent, SnapPhase};
@@ -207,6 +212,7 @@ pub use cx::{Cx, Env, Waker, commit_generation};
 pub(crate) use cx::caret_of;
 use cx::COMMITS;
 pub use elements::{ElementInfo, MatchedHandover, Pose, ResolvedTextStyle};
+pub use panic_recovery::{PanicPhase, PanicReport};
 pub use pick::{Pick, Picked};
 #[cfg(debug_assertions)]
 pub(crate) use layout_read::{anchor_read_key, split_scoped_key, window_read_key};
@@ -278,6 +284,8 @@ mod anchored_grow_tests;
 mod languages_tests;
 #[cfg(test)]
 mod layout_seed_tests;
+#[cfg(test)]
+mod panic_recovery_tests;
 #[cfg(test)]
 mod pixel_snap_tests;
 #[cfg(test)]

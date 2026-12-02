@@ -105,6 +105,10 @@ impl OverlayCore {
                 self.native_pointer_leave(app);
                 return;
             }
+            Input::Cancel => {
+                self.dispatch_pointer(app, pointer_inject::InputSource::Native, crate::PointerInput::Cancel);
+                return;
+            }
             Input::Button(down) => {
                 self.native_button(app, crate::PointerButton::Primary, down);
                 if !self.dispatch_immediate_pointer(app) { self.release_frame_hold(); }
@@ -165,12 +169,17 @@ impl OverlayCore {
                 }
                 return;
             }
-            Input::Physical(event, fallback) => {
+            Input::KeyModifierState(state) => {
+                app.rt_mut().set_key_modifier_state(state);
+                return;
+            }
+            Input::Physical(event, fallback, logical_modifier) => {
                 let keep = matches!(event, crate::PhysicalInput::Key { pressed: true, .. }) || app.rt().wants_key_up();
                 let media_keys = app.rt().media_keys();
-                if app.physical_with_fallback(
+                if app.physical_with_modifier(
                     event,
                     fallback.filter(|ev| keep && (media_keys || !matches!(ev.key, crate::Key::Media(_)))),
+                    logical_modifier,
                 ) {
                     self.dirty = true;
                     if !self.dispatch_immediate_keyboard(app) { self.release_frame_hold(); }
@@ -187,6 +196,10 @@ impl OverlayCore {
                 return;
             }
             Input::Ime(_) => return,
+            Input::OutsidePress(button) => {
+                self.deliver_outside_press(app, button);
+                return;
+            }
         }
         self.dirty = true;
         self.release_frame_hold();

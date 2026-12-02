@@ -55,7 +55,16 @@ pub use atlas::fill_bench;
 pub use atlas::glyph_emit::GLIDE_PHASES;
 pub use atlas::mask_cache;
 pub use block::Block;
+#[doc(hidden)]
+pub use block::CodeBlockLayout;
+#[doc(hidden)]
+pub use block::CodeLineGeometry;
+pub use block::MAX_HEADING_LEVEL;
 pub use block::MAX_LIST_LEVEL;
+#[doc(hidden)]
+pub use block::code_digits_for_count;
+#[doc(hidden)]
+pub use block::code_run_digits;
 pub use direction::Direction;
 #[doc(hidden)]
 pub use direction::Flow;
@@ -95,6 +104,8 @@ pub use icon::Icon;
 pub use icon::anim::AnimState;
 #[doc(hidden)]
 pub use icon::anim::AnimatedQuad;
+#[doc(hidden)]
+pub use icon::anim::PlaybackInput;
 #[doc(hidden)]
 pub use icon::color::IconKind;
 pub use icon::icon_coverage;
@@ -157,6 +168,7 @@ pub use layout::pill_chips::bare_icons;
 #[doc(hidden)]
 pub use layout::pill_chips::pill_chips;
 #[doc(hidden)]
+pub use layout::pill_chips::PillIcon;
 pub use layout::pill_chips::pill_chips_with_images;
 #[doc(hidden)]
 pub use layout::pretty::pretty_wrap;
@@ -255,11 +267,17 @@ pub use positioned::PositionedText;
 #[doc(hidden)]
 pub use raster::coretext_match;
 pub use raster::coretext_match::FontSmoothing;
+#[doc(hidden)]
+pub use raster::effects::GlyphEffect;
 pub use raster::macos::smoothing::ApplePipeline;
 pub use raster::support::SmoothingSupport;
 #[doc(hidden)]
 pub use raster::support::note_dual_source;
+pub use rune_motion::AnimLoop;
+pub use rune_motion::AnimPlayback;
 pub use rune_motion::AnimRate;
+pub use rune_motion::PlaybackClock;
+pub use rune_motion::PlaybackSample;
 
 use atlas::{AtlasGlyph, COLOR_GLYPH_BUDGET, ColorGlyph, GlyphKey, GlyphMap, IconKey, Rasterized};
 #[cfg(test)]
@@ -425,6 +443,8 @@ pub struct TextSystem {
     stroke: f32,
     /// How the glyphs placed next draw ([`Self::begin_text`], [`Self::set_emit`]).
     emit: outline::Emit,
+    /// Optional outline stroke or drop-shadow mask mode for subsequent glyph placements.
+    glyph_effect: Option<GlyphEffect>,
     /// Each painted text's raster path (`outline::RasterPath`), by node.
     paths: outline::Paths,
     /// What each face (font, index) is, for drawing it from outlines.

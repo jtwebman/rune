@@ -11,6 +11,8 @@ use gpu::Draw;
 
 mod app;
 mod cpu_canvas;
+#[cfg(debug_assertions)]
+mod dev_state;
 mod draw;
 mod file_dialog;
 mod frame;
@@ -149,6 +151,8 @@ fn quitting(shared: &Arc<SharedCore>) -> Box<dyn Fn() -> bool> {
 
 fn spawn(mut app: PendingApp) -> Result<(), String> {
     if app.shared.quitting.load(Ordering::Acquire) { return Ok(()); }
+    #[cfg(feature = "web-video")]
+    crate::video::enable_playback();
     let event_loop = EventLoop::<Wake>::with_user_event().build().map_err(|e| e.to_string())?;
     event_loop.set_control_flow(ControlFlow::Wait);
     let proxy = event_loop.create_proxy();
@@ -261,6 +265,8 @@ struct Running {
     /// The canvas's size in physical pixels: the CPU paints at it, the GPU's surface is it.
     size: (u32, u32),
     cursor: crate::cursor::os::OsCursor,
+    #[cfg(debug_assertions)]
+    _dev_state: Option<dev_state::Guard>,
     _menus: crate::native_menu::MenuGuard,
     shortcuts: crate::shortcuts::Guard,
     input: input::Bridge,
@@ -353,7 +359,10 @@ impl Browser {
             None
         };
         let mut pending = self.app.take().expect("one canvas initialization");
+        #[cfg(debug_assertions)]
+        let dev_state_key = pending.dev_state_key.take();
         let fit_height = pending.fit_height;
+        let keep_awake = pending.keep_awake;
         let spec_size = pending.size;
         let on_ready = pending.on_ready.take();
         let late_fonts = std::mem::take(&mut pending.late_font_urls);
@@ -463,11 +472,14 @@ impl Browser {
         let cursor = crate::cursor::os::OsCursor::new();
         app.rt_mut().set_touch_hold_policy(web_math::web_touch_hold_policy(input::live_touch_context_menu()));
         let input = input::Bridge::new(&window.canvas().unwrap(), Rc::downgrade(&self.running), window.clone(),
-            input::Mode { embedded: self.embedded, fit_height, document, test_id_attr: app.rt().test_id_attribute() });
+            input::Mode { embedded: self.embedded, fit_height, document, test_id_attr: app.rt().test_id_attribute(), automation: app.rt().host.web_automation });
+        if keep_awake { input::sync_keep_awake(&input.handle, true); }
+        #[cfg(debug_assertions)]
+        let _dev_state = dev_state_key.map(|key| dev_state::install(key, Rc::downgrade(&self.running)));
         *self.running.borrow_mut() = Some(Running { draw, app, shared: self.shared.clone(), input, web_images: Default::default(), clipboard,
             clock: crate::frame::clock::FrameClock::new(now), suspended: false, full_redraw: true, embedded: self.embedded,
             document, presented: false, cpu_blocked_on_gpu: false, last_presented: None, band: None, size: physical, on_ready, observability, frame_seq: 0,
-            late_fonts, fonts: page_fonts, cursor, _menus: menus, shortcuts });
+            late_fonts, fonts: page_fonts, cursor, #[cfg(debug_assertions)] _dev_state, _menus: menus, shortcuts });
         crate::marks::mark("web.started");
         if let Some(reason) = terminal_init_error {
             self.enter_terminal_gpu_loss(reason.clone());
@@ -560,7 +572,7 @@ impl ApplicationHandler<Wake> for Browser {
         // (starting on the GPU would leave such a page with nothing at all). A page that is the
         // document or sits inline starts on the GPU.
         let asked = cpu_first_asked();
-        self.start = if self.gpu_loss_policy == crate::GpuLossPolicy::Terminal {
+        self.start = if self.gpu_loss_policy == crate::GpuLossPolicy::Terminal || app.gpu.is_some() {
             Start::GpuFirst
         } else {
             app.cpu_first.resolve(asked.as_deref()).web_start(self.document, self.embedded)
@@ -584,7 +596,12 @@ impl ApplicationHandler<Wake> for Browser {
         // A page that starts on the CPU asks for the GPU once its first frame is presented
         // (`gpu_startup`): asked at once, the browser's GPU process makes the adapter and
         // compiles the renderer's pipelines while the first frame waits on it to show.
-        if self.start == Start::GpuFirst { self.ask_gpu(); }
+        if let Some(adopted) = self.app.as_mut().and_then(|a| a.gpu.take()) {
+            *self.pending.borrow_mut() = Some(gpu::adopt_canvas_gpu(adopted, &canvas));
+            self.proxy.send_event(Wake::Ready).ok();
+        } else if self.start == Start::GpuFirst {
+            self.ask_gpu();
+        }
     }
 
     fn user_event(&mut self, event_loop: &ActiveEventLoop, event: Wake) {

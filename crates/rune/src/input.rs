@@ -19,3 +19,5 @@ pub(crate) mod pointer_observer;
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) mod secure_input;
 pub(crate) mod time;
+#[cfg(any(test, all(unix, not(target_os = "macos"), not(any(target_os = "ios", target_os = "tvos")), not(target_os = "android"))))]
+pub(crate) mod xkb_mods;

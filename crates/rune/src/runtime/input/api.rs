@@ -164,6 +164,23 @@ impl<S: 'static> Runtime<S> {
     /// Turns mouse-wheel notch easing on or off for this runtime (default `true`).
     #[inline(always)]
     pub fn set_wheel_glide(&mut self, on: bool) { self.core_mut().set_wheel_glide(on); }
+    /// Whether phased trackpad scroll gestures synthesize elastic edge rubber-band and release
+    /// momentum coasting (enabled automatically on native Linux/BSD windows and overlays;
+    /// defaults to `false` on macOS, Windows, web, and headless runtimes).
+    #[inline(always)]
+    pub fn trackpad_momentum(&self) -> bool { self.core().trackpad_momentum() }
+    /// Turns synthesized trackpad rubber-band and release momentum on or off for this runtime.
+    #[inline(always)]
+    pub fn set_trackpad_momentum(&mut self, on: bool) { self.core_mut().set_trackpad_momentum(on); }
+    /// Easing curve used for whole mouse-wheel notches when wheel glide is enabled
+    /// (default [`WheelCurve::Chromium`](crate::WheelCurve::Chromium), configured by
+    /// [`App::wheel_curve`](crate::App::wheel_curve) or
+    /// [`ConfiguredOverlay::wheel_curve`](crate::ConfiguredOverlay::wheel_curve)).
+    #[inline(always)]
+    pub fn wheel_curve(&self) -> crate::WheelCurve { self.core().wheel_curve() }
+    /// Sets the easing curve used for whole mouse-wheel notches on this runtime.
+    #[inline(always)]
+    pub fn set_wheel_curve(&mut self, curve: crate::WheelCurve) { self.core_mut().set_wheel_curve(curve); }
     /// Configured window points per mouse-wheel line/notch, or `None` when using the platform
     /// default (Windows `SPI_GETWHEELSCROLLLINES`, 120 pt on Linux, 40 pt on macOS and web).
     #[inline(always)]
@@ -306,6 +323,12 @@ impl<S: 'static> Runtime<S> {
     pub fn set_modifier_keys(&mut self, enabled: bool) { self.core_mut().set_modifier_keys(enabled); }
     #[inline(always)]
     pub fn modifier_keys(&self) -> bool { self.core().modifier_keys() }
+    /// Set the extended modifier and lock state reported by [`Tx::key_modifier_state`](crate::Tx::key_modifier_state).
+    #[inline(always)]
+    pub fn set_key_modifier_state(&mut self, state: crate::KeyModifierState) { self.core_mut().set_key_modifier_state(state); }
+    /// Current extended modifier and lock state reported by [`Tx::key_modifier_state`](crate::Tx::key_modifier_state).
+    #[inline(always)]
+    pub fn key_modifier_state(&self) -> crate::KeyModifierState { self.core().key_modifier_state() }
 
     /// Opt into hardware media transport keys ([`Key::Media`](crate::Key::Media)), matching
     /// [`App::media_keys`](crate::App::media_keys). Off by default so apps without it receive

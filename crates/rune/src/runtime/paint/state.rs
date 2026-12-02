@@ -44,8 +44,9 @@ pub(crate) struct PaintState {
     pub(in crate::runtime) drawn_rect_wrote: bool,
     /// Earliest runtime timestamp when a flat-hold animated icon resumes moving (`wake_for_motion`).
     pub(super) icon_anim_wake: Option<f64>,
-    /// Mount time (runtime `t`) per `(NodeId, icon_ptr)` for finite-duration animated icons.
-    pub(super) icon_anim_mounts: HashMap<(NodeId, usize), f64>,
+    /// Per-instance playback clock keyed by `(NodeId, scope_id, icon_ptr)` for finite and
+    /// application-controlled animated icons.
+    pub(super) icon_anim_clocks: HashMap<(NodeId, u64, usize), crate::PlaybackClock>,
     /// Frame requested by scale settling or pixel snapping in the last paint.
     pub(super) scale_frame: Option<AnotherFrame>,
     /// Per node index this frame: presented row top dy, row height override, and bottom feather mask.
@@ -68,6 +69,9 @@ pub(crate) struct PaintState {
     /// For nodes inside a turned layer: `(unturned_rect_pt, unturned_clip_px)`. Empty unless a
     /// node turns.
     pub(in crate::runtime) unturned_drawn: Vec<([f32; 4], [f32; 4])>,
+    /// Per-node `(rest_origin, live_minus_rest)` in points inside `paint_contained_self` subtrees.
+    /// Empty unless a `paint_contained_self` node is painted this frame.
+    pub(in crate::runtime) self_origin_delta: Vec<([f32; 2], [f32; 2])>,
     /// Growth rows whose contents draw lifted this frame (`GrowTrack::hide_above`): index, points.
     pub(super) row_lifts: Vec<(usize, f32)>,
     /// Only nonempty when retained exit nodes or matched flights make storage order differ
@@ -96,7 +100,7 @@ pub(crate) struct PaintState {
     pub(super) cut_parents: Vec<bool>,
     pub(in crate::runtime) glyph_scratch: Vec<GlyphQuad>,
     pub(super) deco_scratch: Vec<PaintedDeco>,
-    pub(super) pill_icons_scratch: Vec<(&'static crate::text::Icon, u32, [f32; 2], Option<Color>, Option<crate::AnimRate>)>,
+    pub(super) pill_icons_scratch: Vec<crate::text::PillIcon>,
     pub(super) pill_images_scratch: Vec<(crate::pixels::Pixels, f32, [f32; 2])>,
     pub(super) bare_scratch: Vec<(usize, [f32; 2], [f32; 2])>,
     pub(super) bare_all_scratch: Vec<(usize, [f32; 2], [f32; 2])>,
@@ -114,6 +118,8 @@ pub(crate) struct PaintState {
     /// Each still text piece's quads as it last drew them (`paint_content`), replaced in place
     /// when a node's layout changes and bounded in entries and bytes.
     pub(in crate::runtime) text_quads: quads::TextQuads,
+    /// Bounded cache of gradient-shaded glyph RGBA images (`El::text_gradient`).
+    pub(in crate::runtime) gradient_glyphs: super::content::GradientGlyphCache,
     /// `El::system_material` elements built this frame, in paint order.
     pub(super) materials: Vec<crate::system_material::MaterialDraw>,
     /// This frame's `El::shader` uses, which the layer records name (`Renderer::prepare_shaders`).
@@ -172,7 +178,7 @@ impl PaintState {
             caret_blink_seen: false,
             drawn_rect_wrote: false,
             icon_anim_wake: None,
-            icon_anim_mounts: HashMap::default(),
+            icon_anim_clocks: HashMap::default(),
             scale_frame: None,
             row_dy: Vec::new(),
             row_h: Vec::new(),
@@ -185,6 +191,7 @@ impl PaintState {
             keep: Default::default(),
             turn_scratch: Vec::new(),
             unturned_drawn: Vec::new(),
+            self_origin_delta: Vec::new(),
             row_lifts: Vec::new(),
             layer_paint_order: Vec::new(),
             lifted_anchors: Vec::new(),
@@ -217,6 +224,7 @@ impl PaintState {
             node_caches: HashMap::default(),
             text_rows: HashMap::default(),
             text_quads: quads::TextQuads::new(),
+            gradient_glyphs: super::content::GradientGlyphCache::new(),
             materials: Vec::new(),
             shaders: Vec::new(),
             web_images: Vec::new(),
@@ -249,6 +257,7 @@ impl PaintState {
         shrink_vec(&mut self.seen, nf);
         shrink_vec(&mut self.turn_scratch, 16);
         shrink_vec(&mut self.unturned_drawn, 16);
+        shrink_vec(&mut self.self_origin_delta, 16);
         shrink_vec(&mut self.row_lifts, 16);
         shrink_vec(&mut self.layer_paint_order, 32);
         shrink_vec(&mut self.lifted_anchors, 16);
@@ -282,9 +291,10 @@ impl PaintState {
         shrink_map(&mut self.node_caches, 16);
         shrink_map(&mut self.text_rows, 16);
         shrink_map(&mut self.static_scales, 16);
-        shrink_map(&mut self.icon_anim_mounts, 16);
+        shrink_map(&mut self.icon_anim_clocks, 16);
         shrink_map(&mut self.last_anchor_targets, 16);
         self.text_quads.rest(|id| node_index.contains_key(&id));
+        self.gradient_glyphs.rest();
         self.keep.rest(live_nodes, live_inst);
     }
 
@@ -362,6 +372,12 @@ impl PaintState {
         }
     }
 
+    #[cfg(test)]
+    #[inline]
+    pub(in crate::runtime) fn keep_mut(&mut self) -> &mut super::keep::PaintKeep {
+        &mut self.keep
+    }
+
     #[cfg(any(test, target_os = "macos"))]
     #[inline]
     pub(crate) fn set_native_materials(&mut self, native: bool) {
@@ -432,13 +448,18 @@ impl PaintState {
     }
 
     #[inline]
-    pub(in crate::runtime) fn icon_mount_time(&self, id: NodeId, icon_ptr: usize, fallback: f64) -> f64 {
-        self.icon_anim_mounts.get(&(id, icon_ptr)).copied().unwrap_or(fallback)
+    pub(in crate::runtime) fn icon_playback_clock(&self, id: NodeId, scope_id: u64, icon_ptr: usize) -> crate::PlaybackClock {
+        self.icon_anim_clocks.get(&(id, scope_id, icon_ptr)).copied().unwrap_or_default()
     }
 
     #[inline]
-    pub(in crate::runtime) fn get_or_insert_icon_mount(&mut self, id: NodeId, icon_ptr: usize, now: f64) -> f64 {
-        *self.icon_anim_mounts.entry((id, icon_ptr)).or_insert(now)
+    pub(in crate::runtime) fn has_icon_playback_clock(&self, id: NodeId, scope_id: u64, icon_ptr: usize) -> bool {
+        self.icon_anim_clocks.contains_key(&(id, scope_id, icon_ptr))
+    }
+
+    #[inline]
+    pub(in crate::runtime) fn icon_playback_clock_mut(&mut self, id: NodeId, scope_id: u64, icon_ptr: usize) -> &mut crate::PlaybackClock {
+        self.icon_anim_clocks.entry((id, scope_id, icon_ptr)).or_default()
     }
 
     #[inline]

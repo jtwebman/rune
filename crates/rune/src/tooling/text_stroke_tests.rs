@@ -16,8 +16,8 @@ fn middle_row(name: &str, order: u8) -> Vec<u8> {
         let fill = if *order == 3 { Color::TRANSPARENT } else { Color::BLACK };
         let title = crate::text("I").font(TextStyle::new(64.0, 900.0)).color(fill);
         let title = match order {
-            1 | 3 => title.text_stroke(4.0, Color::WHITE),
-            2 => title.text_stroke_over(4.0, Color::WHITE),
+            1 | 3 => title.text_outline(4.0, Color::WHITE),
+            2 => title.text_outline_over(4.0, Color::WHITE),
             _ => title,
         };
         crate::el().w_full().h_full().fill(Color { r: 0.2, g: 0.2, b: 0.2, a: 1.0 }).child(title.absolute(20.0, 10.0))

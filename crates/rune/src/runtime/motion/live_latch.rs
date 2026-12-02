@@ -353,6 +353,8 @@ impl timer_wake::FrameState {
             if node_text_changed && has_inline_boxes {
                 super::super::commit::inline::place_inline_children_live(taffy, text, nodes, scene, i, scale);
             }
+            let snap_off = nodes[i].cold.get().is_some_and(|c| c.live.iter().any(|b| b.property == crate::live::Property::Offset))
+                && super::super::commit::apply::should_snap_offset(nodes, i);
             let node = &mut nodes[i];
             let Some(cold) = node.cold.get_mut_if_some() else { continue };
             for bound in &mut cold.live {
@@ -427,13 +429,22 @@ impl timer_wake::FrameState {
                     ),
                     Property::Offset => apply(
                         scene, node.id, prop::OFFSET, enter, leave,
-                        |b| { let [x, y] = <[f32; 2]>::decode(b); rune_motion::Vec2::new(x, y) }, op,
+                        |b| {
+                            let [x, y] = <[f32; 2]>::decode(b);
+                            let v = rune_motion::Vec2::new(x, y);
+                            if snap_off { super::super::commit::apply::snap_offset_vec(v, scale) } else { v }
+                        }, op,
                         |_, _| false,
                     ),
                     Property::Trim => apply(
                         scene, node.id, P_TRIM, enter, leave,
                         |b| { let [s, e] = <[f32; 2]>::decode(b); rune_motion::Vec2::new(s, e) }, op,
                         |_, _| false,
+                    ),
+                    Property::IconProgress => apply(
+                        scene, node.id, P_ICON_PROGRESS, enter, leave,
+                        |b| f32::decode(b).clamp(0.0, 1.0), op,
+                        |cur, to| cur.is_some_and(|c| to < c),
                     ),
                     Property::Fill | Property::TextColor | Property::Border | Property::Shadow | Property::GradientTop | Property::GradientBottom => {
                         let bits = match op {
@@ -518,15 +529,29 @@ impl RuntimeCore {
     pub(crate) fn set_live_visible(&mut self, app: &mut dyn AppDriver, visible: bool) {
         let changed = visible != self.frame.live.visible();
         self.frame.live.set_visible(visible);
-        if !visible { self.motion.clear_loop_wake(); }
+        if !visible {
+            self.motion.clear_loop_wake();
+            self.edit.caret_blink.deactivate();
+        }
         // The window's own setup shows and hides it before the first frame; the app hears the
         // changes after that (`App::on_visibility`), and its poll runs once to read
         // `Tx::window_visible`, which a window that stops drawing wouldn't otherwise run.
         if changed && self.commit.commits > 0 && app.has_poll() { self.schedule_wakes([std::time::Duration::ZERO]); }
         if changed && self.commit.commits > 0 && app.has_on_visibility() {
             let (mut one, stall) = self.begin_update(app);
-            app.on_visibility(visible, &mut one);
-            self.finish_update(app, stall, one, true, false);
+            if self.panic_recovery_enabled() {
+                match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| app.on_visibility(visible, &mut one))) {
+                    Ok(()) => { self.finish_update(app, stall, one, true, false); }
+                    Err(payload) => {
+                        drop(one);
+                        stall.end_named("on_visibility");
+                        self.handle_caught_panic(app, panic_recovery::PanicPhase::Handler, payload);
+                    }
+                }
+            } else {
+                app.on_visibility(visible, &mut one);
+                self.finish_update(app, stall, one, true, false);
+            }
         }
     }
     /// What asks for this runtime's next frame as a live value does, from any thread.

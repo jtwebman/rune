@@ -27,6 +27,8 @@ struct ListPlan {
     old_list_idx: usize,
     list_subtree_end: usize,
     range: Range<usize>,
+    pinned_header: Option<usize>,
+    pinned_top: f32,
     pad_top: f32,
     pad_bottom: f32,
     mounted_rows: HashMap<String, (usize, usize)>,
@@ -37,9 +39,26 @@ struct ListPlan {
     inert: bool,
     selection_off: bool,
     quiet: Vec<bool>,
-    built_rows: Vec<(usize, El)>,
+    built_rows: Vec<(usize, usize, El)>,
     #[allow(clippy::type_complexity)]
     keep_flat: Option<(u64, memo_reuse::InheritedFlatten, Option<Rc<(Anim, Anim)>>)>,
+}
+
+impl ListPlan {
+    fn mounted_indices(&self) -> impl Iterator<Item = usize> + Clone + use<> {
+        self.pinned_header.into_iter().chain(self.range.clone())
+    }
+
+    fn can_reuse_row(&self, nodes: &[Node], taffy: &LayoutEngine, key: &str, row_i: usize) -> bool {
+        let Some(&(rs, _)) = self.mounted_rows.get(key) else { return false };
+        if self.pinned_header == Some(row_i) {
+            !nodes[rs].in_flow
+                && taffy.style(nodes[rs].taffy).inset().top
+                    == taffy::style::LengthPercentageAuto::length(self.pinned_top)
+        } else {
+            nodes[rs].in_flow
+        }
+    }
 }
 
 enum Plan {
@@ -244,14 +263,15 @@ impl EmitCtx<'_> {
                         list_style.set_pad_bottom(plan.pad_bottom);
                         let parent_row = matches!(list_style.flex_direction(), FlexDirection::Row | FlexDirection::RowReverse);
 
-                        let mut row_slots = Vec::with_capacity(plan.range.len());
+                        let mut row_slots = Vec::with_capacity(plan.range.len() + usize::from(plan.pinned_header.is_some()));
                         let mut any_row_dirty = false;
                         let no_built_rows = plan.built_rows.is_empty();
+                        let mounted_iter = plan.mounted_indices();
                         let mut built_iter = plan.built_rows.into_iter().peekable();
                         let keys = &self.virtuals[&plan.path].keys;
-                        for (pos, row_i) in plan.range.clone().enumerate() {
-                            if built_iter.peek().is_some_and(|(p, _)| *p == pos) {
-                                let (_, row_el) = built_iter.next().unwrap();
+                        for (pos, row_i) in mounted_iter.enumerate() {
+                            if built_iter.peek().is_some_and(|(p, _, _)| *p == pos) {
+                                let (_, _, row_el) = built_iter.next().unwrap();
                                 let (kid_slot, kid_dirty) =
                                     self.flatten_child(row_el, new_list_idx, pos, list_motion, list_in_row, parent_row);
                                 row_slots.push(kid_slot);
@@ -428,7 +448,7 @@ impl Measurement<'_> {
             }
             let shown = std::mem::take(&mut v.shown);
             v.select(offset, pinned, Some(&shown));
-            for key in shown.iter().filter(|k| v.index_of(k).is_some_and(|i| !v.range.contains(&i))) {
+            for key in shown.iter().filter(|k| v.index_of(k).is_some_and(|i| !v.is_mounted(i))) {
                 self.virtual_culled.insert(node_path(&path, Some(key), 0));
             }
             v.shown = shown;
@@ -447,14 +467,14 @@ impl Measurement<'_> {
                 .as_deref()
                 .filter(|_| self.focused.is_some_and(under))
                 .and_then(|key| v.index_of(key))
-                .filter(|i| !v.range.contains(i));
+                .filter(|&i| !v.is_mounted(i));
             let pinned_rows: Vec<usize> = v
                 .selection
                 .pins
                 .rows()
                 .iter()
                 .filter_map(|key| v.index_of(key))
-                .filter(|i| !v.range.contains(i))
+                .filter(|&i| !v.is_mounted(i))
                 .collect();
 
             let unchanged = v.mounted == Some(crate::el::virtual_list::Mounted::of(v))
@@ -464,11 +484,14 @@ impl Measurement<'_> {
                 .then(|| self.memo.flattened_lists.get(&rows.id.get()))
                 .flatten()
                 .map(|f| (rows.id.get(), f.inherited, f.hover_within.clone()));
+            let pinned_top = v.pinned_header.map_or(0.0, |h| v.pad_top + v.prefix(h));
             plans.push(Plan::List(ListPlan {
                 path: path.clone(),
                 old_list_idx,
                 list_subtree_end,
                 range: v.range.clone(),
+                pinned_header: v.pinned_header,
+                pinned_top,
                 pad_top: v.pad_top + v.before,
                 pad_bottom: v.pad_bottom + v.after,
                 mounted_rows,
@@ -530,11 +553,12 @@ impl Measurement<'_> {
             let Plan::List(outer) = plan else { continue };
             let outer_keys = &self.virtuals[&outer.path].keys;
             let row_stays = |child_idx: usize| {
-                outer.range.clone().any(|row_i| {
-                    outer
-                        .mounted_rows
-                        .get(&outer_keys[row_i])
-                        .is_some_and(|&(rs, re)| rs <= child_idx && child_idx < re)
+                outer.mounted_indices().any(|row_i| {
+                    outer.can_reuse_row(self.nodes, self.layout, &outer_keys[row_i], row_i)
+                        && outer
+                            .mounted_rows
+                            .get(&outer_keys[row_i])
+                            .is_some_and(|&(rs, re)| rs <= child_idx && child_idx < re)
                 })
             };
             for child in &plans[i + 1..] {
@@ -560,9 +584,9 @@ impl Measurement<'_> {
             match plan {
                 Plan::List(plan) => {
                     let keys = &self.virtuals[&plan.path].keys;
-                    for row_i in plan.range.clone() {
+                    for row_i in plan.mounted_indices() {
                         let key = &keys[row_i];
-                        if plan.mounted_rows.contains_key(key) {
+                        if plan.can_reuse_row(self.nodes, self.layout, key, row_i) {
                             kept_rows.insert(crate::memo::virtual_row_tag(&plan.path, key));
                         }
                     }
@@ -589,6 +613,7 @@ impl Measurement<'_> {
             }
         }
 
+        let emptied = self.panic.enabled().then(|| self.memo.emptied());
         let memo = crate::memo::enter_partial(
             std::mem::take(self.memo),
             &kept_rows,
@@ -606,6 +631,7 @@ impl Measurement<'_> {
         let view_time = crate::frame::profile::Scope::new(crate::frame::profile::Phase::View);
         let state = self.app.states_ref();
         let mut nested_virtual = false;
+        let mut build_rows = || {
         for plan in &mut plans {
             match plan {
                 Plan::List(plan) => {
@@ -642,17 +668,23 @@ impl Measurement<'_> {
                             plan.selection_off,
                         );
                     }
-                    for (pos, row_i) in plan.range.clone().enumerate() {
+                    let mounted_iter = plan.mounted_indices();
+                    for (pos, row_i) in mounted_iter.enumerate() {
                         let key = &v.keys[row_i];
-                        if !plan.mounted_rows.contains_key(key) {
+                        if !plan.can_reuse_row(self.nodes, self.layout, key, row_i) {
                             #[cfg(debug_assertions)]
                             v.check_append_row_key(&plan.path, row_i, self.commits, |i| (plan.rows.key)(state, i));
-                            let row = build_indexed_row(&plan.rows, state, &plan.path, key, row_i, self.key_warnings);
+                            let mut row = build_indexed_row(&plan.rows, state, &plan.path, key, row_i, self.key_warnings);
                             if row.flags.has(crate::el::ElFlags::HAS_VIRTUAL) {
                                 nested_virtual = true;
                                 break;
                             }
-                            plan.built_rows.push((pos, row));
+                            if plan.pinned_header == Some(row_i) {
+                                crate::el::virtual_rows::prepare_sticky_row(&mut row, Some((plan.pinned_top, v.pad_left, v.pad_right)));
+                            } else if v.is_sticky_header(row_i) {
+                                crate::el::virtual_rows::prepare_sticky_row(&mut row, None);
+                            }
+                            plan.built_rows.push((pos, row_i, row));
                         }
                     }
                 }
@@ -673,6 +705,14 @@ impl Measurement<'_> {
                 break;
             }
         }
+        };
+        if let Some(emptied) = emptied {
+            if let Err(payload) = std::panic::catch_unwind(std::panic::AssertUnwindSafe(build_rows)) {
+                drop((memo, view_time));
+                self.note_remount_panic(emptied, payload);
+                return RemountOutcome::Fallback;
+            }
+        } else { build_rows(); }
         let (memo, replayed) = memo.finish();
         drop(view_time);
         *self.memo = memo;
@@ -689,9 +729,9 @@ impl Measurement<'_> {
         for plan in &mut plans {
             if let Plan::List(plan) = plan {
                 let v = self.virtuals.get_mut(&plan.path).unwrap();
-                plan.quiet = plan.range.clone().map(|i| v.mounts_quietly(i, self.commits)).collect();
-                for (pos, row) in &mut plan.built_rows {
-                    v.set_row_no_anchor(plan.range.start + *pos, row.cold.scroll_edges.no_anchor);
+                plan.quiet = plan.mounted_indices().map(|i| v.mounts_quietly(i, self.commits)).collect();
+                for (pos, row_i, row) in &mut plan.built_rows {
+                    v.set_row_no_anchor(*row_i, row.cold.scroll_edges.no_anchor);
                     row.flags.set(crate::el::ElFlags::VIRTUAL_MOUNT, plan.quiet[*pos]);
                 }
                 v.reanchor_if_excluded();

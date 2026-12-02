@@ -150,6 +150,7 @@ impl El {
                         end,
                         icon: None,
                         icon_anim_rate: None,
+                        icon_playback: None,
                         image: None,
                         bg: None,
                         fg: None,
@@ -167,13 +168,14 @@ impl El {
                 } else {
                     st.icon.or_else(|| inp.pill_icon.as_ref().and_then(|f| f(id)))
                 };
-                crate::text::PillChip { start, end, icon, icon_anim_rate: st.icon_anim_rate, image, bg: st.bg, fg: st.fg, ring: st.ring, radius: st.radius, pad_x: st.pad_x, margin_x: st.margin_x, bare: None }
+                crate::text::PillChip { start, end, icon, icon_anim_rate: st.icon_anim_rate, icon_playback: st.icon_playback, image, bg: st.bg, fg: st.fg, ring: st.ring, radius: st.radius, pad_x: st.pad_x, margin_x: st.margin_x, bare: None }
             })
             .collect();
     }
     pub(crate) fn sync_input_rich(&mut self) {
         let (Some(inp), Some(t)) = (&self.cold.input, &mut self.text) else { return };
         t.cold.rich_style = Some(inp.rich_style);
+        t.cold.code_block_style = inp.code_block_style;
         if inp.edit.is_plain()
             && inp.decorations.is_empty()
             && inp.decoration_strikes.is_empty()

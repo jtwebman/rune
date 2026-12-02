@@ -40,7 +40,6 @@ impl RuntimeCore {
         if self.default_button_key(app, ev, one, layer_scope) { return true; }
         one.physical_key = physical_key;
         if self.playground_nav(app, ev, one) { return true; }
-        if app_first && !app.playground_typing() && app.has_on_key() && Tx::took(app.on_key(ev, one), one) { return true; }
         if self.focused_input().is_some() {
             self.edit.input_click.clear_last();
         }
@@ -48,8 +47,10 @@ impl RuntimeCore {
             return true;
         }
         // Escape the focused element passed on closes the topmost open surface that asks
-        // (`El::on_escape`), wherever focus is, before a field's blur or a modal's dismissal.
+        // (`El::on_escape`), wherever focus is, before a field's blur, a modal's dismissal or
+        // the window's `on_key`.
         if ev.key == crate::Key::Escape && ev.mods == crate::Mods::default() && self.escape_surface(app, one, layer_scope) { return true; }
+        if app_first && !app.playground_typing() && app.has_on_key() && Tx::took(app.on_key(ev, one), one) { return true; }
         let mut layer_tried = false;
         if let Some(layer) = layer_scope && ev.key == crate::Key::Escape {
             layer_tried = true;
@@ -88,7 +89,7 @@ impl RuntimeCore {
         }
         let input_handles = match &ev.key {
             crate::edit::Key::Function(_) | crate::edit::Key::ContextMenu | crate::edit::Key::Tab | crate::edit::Key::PageUp | crate::edit::Key::PageDown
-            | crate::edit::Key::Insert | crate::edit::Key::PrintScreen | crate::edit::Key::ScrollLock | crate::edit::Key::Pause
+            | crate::edit::Key::Insert | crate::edit::Key::PrintScreen | crate::edit::Key::CapsLock | crate::edit::Key::NumLock | crate::edit::Key::ScrollLock | crate::edit::Key::ModeChange | crate::edit::Key::GroupNext | crate::edit::Key::Pause
             | crate::edit::Key::Media(_) | crate::edit::Key::BrowserBack | crate::edit::Key::BrowserForward => false,
             crate::edit::Key::Command(_) => match ev.edit_command() {
                 Some('a') => true,
@@ -97,6 +98,8 @@ impl RuntimeCore {
                 Some('b' | 'i' | 'u') => !read_only && self.focused_input().is_some_and(|i| i.edit.format_chord(ev).is_some()),
                 _ => false,
             },
+            // Hyper / distinct XKB Meta chords never insert text and reach app key handlers.
+            crate::edit::Key::Text(_) if one.key_modifier_state.hyper() || one.key_modifier_state.xkb_meta() => false,
             // Alt+Space is the window menu's, so a field leaves it to the shell.
             _ if ev.is_window_menu_chord() => false,
             _ => !ev.is_command_chord() || ev.control_binding().is_some(),
@@ -487,7 +490,7 @@ impl RuntimeCore {
     /// an active modal or inert boundary, and never runs on key-up.
     pub(in crate::runtime) fn element_key_preview(&mut self, app: &mut dyn AppDriver, ev: &KeyEvent, tx: &mut Tx, layer_scope: Option<usize>) -> bool {
         let i = match self.focused_index() {
-            Some(i) if self.can_focus(i) || (self.active_modal() == Some(i) && self.reachable(i)) => i,
+            Some(i) if self.can_focus(i) || (self.is_active_modal(i) && self.reachable(i)) => i,
             None if self.focused_input().is_some() => {
                 let Some(path) = self.kbd.focus.path() else { return false };
                 let Some(anc) = std::iter::successors(path.rsplit_once('/').map(|(head, _)| head), |p| p.rsplit_once('/').map(|(head, _)| head))
@@ -589,7 +592,7 @@ impl RuntimeCore {
         // A key ends a middle-click autoscroll, and does nothing else.
         if self.pointer.autoscroll_key() { self.kbd.note_key_consumed(true); return; }
         // Escape cancels a held drag first, or releases an active pointer lock, and goes no further.
-        if ev.key == crate::Key::Escape && (self.cancel_drag() || self.release_pointer_lock()) {
+        if ev.key == crate::Key::Escape && (self.escape_drag() || self.release_pointer_lock()) {
             self.kbd.note_key_consumed(true);
             return;
         }
@@ -633,7 +636,7 @@ impl RuntimeCore {
     }
 
     pub(in crate::runtime) fn app_paste_handler(&self) -> Option<crate::el::PasteFn> {
-        self.tree.nodes.get(self.active_modal().unwrap_or_else(|| self.app_root()))?.handlers.on_paste.clone()
+        self.tree.nodes.get(self.modal_tab_scope().unwrap_or_else(|| self.app_root()))?.handlers.on_paste.clone()
     }
     #[cfg(test)]
     pub(crate) fn accepts_paste(&self) -> bool {
@@ -664,6 +667,12 @@ impl RuntimeCore {
     }
     pub(crate) fn read_result(&mut self, id: u64, content: crate::ClipboardContent) {
         self.frame.queue.push(Action::ClipboardRead(id, content));
+    }
+    pub(crate) fn formats_result(&mut self, id: u64, formats: Vec<String>) {
+        self.frame.queue.push(Action::ClipboardFormats(id, formats));
+    }
+    pub(crate) fn format_read_result(&mut self, id: u64, data: Option<Vec<u8>>) {
+        self.frame.queue.push(Action::ClipboardFormatRead(id, data));
     }
     pub(crate) fn copy_image_result(&mut self, id: u64, result: Result<(), crate::CopyImageError>) {
         self.frame.queue.push(Action::CopyImageDone(id, result));

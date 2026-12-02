@@ -115,6 +115,10 @@ impl Running {
         let _ = rt.host.window_color_scheme.take();
         let _ = rt.host.window_backdrop_request.take();
         let _ = rt.host.window_size_limits.take();
+        let _ = rt.host.window_aspect_ratio.take();
+        if let Some(keep_awake) = rt.host.window_keep_awake.take() {
+            super::input::sync_keep_awake(&self.input.handle, keep_awake);
+        }
         let _ = rt.host.represented_file.take_change();
         let _ = rt.host.document_edited.take_change();
         if !self.embedded
@@ -362,6 +366,7 @@ impl FrameHost for WebFrameHost<'_> {
         if !self.tick { self.r.sync_input(false); }
         let rt = self.r.app.rt();
         self.r.cursor.apply(self.window, rt.cursor(), rt.pointer().is_some());
+        #[cfg(not(feature = "web-video"))]
         if !rt.surfaces.is_empty() {
             self.fatal_error = Some("native video surfaces are unsupported on web".into());
         }

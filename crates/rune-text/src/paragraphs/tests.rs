@@ -7,6 +7,7 @@ fn input<'a>(content: &'a str, blocks: &'a [Block], style: TextStyle, dir: TextD
         content,
         spans: &[],
         blocks,
+        code_block: crate::CodeBlockLayout::DEFAULT,
         pills: &[],
         span_boxes: &[],
         inline_boxes: &[],
@@ -141,6 +142,7 @@ fn rich_input<'a>(
         content,
         spans,
         blocks: &[],
+        code_block: crate::CodeBlockLayout::DEFAULT,
         pills: &[],
         span_boxes: &[],
         inline_boxes: &[],
@@ -342,7 +344,7 @@ fn rtl_blocks_and_pills_preserve_existing_deferral_limits() {
     assert!(!as_paragraphs(&blk_tl).waiting(), "non-Paragraph blocks must not defer");
 
     // Pills disable deferral.
-    let pills = [PillChip { start: 0, end: 4, icon: None, icon_anim_rate: None, image: None, bg: None, fg: None, ring: None, radius: None, pad_x: None, margin_x: None, bare: None }];
+    let pills = [PillChip { start: 0, end: 4, icon: None, icon_anim_rate: None, icon_playback: None, image: None, bg: None, fg: None, ring: None, radius: None, pad_x: None, margin_x: None, bare: None }];
     let mut with_pill = rich_input(&content, &spans, style, true, TextDir::Auto);
     with_pill.pills = &pills;
     let pill_tl = ts.layout_text(&with_pill, false, scale, max_w, Alignment::Start, None);
@@ -623,7 +625,7 @@ fn paragraphs_invalidate_when_pill_switches_to_or_resizes_replaced_image() {
         start,
         end,
         icon: None,
-        icon_anim_rate: None,
+        icon_anim_rate: None, icon_playback: None,
         image: None,
         bg: None,
         fg: None,
@@ -637,7 +639,7 @@ fn paragraphs_invalidate_when_pill_switches_to_or_resizes_replaced_image() {
         start,
         end,
         icon: None,
-        icon_anim_rate: None,
+        icon_anim_rate: None, icon_playback: None,
         image: None,
         bg: None,
         fg: None,
@@ -753,6 +755,7 @@ fn fill_paragraphs_preserves_text_indent_and_applies_to_first_paragraph() {
         align: pl0.align,
         text_indent: indent_pt,
         text_indent_px: indent_px,
+        code_block: crate::CodeBlockLayout::DEFAULT,
         whole: pl0.whole,
         shaped_epoch: pl0.shaped_epoch,
         newline: pl0.newline,

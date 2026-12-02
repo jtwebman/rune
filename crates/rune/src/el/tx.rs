@@ -91,6 +91,8 @@ pub struct Tx {
     /// `Tx::request_poll`: asks for another `poll` round in this frame (or a wake on the next
     /// turn when called outside a frame, such as from `AppHandle::update`).
     pub(crate) request_poll: bool,
+    /// `Tx::drag_id`.
+    pub(crate) drag_id: Option<FileDragId>,
     /// `Tx::drop_point`.
     pub(crate) drop_point: Option<PointerEvent>,
     /// `Tx::drag_paths`.
@@ -112,6 +114,8 @@ pub struct Tx {
     pub(crate) link_rect: Option<[f32; 4]>,
     /// Modifier keys held as the handler runs.
     pub(crate) mods: crate::Mods,
+    /// Extended lock and modifier state as the handler runs (`Tx::key_modifier_state`).
+    pub(crate) key_modifier_state: crate::KeyModifierState,
     pub(crate) blur: bool,
     /// `Tx::focus_visible`.
     pub(crate) focus_visible: bool,
@@ -178,7 +182,7 @@ impl Tx {
         self.cold().is_some_and(|cold| {
             !cold.scroll_to.is_empty() || !cold.scroll_bottom.is_empty() || !cold.scroll_pages.is_empty() || !cold.scroll_offsets.is_empty()
                 || !cold.scroll_stops.is_empty() || !cold.keep_on_screen.is_empty() || !cold.text_flights.is_empty() || !cold.launches.is_empty()
-                || !cold.pick_reads.is_empty() || !cold.haptics.is_empty() || cold.select.is_some() || cold.field_menu_resolution.is_some() || cold.popup_menu_resolution.is_some()
+                || !cold.pick_reads.is_empty() || !cold.haptics.is_empty() || cold.select.is_some() || cold.field_menu_resolution.is_some() || cold.popup_menu_resolution.is_some() || cold.recover_panic
         })
     }
 

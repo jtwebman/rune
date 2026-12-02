@@ -64,6 +64,12 @@ impl AnyHost for Host {
         false
     }
     fn finished(&self) -> bool { self.life.finished() }
+    #[cfg(all(debug_assertions, not(target_os = "android")))]
+    fn has_dev_state(&self) -> bool { self.app.has_dev_state() }
+    #[cfg(all(debug_assertions, not(target_os = "android")))]
+    fn save_dev_state(&mut self) -> Option<Vec<u8>> {
+        self.in_turn(|h| h.app.save_dev_state())
+    }
     fn has_pending_overlays(&self) -> bool { self.shared.has_overlays() }
     fn take_pending_overlays(&mut self) -> Vec<Box<dyn crate::overlay::PendingOverlay>> {
         self.shared
@@ -153,6 +159,7 @@ impl AnyHost for Host {
     }
     fn quit_hook(&mut self) { self.in_turn(Self::quit_hook_in_turn) }
     fn vanish(&mut self) {
+        self.idle_inhibit.release();
         if let Some(w) = self.shown_win() { w.hide(); }
     }
     fn release_window_hook(&mut self) { self.notify_window_released(); }
@@ -162,6 +169,7 @@ impl AnyHost for Host {
         // protocol order while leaving `self.gpu` and `self.app` untouched for fast exit.
         #[cfg(all(unix, not(target_os = "macos"), not(any(target_os = "ios", target_os = "tvos")), not(target_os = "android")))]
         if self.wayland {
+            self.idle_inhibit.release();
             self.flush_wayland_external_links(None);
             self.notify_window_released();
             self.win = None;
@@ -358,6 +366,7 @@ impl Host {
     }
 
     fn terminate_in_turn(&mut self) {
+        self.idle_inhibit.release();
         self.reset_frame_hold();
         self.shared.close_overlays();
         // Once: a window that already closed ran its hook then.

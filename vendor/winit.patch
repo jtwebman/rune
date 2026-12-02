@@ -4952,3 +4952,671 @@ index 34fb47608..9a339d990 100644
 +        assert_eq!(h.events, vec!["disabled", "key_down:z"]);
 +    }
  }
+diff --git a/src/platform_impl/linux/wayland/seat/keyboard/mod.rs b/src/platform_impl/linux/wayland/seat/keyboard/mod.rs
+index f84c38673..f92a326ae 100644
+--- a/src/platform_impl/linux/wayland/seat/keyboard/mod.rs
++++ b/src/platform_impl/linux/wayland/seat/keyboard/mod.rs
+@@ -1,8 +1,10 @@
+ //! The keyboard input handling.
+ 
+-use std::sync::Mutex;
++use std::sync::atomic::Ordering;
++use std::sync::{Arc, Mutex};
+ use std::time::Duration;
+ 
++use ahash::AHashMap;
+ use calloop::timer::{TimeoutAction, Timer};
+ use calloop::{LoopHandle, RegistrationToken};
+ use tracing::warn;
+@@ -19,6 +21,7 @@ use crate::keyboard::ModifiersState;
+ use crate::platform_impl::common::xkb::Context;
+ use crate::platform_impl::wayland::event_loop::sink::EventSink;
+ use crate::platform_impl::wayland::state::WinitState;
++use crate::platform_impl::wayland::window::{WindowRequests, WindowState};
+ use crate::platform_impl::wayland::{self, DeviceId, WindowId};
+ 
+ impl Dispatch<WlKeyboard, KeyboardData, WinitState> for WinitState {
+@@ -64,6 +67,10 @@ impl Dispatch<WlKeyboard, KeyboardData, WinitState> for WinitState {
+             WlKeyboardEvent::Enter { surface, .. } => {
+                 let window_id = wayland::make_wid(&surface);
+ 
++                // Drop the repeat, if there were any, even when entering a surface winit does
++                // not own (such as a layer-shell overlay on the same Wayland connection).
++                stop_repeat(keyboard_state);
++
+                 // Mark the window as focused.
+                 let was_unfocused = match state.windows.get_mut().get(&window_id) {
+                     Some(window) => {
+@@ -72,15 +79,12 @@ impl Dispatch<WlKeyboard, KeyboardData, WinitState> for WinitState {
+                         window.add_seat_focus(data.seat.id());
+                         was_unfocused
+                     },
+-                    None => return,
++                    None => {
++                        *data.window_id.lock().unwrap() = None;
++                        return;
++                    },
+                 };
+ 
+-                // Drop the repeat, if there were any.
+-                keyboard_state.current_repeat = None;
+-                if let Some(token) = keyboard_state.repeat_token.take() {
+-                    keyboard_state.loop_handle.remove(token);
+-                }
+-
+                 *data.window_id.lock().unwrap() = Some(window_id);
+ 
+                 // The keyboard focus is considered as general focus.
+@@ -101,10 +105,7 @@ impl Dispatch<WlKeyboard, KeyboardData, WinitState> for WinitState {
+ 
+                 // NOTE: we should drop the repeat regardless whether it was for the present
+                 // window of for the window which just went gone.
+-                keyboard_state.current_repeat = None;
+-                if let Some(token) = keyboard_state.repeat_token.take() {
+-                    keyboard_state.loop_handle.remove(token);
+-                }
++                stop_repeat(keyboard_state);
+ 
+                 // NOTE: The check whether the window exists is essential as we might get a
+                 // nil surface, regardless of what protocol says.
+@@ -114,7 +115,15 @@ impl Dispatch<WlKeyboard, KeyboardData, WinitState> for WinitState {
+                         window.remove_seat_focus(&data.seat.id());
+                         window.has_focus()
+                     },
+-                    None => return,
++                    None => {
++                        let mut current = data.window_id.lock().unwrap();
++                        if current.is_some_and(|id| {
++                            id == window_id || !state.windows.get_mut().contains_key(&id)
++                        }) {
++                            *current = None;
++                        }
++                        return;
++                    },
+                 };
+ 
+                 // We don't need to update it above, because the next `Enter` will overwrite
+@@ -134,10 +143,22 @@ impl Dispatch<WlKeyboard, KeyboardData, WinitState> for WinitState {
+             WlKeyboardEvent::Key { key, state: WEnum::Value(WlKeyState::Pressed), .. } => {
+                 let key = key + 8;
+ 
++                // Rune: only deliver keys and arm repeat while one of winit's own live windows
++                // holds keyboard focus; foreign surfaces on the same Wayland connection (such as
++                // layer-shell overlays) manage their own repeat.
++                let Some(window_id) = focused_window_id(
++                    state.windows.get_mut(),
++                    state.window_requests.get_mut(),
++                    data,
++                ) else {
++                    stop_repeat(keyboard_state);
++                    return;
++                };
++
+                 key_input(
+                     keyboard_state,
+                     &mut state.events_sink,
+-                    data,
++                    window_id,
+                     key,
+                     ElementState::Pressed,
+                     false,
+@@ -152,22 +173,15 @@ impl Dispatch<WlKeyboard, KeyboardData, WinitState> for WinitState {
+                     return;
+                 }
+ 
+-                keyboard_state.current_repeat = Some(key);
+-
+                 // NOTE terminate ongoing timer and start a new timer.
+-
+-                if let Some(token) = keyboard_state.repeat_token.take() {
+-                    keyboard_state.loop_handle.remove(token);
+-                }
++                stop_repeat(keyboard_state);
++                keyboard_state.current_repeat = Some(key);
+ 
+                 let timer = Timer::from_duration(delay);
+                 let wl_keyboard = wl_keyboard.clone();
+                 keyboard_state.repeat_token = keyboard_state
+                     .loop_handle
+                     .insert_source(timer, move |_, _, state| {
+-                        // Required to handle the wakeups from the repeat sources.
+-                        state.dispatched_events = true;
+-
+                         let data = wl_keyboard.data::<KeyboardData>().unwrap();
+                         let seat_state = match state.seats.get_mut(&data.seat.id()) {
+                             Some(seat_state) => seat_state,
+@@ -179,17 +193,36 @@ impl Dispatch<WlKeyboard, KeyboardData, WinitState> for WinitState {
+                             None => return TimeoutAction::Drop,
+                         };
+ 
++                        // Rune: stop repeating once the focused window is gone or unfocused
++                        // instead of waking the loop indefinitely waiting for a release that
++                        // will not arrive.
++                        let focused_window = focused_window_id(
++                            state.windows.get_mut(),
++                            state.window_requests.get_mut(),
++                            data,
++                        );
++
+                         // NOTE: The removed on event source is batched, but key change to `None`
+                         // is instant.
+-                        let repeat_keycode = match keyboard_state.current_repeat {
+-                            Some(repeat_keycode) => repeat_keycode,
+-                            None => return TimeoutAction::Drop,
+-                        };
++                        let (repeat_keycode, window_id) =
++                            match (keyboard_state.current_repeat, focused_window) {
++                                (Some(repeat_keycode), Some(window_id)) => {
++                                    (repeat_keycode, window_id)
++                                },
++                                _ => {
++                                    keyboard_state.current_repeat = None;
++                                    keyboard_state.repeat_token = None;
++                                    return TimeoutAction::Drop;
++                                },
++                            };
++
++                        // Required to handle the wakeups from the repeat sources.
++                        state.dispatched_events = true;
+ 
+                         key_input(
+                             keyboard_state,
+                             &mut state.events_sink,
+-                            data,
++                            window_id,
+                             repeat_keycode,
+                             ElementState::Pressed,
+                             true,
+@@ -198,7 +231,11 @@ impl Dispatch<WlKeyboard, KeyboardData, WinitState> for WinitState {
+                         // NOTE: the gap could change dynamically while repeat is going.
+                         match keyboard_state.repeat_info {
+                             RepeatInfo::Repeat { gap, .. } => TimeoutAction::ToDuration(gap),
+-                            RepeatInfo::Disable => TimeoutAction::Drop,
++                            RepeatInfo::Disable => {
++                                keyboard_state.current_repeat = None;
++                                keyboard_state.repeat_token = None;
++                                TimeoutAction::Drop
++                            },
+                         }
+                     })
+                     .ok();
+@@ -206,23 +243,26 @@ impl Dispatch<WlKeyboard, KeyboardData, WinitState> for WinitState {
+             WlKeyboardEvent::Key { key, state: WEnum::Value(WlKeyState::Released), .. } => {
+                 let key = key + 8;
+ 
+-                key_input(
+-                    keyboard_state,
+-                    &mut state.events_sink,
++                if let Some(window_id) = focused_window_id(
++                    state.windows.get_mut(),
++                    state.window_requests.get_mut(),
+                     data,
+-                    key,
+-                    ElementState::Released,
+-                    false,
+-                );
++                ) {
++                    key_input(
++                        keyboard_state,
++                        &mut state.events_sink,
++                        window_id,
++                        key,
++                        ElementState::Released,
++                        false,
++                    );
++                }
+ 
+                 if keyboard_state.repeat_info != RepeatInfo::Disable
+                     && keyboard_state.xkb_context.keymap_mut().unwrap().key_repeats(key)
+                     && Some(key) == keyboard_state.current_repeat
+                 {
+-                    keyboard_state.current_repeat = None;
+-                    if let Some(token) = keyboard_state.repeat_token.take() {
+-                        keyboard_state.loop_handle.remove(token);
+-                    }
++                    stop_repeat(keyboard_state);
+                 }
+             },
+             WlKeyboardEvent::Modifiers {
+@@ -238,7 +278,11 @@ impl Dispatch<WlKeyboard, KeyboardData, WinitState> for WinitState {
+                 seat_state.modifiers = xkb_state.modifiers().into();
+ 
+                 // HACK: part of the workaround from `WlKeyboardEvent::Enter`.
+-                let window_id = match *data.window_id.lock().unwrap() {
++                let window_id = match focused_window_id(
++                    state.windows.get_mut(),
++                    state.window_requests.get_mut(),
++                    data,
++                ) {
+                     Some(window_id) => window_id,
+                     None => {
+                         seat_state.modifiers_pending = true;
+@@ -254,10 +298,7 @@ impl Dispatch<WlKeyboard, KeyboardData, WinitState> for WinitState {
+             WlKeyboardEvent::RepeatInfo { rate, delay } => {
+                 keyboard_state.repeat_info = if rate == 0 {
+                     // Stop the repeat once we get a disable event.
+-                    keyboard_state.current_repeat = None;
+-                    if let Some(repeat_token) = keyboard_state.repeat_token.take() {
+-                        keyboard_state.loop_handle.remove(repeat_token);
+-                    }
++                    stop_repeat(keyboard_state);
+                     RepeatInfo::Disable
+                 } else {
+                     let gap = Duration::from_micros(1_000_000 / rate as u64);
+@@ -358,19 +399,44 @@ impl KeyboardData {
+     }
+ }
+ 
++fn stop_repeat(keyboard_state: &mut KeyboardState) {
++    keyboard_state.current_repeat = None;
++    if let Some(token) = keyboard_state.repeat_token.take() {
++        keyboard_state.loop_handle.remove(token);
++    }
++}
++
++fn focused_window_id(
++    windows: &AHashMap<WindowId, Arc<Mutex<WindowState>>>,
++    window_requests: &AHashMap<WindowId, Arc<WindowRequests>>,
++    data: &KeyboardData,
++) -> Option<WindowId> {
++    let mut window_id = data.window_id.lock().unwrap();
++    match *window_id {
++        Some(id)
++            if windows.contains_key(&id)
++                && !window_requests
++                    .get(&id)
++                    .is_some_and(|req| req.closed.load(Ordering::Relaxed)) =>
++        {
++            Some(id)
++        },
++        Some(_) => {
++            *window_id = None;
++            None
++        },
++        None => None,
++    }
++}
++
+ fn key_input(
+     keyboard_state: &mut KeyboardState,
+     event_sink: &mut EventSink,
+-    data: &KeyboardData,
++    window_id: WindowId,
+     keycode: u32,
+     state: ElementState,
+     repeat: bool,
+ ) {
+-    let window_id = match *data.window_id.lock().unwrap() {
+-        Some(window_id) => window_id,
+-        None => return,
+-    };
+-
+     let device_id = crate::event::DeviceId(crate::platform_impl::DeviceId::Wayland(DeviceId));
+     if let Some(mut key_context) = keyboard_state.xkb_context.key_context() {
+         let event = key_context.process_key_event(keycode, state, repeat);
+diff --git a/src/keyboard.rs b/src/keyboard.rs
+index 7b406f0..a0eb287 100644
+--- a/src/keyboard.rs
++++ b/src/keyboard.rs
+@@ -1699,6 +1699,18 @@ bitflags! {
+         const ALT = 0b100 << 6;
+         /// This is the "windows" key on PC and "command" key on Mac.
+         const SUPER = 0b100 << 9;
++        /// The "Caps Lock" key is active (toggled on).
++        const CAPS_LOCK = 0b100 << 12;
++        /// The "Num Lock" key is active (toggled on).
++        const NUM_LOCK = 0b100 << 15;
++        /// The "Scroll Lock" key is active (toggled on).
++        const SCROLL_LOCK = 0b100 << 18;
++        /// The "AltGraph" (`AltGr` / `ISO_Level3_Shift`) key is active.
++        const ALT_GRAPH = 0b100 << 21;
++        /// The "Hyper" modifier is active (Linux XKB `Hyper` / DOM `"Hyper"`, distinct from `SUPER`).
++        const HYPER = 0b100 << 24;
++        /// Linux XKB virtual `Meta` modifier is active on a distinct bit from `ALT` and `SUPER`.
++        const XKB_META = 0b100 << 27;
+     }
+ }
+ 
+@@ -1722,6 +1734,36 @@ impl ModifiersState {
+     pub fn super_key(&self) -> bool {
+         self.intersects(Self::SUPER)
+     }
++
++    /// Returns `true` if Caps Lock is active.
++    pub fn caps_lock(&self) -> bool {
++        self.intersects(Self::CAPS_LOCK)
++    }
++
++    /// Returns `true` if Num Lock is active.
++    pub fn num_lock(&self) -> bool {
++        self.intersects(Self::NUM_LOCK)
++    }
++
++    /// Returns `true` if Scroll Lock is active.
++    pub fn scroll_lock(&self) -> bool {
++        self.intersects(Self::SCROLL_LOCK)
++    }
++
++    /// Returns `true` if AltGraph (`AltGr` / `ISO_Level3_Shift`) is active.
++    pub fn alt_graph(&self) -> bool {
++        self.intersects(Self::ALT_GRAPH)
++    }
++
++    /// Returns `true` if the Hyper modifier is active.
++    pub fn hyper_key(&self) -> bool {
++        self.intersects(Self::HYPER)
++    }
++
++    /// Returns `true` if Linux XKB's virtual Meta modifier is active on a bit distinct from Alt/Super.
++    pub fn xkb_meta_key(&self) -> bool {
++        self.intersects(Self::XKB_META)
++    }
+ }
+ 
+ /// The state of the particular modifiers key.
+diff --git a/src/platform_impl/linux/common/xkb/keymap.rs b/src/platform_impl/linux/common/xkb/keymap.rs
+index 67aac5c..500b896 100644
+--- a/src/platform_impl/linux/common/xkb/keymap.rs
++++ b/src/platform_impl/linux/common/xkb/keymap.rs
+@@ -598,8 +598,8 @@ pub fn keysym_to_key(keysym: u32) -> Key {
+         keysyms::Caps_Lock => NamedKey::CapsLock,
+         // keysyms::Shift_Lock => NamedKey::ShiftLock,
+ 
+-        // keysyms::Meta_L => NamedKey::Meta,
+-        // keysyms::Meta_R => NamedKey::Meta,
++        keysyms::Meta_L => NamedKey::Meta,
++        keysyms::Meta_R => NamedKey::Meta,
+         keysyms::Alt_L => NamedKey::Alt,
+         keysyms::Alt_R => NamedKey::Alt,
+         keysyms::Super_L => NamedKey::Super,
+diff --git a/src/platform_impl/linux/common/xkb/state.rs b/src/platform_impl/linux/common/xkb/state.rs
+index 27c055a..b1704f2 100644
+--- a/src/platform_impl/linux/common/xkb/state.rs
++++ b/src/platform_impl/linux/common/xkb/state.rs
+@@ -15,17 +15,102 @@ use crate::platform_impl::common::xkb::keymap::XkbKeymap;
+ use crate::platform_impl::common::xkb::XKBXH;
+ use crate::platform_impl::common::xkb::{make_string_with, XKBH};
+ 
++#[derive(Copy, Clone, Debug, Default, PartialEq, Eq)]
++struct ResolvedModMasks {
++    alt: xkb::xkb_mod_mask_t,
++    super_mod: xkb::xkb_mod_mask_t,
++    hyper: xkb::xkb_mod_mask_t,
++    meta: xkb::xkb_mod_mask_t,
++}
++
++impl ResolvedModMasks {
++    fn from_keymap(keymap: &XkbKeymap) -> Self {
++        let probe = unsafe { (XKBH.xkb_state_new)(keymap.as_ptr()) };
++        let mut mask_for = |name: &[u8]| -> Option<xkb::xkb_mod_mask_t> {
++            let idx =
++                unsafe { (XKBH.xkb_keymap_mod_get_index)(keymap.as_ptr(), name.as_ptr() as *const c_char) };
++            if idx == xkb::XKB_MOD_INVALID {
++                return None;
++            }
++            if idx < 8 {
++                return Some(1u32 << idx);
++            }
++            if probe.is_null() {
++                return None;
++            }
++            let active_with = |depressed: u32| -> bool {
++                unsafe {
++                    (XKBH.xkb_state_update_mask)(probe, depressed, 0, 0, 0, 0, 0);
++                    (XKBH.xkb_state_mod_index_is_active)(
++                        probe,
++                        idx,
++                        xkb_state_component::XKB_STATE_MODS_EFFECTIVE,
++                    ) > 0
++                }
++            };
++            let mut mask = 0u32;
++            for bit in 0..8u32 {
++                if active_with(1u32 << bit) {
++                    mask |= 1u32 << bit;
++                }
++            }
++            if mask == 0 && active_with(0xff) {
++                for bit in 0..8u32 {
++                    if !active_with(0xff & !(1u32 << bit)) {
++                        mask |= 1u32 << bit;
++                    }
++                }
++            }
++            Some(mask)
++        };
++        let raw_alt = mask_for(b"Alt\0");
++        let raw_super = mask_for(b"Super\0");
++        let raw_hyper = mask_for(b"Hyper\0");
++        let raw_meta = mask_for(b"Meta\0");
++        let mod1 = mask_for(xkb::XKB_MOD_NAME_ALT).unwrap_or(0);
++        let mod4 = mask_for(xkb::XKB_MOD_NAME_LOGO).unwrap_or(0);
++        if !probe.is_null() {
++            unsafe { (XKBH.xkb_state_unref)(probe) };
++        }
++        let alt = match raw_alt {
++            Some(m) => m,
++            None => {
++                if mod1 != 0 && raw_meta == Some(mod1) { 0 } else { mod1 }
++            }
++        };
++        let super_mod = match raw_super {
++            Some(m) => m,
++            None => {
++                if mod4 != 0 && (raw_hyper == Some(mod4) || raw_meta == Some(mod4)) {
++                    0
++                } else {
++                    mod4
++                }
++            }
++        };
++        let hyper = raw_hyper.unwrap_or(0) & !super_mod & !alt;
++        let meta = raw_meta.unwrap_or(0) & !alt & !super_mod & !hyper;
++        Self { alt, super_mod, hyper, meta }
++    }
++
++    #[inline]
++    fn active(mask: xkb::xkb_mod_mask_t, effective: xkb::xkb_mod_mask_t) -> bool {
++        mask != 0 && (effective & mask) == mask
++    }
++}
++
+ #[derive(Debug)]
+ pub struct XkbState {
+     state: NonNull<xkb_state>,
+     modifiers: ModifiersState,
++    mod_masks: ResolvedModMasks,
+ }
+ 
+ impl XkbState {
+     #[cfg(wayland_platform)]
+     pub fn new_wayland(keymap: &XkbKeymap) -> Option<Self> {
+         let state = NonNull::new(unsafe { (XKBH.xkb_state_new)(keymap.as_ptr()) })?;
+-        Some(Self::new_inner(state))
++        Some(Self::new_inner(state, keymap))
+     }
+ 
+     #[cfg(x11_platform)]
+@@ -34,12 +119,13 @@ impl XkbState {
+             (XKBXH.xkb_x11_state_new_from_device)(keymap.as_ptr(), xcb, keymap._core_keyboard_id)
+         };
+         let state = NonNull::new(state)?;
+-        Some(Self::new_inner(state))
++        Some(Self::new_inner(state, keymap))
+     }
+ 
+-    fn new_inner(state: NonNull<xkb_state>) -> Self {
++    fn new_inner(state: NonNull<xkb_state>, keymap: &XkbKeymap) -> Self {
+         let modifiers = ModifiersState::default();
+-        let mut this = Self { state, modifiers };
++        let mod_masks = ResolvedModMasks::from_keymap(keymap);
++        let mut this = Self { state, modifiers, mod_masks };
+         this.reload_modifiers();
+         this
+     }
+@@ -125,23 +211,42 @@ impl XkbState {
+ 
+     /// Reload the modifiers.
+     fn reload_modifiers(&mut self) {
++        let effective = unsafe {
++            (XKBH.xkb_state_serialize_mods)(
++                self.state.as_ptr(),
++                xkb_state_component::XKB_STATE_MODS_EFFECTIVE,
++            )
++        };
+         self.modifiers.ctrl = self.mod_name_is_active(xkb::XKB_MOD_NAME_CTRL);
+-        self.modifiers.alt = self.mod_name_is_active(xkb::XKB_MOD_NAME_ALT);
++        self.modifiers.alt = ResolvedModMasks::active(self.mod_masks.alt, effective);
+         self.modifiers.shift = self.mod_name_is_active(xkb::XKB_MOD_NAME_SHIFT);
+         self.modifiers.caps_lock = self.mod_name_is_active(xkb::XKB_MOD_NAME_CAPS);
+-        self.modifiers.logo = self.mod_name_is_active(xkb::XKB_MOD_NAME_LOGO);
++        self.modifiers.logo = ResolvedModMasks::active(self.mod_masks.super_mod, effective);
++        self.modifiers.hyper = ResolvedModMasks::active(self.mod_masks.hyper, effective);
++        self.modifiers.meta = ResolvedModMasks::active(self.mod_masks.meta, effective);
+         self.modifiers.num_lock = self.mod_name_is_active(xkb::XKB_MOD_NAME_NUM);
++        self.modifiers.scroll_lock = self.mod_name_is_active(b"ScrollLock\0");
++        self.modifiers.alt_graph = self
++            .mod_name_active_state(b"LevelThree\0")
++            .unwrap_or_else(|| self.mod_name_is_active(b"Mod5\0"));
+     }
+ 
+     /// Check if the modifier is active within xkb.
+     fn mod_name_is_active(&mut self, name: &[u8]) -> bool {
+-        unsafe {
++        self.mod_name_active_state(name).unwrap_or(false)
++    }
++
++    /// Check if the modifier is active within xkb, returning `None` if the keymap does not
++    /// define `name`.
++    fn mod_name_active_state(&mut self, name: &[u8]) -> Option<bool> {
++        let active = unsafe {
+             (XKBH.xkb_state_mod_name_is_active)(
+                 self.state.as_ptr(),
+                 name.as_ptr() as *const c_char,
+                 xkb_state_component::XKB_STATE_MODS_EFFECTIVE,
+-            ) > 0
+-        }
++            )
++        };
++        if active < 0 { None } else { Some(active > 0) }
+     }
+ }
+ 
+@@ -175,6 +280,14 @@ pub struct ModifiersState {
+     pub logo: bool,
+     /// The "Num lock" key
+     pub num_lock: bool,
++    /// The "Scroll lock" key
++    pub scroll_lock: bool,
++    /// The "AltGraph" (`ISO_Level3_Shift` / `LevelThree` / `Mod5`) modifier
++    pub alt_graph: bool,
++    /// The XKB virtual `Hyper` modifier (`Mod3` or `Mod4` when distinct from `Super`)
++    pub hyper: bool,
++    /// The XKB virtual `Meta` modifier when mapped to a bit distinct from `Alt` and `Super`
++    pub meta: bool,
+ }
+ 
+ impl From<ModifiersState> for crate::keyboard::ModifiersState {
+@@ -184,6 +297,12 @@ impl From<ModifiersState> for crate::keyboard::ModifiersState {
+         to_mods.set(crate::keyboard::ModifiersState::CONTROL, mods.ctrl);
+         to_mods.set(crate::keyboard::ModifiersState::ALT, mods.alt);
+         to_mods.set(crate::keyboard::ModifiersState::SUPER, mods.logo);
++        to_mods.set(crate::keyboard::ModifiersState::CAPS_LOCK, mods.caps_lock);
++        to_mods.set(crate::keyboard::ModifiersState::NUM_LOCK, mods.num_lock);
++        to_mods.set(crate::keyboard::ModifiersState::SCROLL_LOCK, mods.scroll_lock);
++        to_mods.set(crate::keyboard::ModifiersState::ALT_GRAPH, mods.alt_graph);
++        to_mods.set(crate::keyboard::ModifiersState::HYPER, mods.hyper);
++        to_mods.set(crate::keyboard::ModifiersState::XKB_META, mods.meta);
+         to_mods
+     }
+ }
+diff --git a/src/platform_impl/web/web_sys/event.rs b/src/platform_impl/web/web_sys/event.rs
+index ddd1257..097c8e7 100644
+--- a/src/platform_impl/web/web_sys/event.rs
++++ b/src/platform_impl/web/web_sys/event.rs
+@@ -210,6 +210,21 @@ pub fn keyboard_modifiers(event: &KeyboardEvent) -> ModifiersState {
+     if event.meta_key() {
+         state |= ModifiersState::SUPER;
+     }
++    if event.get_modifier_state("CapsLock") {
++        state |= ModifiersState::CAPS_LOCK;
++    }
++    if event.get_modifier_state("NumLock") {
++        state |= ModifiersState::NUM_LOCK;
++    }
++    if event.get_modifier_state("ScrollLock") {
++        state |= ModifiersState::SCROLL_LOCK;
++    }
++    if event.get_modifier_state("AltGraph") {
++        state |= ModifiersState::ALT_GRAPH;
++    }
++    if event.get_modifier_state("Hyper") {
++        state |= ModifiersState::HYPER;
++    }
+ 
+     state
+ }
+@@ -229,6 +244,21 @@ pub fn mouse_modifiers(event: &MouseEvent) -> ModifiersState {
+     if event.meta_key() {
+         state |= ModifiersState::SUPER;
+     }
++    if event.get_modifier_state("CapsLock") {
++        state |= ModifiersState::CAPS_LOCK;
++    }
++    if event.get_modifier_state("NumLock") {
++        state |= ModifiersState::NUM_LOCK;
++    }
++    if event.get_modifier_state("ScrollLock") {
++        state |= ModifiersState::SCROLL_LOCK;
++    }
++    if event.get_modifier_state("AltGraph") {
++        state |= ModifiersState::ALT_GRAPH;
++    }
++    if event.get_modifier_state("Hyper") {
++        state |= ModifiersState::HYPER;
++    }
+ 
+     state
+ }
+diff --git a/src/platform_impl/macos/event.rs b/src/platform_impl/macos/event.rs
+index 9b7f35b02..a92d08617 100644
+--- a/src/platform_impl/macos/event.rs
++++ b/src/platform_impl/macos/event.rs
+@@ -331,6 +331,11 @@ pub(super) fn event_mods(event: &NSEvent) -> Modifiers {
+     pressed_mods.set(ModifiersKeys::LSUPER, flags.contains(NX_DEVICELCMDKEYMASK));
+     pressed_mods.set(ModifiersKeys::RSUPER, flags.contains(NX_DEVICERCMDKEYMASK));
+ 
++    state.set(
++        ModifiersState::CAPS_LOCK,
++        flags.contains(NSEventModifierFlags::NSEventModifierFlagCapsLock),
++    );
++
+     Modifiers { state, pressed_mods }
+ }
+ 
+diff --git a/src/platform_impl/windows/keyboard_layout.rs b/src/platform_impl/windows/keyboard_layout.rs
+index 6b4488b58..c4aa8c1bd 100644
+--- a/src/platform_impl/windows/keyboard_layout.rs
++++ b/src/platform_impl/windows/keyboard_layout.rs
+@@ -64,6 +64,10 @@ fn key_pressed(vkey: VIRTUAL_KEY) -> bool {
+     unsafe { (GetKeyState(vkey as i32) & (1 << 15)) == (1 << 15) }
+ }
+ 
++fn key_toggled(vkey: VIRTUAL_KEY) -> bool {
++    unsafe { (GetKeyState(vkey as i32) & 0x01) != 0 }
++}
++
+ const NUMPAD_VKEYS: [VIRTUAL_KEY; 16] = [
+     VK_NUMPAD0,
+     VK_NUMPAD1,
+@@ -292,6 +296,10 @@ impl LayoutCache {
+         mods.set(ModifiersState::CONTROL, key_pressed(VK_CONTROL) && !filter_out_altgr);
+         mods.set(ModifiersState::ALT, key_pressed(VK_MENU) && !filter_out_altgr);
+         mods.set(ModifiersState::SUPER, key_pressed(VK_LWIN) || key_pressed(VK_RWIN));
++        mods.set(ModifiersState::CAPS_LOCK, key_toggled(VK_CAPITAL));
++        mods.set(ModifiersState::NUM_LOCK, key_toggled(VK_NUMLOCK));
++        mods.set(ModifiersState::SCROLL_LOCK, key_toggled(VK_SCROLL));
++        mods.set(ModifiersState::ALT_GRAPH, filter_out_altgr);
+         mods
+     }
+ 

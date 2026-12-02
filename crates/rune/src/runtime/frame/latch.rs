@@ -21,7 +21,7 @@ impl RuntimeCore {
         ordered: bool,
     ) -> (bool, Option<std::num::NonZeroU64>) {
         stall.end_named("an `update` closure");
-        let stale = changed || one.frame_work() || one.cold().is_some_and(|cold| cold.window_frame.is_some()) || one.cold().is_some_and(|cold| cold.srgb_blend.is_some_and(|b| b != self.paint.srgb_blend()) || cold.font_smoothing.is_some_and(|m| m != self.text.font_smoothing()))
+        let stale = changed || one.frame_work() || one.cold().is_some_and(|cold| cold.window_frame.is_some()) || one.cold().is_some_and(|cold| cold.srgb_blend.is_some_and(|b| b != self.paint.srgb_blend()) || cold.font_smoothing.is_some_and(|m| m != self.text.font_smoothing()) || (cold.wheel_glide == Some(false) && self.scroll.has_active_wheel_ease()))
             || self.changes_families(&one)
             || (one.blur && self.kbd.focus.path().is_some())
             || (one.cold().is_some_and(|cold| cold.cancel_pointer) && self.has_pointer_activity())
@@ -127,8 +127,11 @@ impl RuntimeCore {
             self.copy_image_result(id, Err(crate::CopyImageError::Superseded));
         }
         if let Some(mut copy) = tx.take_cold(|cold| &mut cold.copy) {
-            if let Some(prev_id) = self.copy_request.as_mut().and_then(crate::ClipboardWrite::take_copy_image_id) {
-                self.copy_image_result(prev_id, Err(crate::CopyImageError::Superseded));
+            if let Some(prev) = self.copy_request.as_mut() {
+                prev.fire_lost();
+                if let Some(prev_id) = prev.take_copy_image_id() {
+                    self.copy_image_result(prev_id, Err(crate::CopyImageError::Superseded));
+                }
             }
             if let Some(cb) = tx.take_cold(|cold| &mut cold.copy_image_callback).and_then(|cb| cb.take()) {
                 self.edit.next_clipboard_read += 1;
@@ -161,6 +164,19 @@ impl RuntimeCore {
             self.edit.clipboard_reads.push((self.edit.next_clipboard_read, read));
             self.edit.read_requests.push(self.edit.next_clipboard_read);
         }
+        for read in tx.take_cold(|cold| &mut cold.clipboard_formats_reads).into_iter().filter_map(|read| read.take()) {
+            self.edit.next_clipboard_read += 1;
+            self.edit.clipboard_formats_reads.push((self.edit.next_clipboard_read, read));
+            self.edit.format_list_requests.push(self.edit.next_clipboard_read);
+        }
+        for (mime, read) in tx.take_cold(|cold| &mut cold.clipboard_format_reads) {
+            if let Some(read) = read.take() {
+                self.edit.next_clipboard_read += 1;
+                let id = self.edit.next_clipboard_read;
+                self.edit.clipboard_format_reads.push((id, read));
+                self.edit.format_read_requests.push((id, mime));
+            }
+        }
         self.latch_popups(app, tx);
         for request in tx.take_cold(|cold| &mut cold.file_dialogs).into_iter().filter_map(|call| call.take()) {
             self.request_file_dialog(request);
@@ -170,9 +186,12 @@ impl RuntimeCore {
         if let Some((sans, mono)) = tx.take_cold(|cold| &mut cold.font_families) { self.set_font_families(&sans, &mono); }
         if let Some(emoji) = tx.take_cold(|cold| &mut cold.emoji_family) { self.set_emoji_family(emoji.as_deref()); }
         if let Some(srgb) = tx.take_cold(|cold| &mut cold.srgb_blend) { self.set_srgb_blend(srgb); }
+        if let Some(on) = tx.take_cold(|cold| &mut cold.wheel_glide) { self.set_wheel_glide(on); }
+        if let Some(curve) = tx.take_cold(|cold| &mut cold.wheel_curve) { self.set_wheel_curve(curve); }
         if let Some(rewind) = tx.take_cold(|cold| &mut cold.rewind) { self.motion.set_rewind(rewind); }
         self.latch_focus(tx);
         if tx.take_cold(|cold| &mut cold.cancel_pointer) { self.cancel_pointer(); }
+        if tx.take_cold(|cold| &mut cold.recover_panic) { self.recover_panic_at(self.now_clock()); }
         if let Some(mode) = tx.pointer_mode_set.take() { self.set_pointer_mode(mode); }
         if let Some(title) = tx.take_cold(|cold| &mut cold.title) { self.host.window_title.set(title); }
         if let Some(scheme) = tx.take_cold(|cold| &mut cold.color_scheme) { self.host.window_color_scheme = Some(scheme); }
@@ -180,6 +199,7 @@ impl RuntimeCore {
         if let Some(anchor) = tx.take_cold(|cold| &mut cold.resize_anchor) { self.host.resize_anchor = anchor; self.host.window_resize_anchor = Some(anchor); }
         if let Some(limits) = tx.take_cold(|cold| &mut cold.window_size_limits) { self.host.window_size_limits = Some(limits); }
         if let Some(ratio) = tx.take_cold(|cold| &mut cold.window_aspect_ratio) { self.host.window_aspect_ratio = Some(ratio); }
+        if let Some(keep_awake) = tx.take_cold(|cold| &mut cold.keep_awake) { self.host.keep_awake = keep_awake; self.host.window_keep_awake = Some(keep_awake); }
 
         if let Some(path) = tx.take_cold(|cold| &mut cold.represented_file) { self.host.represented_file.set(crate::window::spec::normalize_represented_file(path)); }
         if let Some(edited) = tx.take_cold(|cold| &mut cold.document_edited) { self.host.document_edited.set(edited); }
@@ -201,7 +221,7 @@ impl RuntimeCore {
     pub(in crate::runtime) fn transaction(&self, app: &dyn ViewDriver) -> Tx {
         let focused_at = self.focused_index();
         let focused_link = focused_at.and_then(|i| self.edit.focused_link_id(&self.tree.nodes[i]));
-        let mut tx = Tx { mods: self.kbd.held_mods, selection: self.selection_snapshot(app),
+        let mut tx = Tx { mods: self.kbd.held_mods, key_modifier_state: self.kbd.key_modifier_state, selection: self.selection_snapshot(app),
             input_time: crate::input::time::current(), clock: self.polled_at(), scale: self.env.scale, focus_visible: self.kbd.focus.keyboard(),
             focused: self.focused_key_at(focused_at), focused_path: self.kbd.focus.owned(), focused_link, hover: self.hover_snapshot(),
             assistive: self.host.a11y.is_some() || cfg!(target_arch = "wasm32"), window_hidden: !self.live_visible(), window_maximized: self.host.maximized, pointer_mode: self.pointer_mode(), raw_pointer: self.share_raw_pointer(), ..Tx::default() };

@@ -776,6 +776,11 @@ impl RuntimeCore {
             // A horizontal viewport doesn't move vertically, even with content taller than it.
             let overflow = if axes.y() { self.scroll_overflow(i) } else { 0.0 };
             if let Some(active) = self.step_touch_scroll(id, overflow, dt, false) {
+                if !active && sp.stick_bottom && self.pointer.touch_scroll().is_none()
+                    && let Some(st) = self.scroll.scrolls.get_mut(&id)
+                {
+                    st.land(true);
+                }
                 moving |= active;
                 continue;
             }
@@ -795,10 +800,13 @@ impl RuntimeCore {
                     st.offset = laid.filter(|&end| st.offset <= end + 1e-6).map_or(st.max, |end| st.max.min(end));
                     if (st.offset - before).abs() > 1e-6 { st.note_source(crate::ScrollSource::Programmatic); }
                 }
-                ScrollMode::Glide { .. } => {
+                ScrollMode::Glide { direct, .. } => {
                     let before = st.offset;
                     moving |= scroll_bottom::glide(st, dt);
-                    if (st.offset - before).abs() > 1e-6 { st.note_source(crate::ScrollSource::Programmatic); }
+                    if direct { st.moved(); }
+                    if (st.offset - before).abs() > 1e-6 {
+                        st.note_source(if direct { crate::ScrollSource::Direct } else { crate::ScrollSource::Programmatic });
+                    }
                 }
                 ScrollMode::Momentum { v, .. } if v.abs() > 1.0 => {
                     let before = st.offset;

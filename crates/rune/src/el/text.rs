@@ -161,26 +161,27 @@ impl El {
     /// Outlines the glyphs with a stroke `width` points wide in `color`, centered on each
     /// glyph's outline and drawn under the fill, as a stroke paint under a fill paint draws
     /// outlined text: half the width shows outside the letters. Joins are mitered (limit 4) and
-    /// the advances don't change. A width that isn't positive removes it.
+    /// the advances don't change. A width that isn't positive removes it. [`El::text_stroke`]
+    /// instead draws its whole width outside the glyphs.
     ///
     /// ```no_run
     /// # use rune::{Color, TextStyle, text};
     /// let title = text("OUTLINED").font(TextStyle::new(48.0, 900.0)).color(Color::BLACK)
-    ///     .text_stroke(6.0, Color::WHITE);
+    ///     .text_outline(6.0, Color::WHITE);
     /// ```
-    pub fn text_stroke(self, width: f32, color: Color) -> Self {
-        self.with_text_stroke(width, color, false)
+    pub fn text_outline(self, width: f32, color: Color) -> Self {
+        self.with_text_outline(width, color, false)
     }
-    /// [`El::text_stroke`] drawn over the fill instead of under it, as CSS
+    /// [`El::text_outline`] drawn over the fill instead of under it, as CSS
     /// `-webkit-text-stroke` draws: the whole width shows and covers the fill's edge.
-    pub fn text_stroke_over(self, width: f32, color: Color) -> Self {
-        self.with_text_stroke(width, color, true)
+    pub fn text_outline_over(self, width: f32, color: Color) -> Self {
+        self.with_text_outline(width, color, true)
     }
-    fn with_text_stroke(mut self, width: f32, color: Color, over: bool) -> Self {
+    fn with_text_outline(mut self, width: f32, color: Color, over: bool) -> Self {
         if let Some(t) = &mut self.text {
-            let stroke = (width > 0.0 && width.is_finite()).then_some(text_spec::TextStroke { width, color, over });
-            if t.cold.stroke != stroke {
-                t.cold.stroke = stroke;
+            let outline = (width > 0.0 && width.is_finite()).then_some(text_spec::TextOutline { width, color, over });
+            if t.cold.outline != outline {
+                t.cold.outline = outline;
             }
         }
         self
@@ -281,6 +282,110 @@ impl El {
             let points = if points == 0.0 { 0.0 } else { points };
             if t.cold.text_indent != points {
                 t.cold.text_indent = points;
+            }
+        }
+        self
+    }
+    /// Outlines each glyph by `width` points outside its contour in `color`, drawn behind the
+    /// glyph fills (matching CSS `paint-order: stroke fill`) so neighbouring glyphs never cover
+    /// each other's fills and thin strokes stay crisp.
+    ///
+    /// `width` is clamped to `0.0..=16.0` points; non-finite, non-positive, or transparent
+    /// values clear any existing stroke without allocating cold text state on plain text.
+    #[inline]
+    pub fn text_stroke(mut self, width: f32, color: Color) -> Self {
+        self.set_text_stroke(width, color);
+        self
+    }
+    /// [`El::text_stroke`] in place.
+    #[inline]
+    pub fn set_text_stroke(&mut self, width: f32, color: Color) -> &mut Self {
+        if let Some(t) = &mut self.text {
+            if width.is_finite() && width > 0.0 && color.a > 0.0 {
+                let next = Some(text_spec::TextStroke::new(
+                    width.min(text_spec::MAX_TEXT_STROKE_WIDTH),
+                    color,
+                ));
+                if t.cold.text_stroke != next {
+                    t.cold.text_stroke = next;
+                }
+            } else if let Some(cold) = t.cold.get_mut_if_some() {
+                cold.text_stroke = None;
+            }
+        }
+        self
+    }
+    /// Draws a CSS-style drop shadow behind each glyph, offset by `(dx, dy)` points with CSS
+    /// blur radius `blur` (`blur = 2σ`, clamped to `0.0..=32.0`; `0.0` draws a crisp hard drop
+    /// shadow). Repeated calls stack shadows in order. Non-finite parameters or transparent
+    /// colours are ignored without allocating cold text state.
+    #[inline]
+    pub fn text_shadow(mut self, dx: f32, dy: f32, blur: f32, color: Color) -> Self {
+        self.add_text_shadow(text_spec::TextShadow::new(dx, dy, blur, color));
+        self
+    }
+    /// Appends multiple glyph drop shadows (see [`El::text_shadow`]).
+    pub fn text_shadows(mut self, shadows: impl IntoIterator<Item = text_spec::TextShadow>) -> Self {
+        for sh in shadows {
+            self.add_text_shadow(sh);
+        }
+        self
+    }
+    /// Appends one glyph drop shadow in place (see [`El::text_shadow`]).
+    #[inline]
+    pub fn add_text_shadow(&mut self, shadow: text_spec::TextShadow) -> &mut Self {
+        if shadow.x.is_finite()
+            && shadow.y.is_finite()
+            && shadow.blur.is_finite()
+            && shadow.color.a > 0.0
+            && let Some(t) = &mut self.text
+        {
+            let norm = |v: f32| if v == 0.0 { 0.0 } else { v };
+            let sh = text_spec::TextShadow {
+                x: norm(shadow.x),
+                y: norm(shadow.y),
+                blur: norm(shadow.blur.clamp(0.0, text_spec::MAX_TEXT_SHADOW_BLUR)),
+                color: shadow.color,
+            };
+            t.cold.text_shadows.push(sh);
+        }
+        self
+    }
+    /// Removes all glyph drop shadows added via [`El::text_shadow`] or [`El::text_shadows`].
+    #[inline]
+    pub fn clear_text_shadows(&mut self) -> &mut Self {
+        if let Some(t) = &mut self.text
+            && let Some(cold) = t.cold.get_mut_if_some()
+        {
+            cold.text_shadows.clear();
+        }
+        self
+    }
+    /// Fills this text element's glyphs with a linear [`Gradient`](crate::Gradient) mapped across
+    /// the element's text box, matching CSS `background: linear-gradient(...); background-clip:
+    /// text; -webkit-text-fill-color: transparent`.
+    ///
+    /// The gradient spans all wrapped lines seamlessly while preserving kerning, text selection,
+    /// inline spans, [`El::text_stroke`], [`El::text_shadow`], and [`El::opacity`]. Passing an
+    /// empty gradient clears any existing text gradient without allocating cold text state on
+    /// plain text.
+    #[inline]
+    pub fn text_gradient(mut self, gradient: crate::Gradient) -> Self {
+        let next = (!gradient.is_empty()).then_some(gradient);
+        self.set_text_gradient(next);
+        self
+    }
+    /// [`El::text_gradient`] in place; pass `None` or an empty gradient to restore flat ink.
+    #[inline]
+    pub fn set_text_gradient(&mut self, gradient: Option<crate::Gradient>) -> &mut Self {
+        if let Some(t) = &mut self.text {
+            let next = gradient.filter(|g| !g.is_empty()).map(Box::new);
+            if next.is_some() {
+                if t.cold.text_gradient != next {
+                    t.cold.text_gradient = next;
+                }
+            } else if let Some(cold) = t.cold.get_mut_if_some() {
+                cold.text_gradient = None;
             }
         }
         self

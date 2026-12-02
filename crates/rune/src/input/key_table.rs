@@ -23,13 +23,14 @@ pub(crate) struct ModSpec {
     pub win_word: &'static str,
 }
 
-/// Modifiers in `Chord`'s canonical `Display` order: `mod`, `ctrl`, `alt`, `shift`, `super`.
+/// Modifiers in `Chord`'s canonical `Display` order: `mod`, `ctrl`, `alt`, `shift`, `super`, `hyper`.
 pub(crate) const MODS: &[ModSpec] = &[
     ModSpec { chord: ChordMod::Primary, aliases: &["mod", "primary"], glyph: "⌘", word: "Ctrl", win_word: "Ctrl" },
     ModSpec { chord: ChordMod::Ctrl, aliases: &["ctrl", "control"], glyph: "⌃", word: "Ctrl", win_word: "Ctrl" },
     ModSpec { chord: ChordMod::Alt, aliases: &["alt", "option", "opt"], glyph: "⌥", word: "Alt", win_word: "Alt" },
     ModSpec { chord: ChordMod::Shift, aliases: &["shift"], glyph: "⇧", word: "Shift", win_word: "Shift" },
     ModSpec { chord: ChordMod::Super, aliases: &["super", "cmd", "command", "meta", "win", "logo"], glyph: "⌘", word: "Super", win_word: "Win" },
+    ModSpec { chord: ChordMod::Hyper, aliases: &["hyper"], glyph: "Hyper", word: "Hyper", win_word: "Hyper" },
 ];
 
 /// Metadata for one non-character, non-function named key across every input and display layer.
@@ -100,7 +101,11 @@ pub(crate) const NAMED_KEYS: &[NamedKeySpec] = &[
     NamedKeySpec::new(ChordKey::Down, Key::Down, NamedKey::ArrowDown, "ArrowDown", &["down", "arrowdown"], "↓", "↓").script("Down"),
     NamedKeySpec::new(ChordKey::ContextMenu, Key::ContextMenu, NamedKey::ContextMenu, "ContextMenu", &["contextmenu", "menu"], "Menu", "Menu").overlay("≣"),
     NamedKeySpec::new(ChordKey::PrintScreen, Key::PrintScreen, NamedKey::PrintScreen, "PrintScreen", &["printscreen", "prtsc"], "Print Screen", "Print Screen").overlay("PrtSc"),
+    NamedKeySpec::new(ChordKey::CapsLock, Key::CapsLock, NamedKey::CapsLock, "CapsLock", &["capslock"], "⇪", "Caps Lock").overlay("Caps"),
+    NamedKeySpec::new(ChordKey::NumLock, Key::NumLock, NamedKey::NumLock, "NumLock", &["numlock"], "Num Lock", "Num Lock").overlay("NumLk"),
     NamedKeySpec::new(ChordKey::ScrollLock, Key::ScrollLock, NamedKey::ScrollLock, "ScrollLock", &["scrolllock"], "Scroll Lock", "Scroll Lock").overlay("ScrLk"),
+    NamedKeySpec::new(ChordKey::ModeChange, Key::ModeChange, NamedKey::ModeChange, "ModeChange", &["modechange"], "Mode Change", "Mode Change").overlay("Mode"),
+    NamedKeySpec::new(ChordKey::GroupNext, Key::GroupNext, NamedKey::GroupNext, "GroupNext", &["groupnext"], "Group Next", "Group Next").overlay("Grp"),
     NamedKeySpec::new(ChordKey::Pause, Key::Pause, NamedKey::Pause, "Pause", &["pause", "break"], "Pause", "Pause"),
     NamedKeySpec::new(ChordKey::Media(MediaKey::PlayPause), Key::Media(MediaKey::PlayPause), NamedKey::MediaPlayPause, "MediaPlayPause", &["mediaplaypause", "playpause"], "⏯", "Play/Pause"),
     NamedKeySpec::new(ChordKey::Media(MediaKey::Play), Key::Media(MediaKey::Play), NamedKey::MediaPlay, "MediaPlay", &["mediaplay"], "▶", "Play"),
@@ -172,6 +177,7 @@ pub(crate) const fn mod_spec(m: ChordMod) -> &'static ModSpec {
         ChordMod::Alt => &MODS[2],
         ChordMod::Shift => &MODS[3],
         ChordMod::Super => &MODS[4],
+        ChordMod::Hyper => &MODS[5],
     }
 }
 

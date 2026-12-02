@@ -146,6 +146,46 @@ pub(crate) struct InlineAnchor {
     pub(crate) trailing: bool,
 }
 
+/// Maximum authored glyph stroke width in points (`El::text_stroke`).
+pub(crate) const MAX_TEXT_STROKE_WIDTH: f32 = 16.0;
+/// Maximum authored glyph shadow blur radius in points (`El::text_shadow`).
+pub(crate) const MAX_TEXT_SHADOW_BLUR: f32 = 32.0;
+
+/// A glyph outline stroke drawn behind the text fill ([`El::text_stroke`](crate::El::text_stroke)).
+///
+/// `width` is the outer outline thickness in points (clamped to `0.0..=16.0`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct TextStroke {
+    pub width: f32,
+    pub color: Color,
+}
+
+impl TextStroke {
+    pub const fn new(width: f32, color: Color) -> Self {
+        Self { width, color }
+    }
+}
+
+/// A CSS-style drop shadow drawn behind text glyphs ([`El::text_shadow`](crate::El::text_shadow)).
+///
+/// `x` and `y` are the shadow offset in points (positive right/down). `blur` is the CSS
+/// `text-shadow` blur radius in points (`blur = 2σ`, clamped to `0.0..=32.0`; `0.0` draws a
+/// crisp hard drop shadow).
+#[derive(Clone, Copy, Debug, PartialEq, Default)]
+pub struct TextShadow {
+    pub x: f32,
+    pub y: f32,
+    /// Twice the Gaussian's standard deviation, in points (CSS blur radius).
+    pub blur: f32,
+    pub color: Color,
+}
+
+impl TextShadow {
+    pub const fn new(x: f32, y: f32, blur: f32, color: Color) -> Self {
+        Self { x, y, blur, color }
+    }
+}
+
 /// Trailing child placed on a text element's last line when it fits, or on a new trailing-aligned
 /// line below otherwise (`El::trailing_on_last_line`).
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -222,14 +262,21 @@ pub(crate) struct TextCold {
     pub(crate) pill_colors: Option<(Color, Option<Color>)>,
     /// Visual palette for rich block and inline decorations; the default's when unset.
     pub(crate) rich_style: Option<crate::edit::RichStyle>,
+    /// Glyph outline stroke drawn behind fills (`El::text_stroke`).
+    pub(crate) text_stroke: Option<TextStroke>,
+    /// Glyph drop shadows drawn behind stroke and fills (`El::text_shadow`).
+    pub(crate) text_shadows: Vec<TextShadow>,
+    pub(crate) code_block_style: crate::edit::CodeBlockStyle,
+    /// Linear gradient clipped to this element's glyphs (`El::text_gradient`).
+    pub(crate) text_gradient: Option<Box<crate::Gradient>>,
     pub(crate) secure_revealed: bool,
-    /// See [`El::text_stroke`](crate::El::text_stroke).
-    pub(crate) stroke: Option<TextStroke>,
+    /// See [`El::text_outline`](crate::El::text_outline).
+    pub(crate) outline: Option<TextOutline>,
 }
 
-/// An outline drawn round a text's glyphs ([`El::text_stroke`](crate::El::text_stroke)).
+/// An outline drawn round a text's glyphs ([`El::text_outline`](crate::El::text_outline)).
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(crate) struct TextStroke {
+pub(crate) struct TextOutline {
     /// Points wide, centered on the glyphs' outlines.
     pub(crate) width: f32,
     pub(crate) color: Color,
@@ -273,8 +320,12 @@ impl Empty for TextCold {
         isolates: Vec::new(),
         pill_colors: None,
         rich_style: None,
+        text_stroke: None,
+        text_shadows: Vec::new(),
+        code_block_style: crate::edit::CodeBlockStyle::DEFAULT,
+        text_gradient: None,
         secure_revealed: false,
-        stroke: None,
+        outline: None,
     };
 }
 
@@ -345,6 +396,7 @@ impl TextSpec {
             content: &self.content,
             spans: &self.spans,
             blocks: &self.cold.blocks,
+            code_block: self.cold.code_block_style.layout(),
             pills: &self.cold.pills,
             span_boxes: &self.cold.span_boxes,
             inline_boxes: &self.cold.inline_boxes,
@@ -364,6 +416,41 @@ impl TextSpec {
     /// The palette its rich decorations draw in.
     pub(crate) fn rich_style(&self) -> crate::edit::RichStyle {
         self.cold.rich_style.unwrap_or_default()
+    }
+
+    /// Whether this text fills its glyphs with a linear gradient (`El::text_gradient`).
+    #[inline]
+    pub(crate) fn has_text_gradient(&self) -> bool {
+        self.cold.get().is_some_and(|c| c.text_gradient.as_deref().is_some_and(|g| !g.is_empty()))
+    }
+
+    /// Whether this text carries a visible glyph outline stroke or drop shadow.
+    #[inline]
+    pub(crate) fn has_glyph_effects(&self) -> bool {
+        self.cold.get().is_some_and(|c| {
+            c.text_stroke.is_some_and(|st| st.width > 0.0 && st.color.a > 0.0)
+                || c.text_shadows.iter().any(|sh| sh.color.a > 0.0)
+        })
+    }
+
+    /// Maximum outward visual bleed in points caused by `text_stroke` and `text_shadows` beyond
+    /// normal glyph bounds (`0.0` for plain text).
+    #[inline]
+    pub(crate) fn effect_bleed_pt(&self) -> f32 {
+        let Some(cold) = self.cold.get() else { return 0.0 };
+        let stroke = cold
+            .text_stroke
+            .filter(|st| st.width > 0.0 && st.color.a > 0.0)
+            .map_or(0.0, |st| st.width);
+        let shadow = cold
+            .text_shadows
+            .iter()
+            .filter(|sh| sh.color.a > 0.0)
+            .fold(0.0f32, |acc, sh| {
+                acc.max(sh.x.abs().max(sh.y.abs()) + sh.blur * 1.5 + stroke)
+            });
+        let bleed = stroke.max(shadow);
+        if bleed > 0.0 { bleed + 1.0 } else { 0.0 }
     }
 }
 impl std::fmt::Debug for TextSpec {
@@ -469,7 +556,7 @@ impl TextSpec {
             && self.max_lines == 0 && self.cold.live.is_none() && self.cold.advance_in.is_none()
             && self.cold.inline_boxes.is_empty()
             && self.cold.trailing_last_line.is_none()
-            && (self.by_line || matches!(self.dir, TextDir::Plaintext(_)) || self.content.contains('\n'))
+            && (self.by_line || matches!(self.dir, TextDir::Plaintext(_)) || self.content.contains('\n') || (!self.cold.code_block_style.layout().is_default() && self.cold.blocks.contains(&crate::edit::Block::Code)))
     }
 
     /// Zeroizes the shown string (spare capacity included) and shows `content` instead.

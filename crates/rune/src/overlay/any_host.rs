@@ -498,7 +498,17 @@ impl AnyHost for OverlayHost {
                 core.dirty = true;
                 core.release_frame_hold();
             }
+            WindowEvent::CursorEntered { .. } if input_enabled => {
+                #[cfg(all(unix, not(target_os = "macos"), not(any(target_os = "ios", target_os = "tvos")), not(target_os = "android")))]
+                if let Some(window) = core.live_window() {
+                    crate::platform::wayland::pointer::note_window_enter(window);
+                }
+            }
             WindowEvent::CursorMoved { position, .. } if input_enabled => {
+                #[cfg(all(unix, not(target_os = "macos"), not(any(target_os = "ios", target_os = "tvos")), not(target_os = "android")))]
+                if let Some(window) = core.live_window() {
+                    crate::platform::wayland::pointer::note_window_motion(window, position.x, position.y);
+                }
                 let input_scale = app.rt().input_scale();
                 let (x, y) = (position.x as f32 / input_scale, position.y as f32 / input_scale);
                 #[cfg(target_os = "macos")]
@@ -530,6 +540,12 @@ impl AnyHost for OverlayHost {
                 }
             }
             WindowEvent::Touch(touch) if input_enabled => {
+                #[cfg(all(unix, not(target_os = "macos"), not(any(target_os = "ios", target_os = "tvos")), not(target_os = "android")))]
+                if matches!(touch.phase, winit::event::TouchPhase::Started | winit::event::TouchPhase::Moved)
+                    && let Some(window) = core.live_window()
+                {
+                    crate::platform::wayland::pointer::note_window_motion(window, touch.location.x, touch.location.y);
+                }
                 let is_edge = matches!(
                     touch.phase,
                     winit::event::TouchPhase::Started
@@ -552,7 +568,13 @@ impl AnyHost for OverlayHost {
                     core.release_frame_hold();
                 }
             }
-            WindowEvent::Focused(_) => {
+            WindowEvent::Focused(focused) => {
+                #[cfg(all(unix, not(target_os = "macos"), not(any(target_os = "ios", target_os = "tvos")), not(target_os = "android")))]
+                if let Some(window) = core.live_window() {
+                    crate::platform::wayland::pointer::note_window_focus(window, focused);
+                }
+                #[cfg(not(all(unix, not(target_os = "macos"), not(any(target_os = "ios", target_os = "tvos")), not(target_os = "android"))))]
+                let _ = focused;
                 host_events::refresh_focus_preferences(app.rt_mut(), None);
                 core.dirty = true;
                 core.release_frame_hold();
@@ -743,10 +765,9 @@ impl AnyHost for OverlayHost {
     }
     #[cfg(all(unix, not(target_os = "macos"), not(any(target_os = "ios", target_os = "tvos")), not(target_os = "android")))]
     fn primary_text_wanted(&mut self, source: u64) -> bool {
-        // Built as a clipboard reply is delivered: now when hidden, else on the next frame.
         #[cfg(target_os = "linux")]
         if self.app.rt_mut().primary_text_wanted(source) {
-            self.core.clipboard_due(self.app.as_mut());
+            self.core.primary_due(self.app.as_mut());
             return true;
         }
         #[cfg(not(target_os = "linux"))]
@@ -774,6 +795,9 @@ impl PendingOverlay for OverlayHost {
     fn inherit_wheel_glide(&mut self, on: bool) {
         OverlayHost::inherit_wheel_glide(self, on);
     }
+    fn inherit_wheel_curve(&mut self, curve: crate::WheelCurve) {
+        OverlayHost::inherit_wheel_curve(self, curve);
+    }
     fn inherit_wheel_line(&mut self, points: Option<f32>) {
         OverlayHost::inherit_wheel_line(self, points);
     }
@@ -790,6 +814,10 @@ impl PendingOverlay for OverlayHost {
     #[cfg(test)]
     fn wheel_glide(&self) -> bool {
         self.app.rt().wheel_glide()
+    }
+    #[cfg(test)]
+    fn wheel_curve(&self) -> crate::WheelCurve {
+        self.app.rt().wheel_curve()
     }
     #[cfg(test)]
     fn wheel_line(&self) -> Option<f32> {

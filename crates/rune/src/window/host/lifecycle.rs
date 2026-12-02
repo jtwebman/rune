@@ -193,6 +193,23 @@ impl Host {
         }
     }
 
+    pub(in crate::window) fn set_keep_awake(&mut self, keep_awake: bool) {
+        self.native_handle.set_keep_awake_state(keep_awake);
+        if self.app.rt_mut().set_keep_awake(keep_awake) {
+            if let Some(w) = self.win.as_ref().filter(|_| self.life.shown()) {
+                w.request_redraw();
+            }
+        }
+        let window = self.win.as_ref().filter(|_| self.life.shown() && !self.life.finished()).map(|w| &*w.window);
+        self.idle_inhibit.set_requested(keep_awake, window, self.wayland);
+    }
+
+    pub(in crate::window) fn sync_keep_awake(&mut self) {
+        let shown = self.life.shown() && !self.life.finished();
+        let window = self.win.as_ref().filter(|_| shown).map(|w| &*w.window);
+        self.idle_inhibit.set_shown(shown, window, self.wayland);
+    }
+
     pub(in crate::window) fn set_exclude_from_capture(&mut self, exclude: bool) {
         self.exclude_from_capture = Some(exclude);
         let Some(w) = &self.win else { return };
@@ -374,6 +391,8 @@ impl Host {
     /// Applies everything other threads asked for since the last wake-up. A `wake` polls a
     /// hidden window first, so a reveal in the same turn sees what `poll` changed.
     pub(in crate::window) fn drain(&mut self, event_loop: &ActiveEventLoop, wake: bool) {
+        #[cfg(x11)]
+        crate::platform::x11::drag_source::pump();
         if self.poll_gpu_loss() {
             self.drain_terminal(event_loop, wake);
             return;
@@ -381,6 +400,10 @@ impl Host {
         let _ = self.app.rt_mut().take_hold_frame();
         let shown = self.shown_win().is_some();
         let stale_before = self.app.rt().needs_commit();
+        #[cfg(target_os = "linux")]
+        if self.app.rt().edit.primary.wanted {
+            self.app.driver(|rt, app| rt.serve_primary(app));
+        }
         let clipboard = self.clipboard.receive_core(self.app.rt_mut());
         let answered = self.app.popup_answer(&mut self.popup) | self.file_dialog.answer_core(self.app.rt_mut());
         let (requests, had_updates, updated) = self.app.drain_window(&self.shortcuts, &mut self.menus);
@@ -521,6 +544,7 @@ impl Host {
         self.apply_tx_resize_anchor();
         self.apply_tx_size_limits();
         self.apply_tx_aspect_ratio();
+        self.apply_tx_keep_awake();
 
         if !self.gpu_loss_failed() {
             self.apply_tx_window_backdrop();

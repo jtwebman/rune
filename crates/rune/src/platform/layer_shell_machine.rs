@@ -35,6 +35,8 @@ pub(crate) mod touch {
         Press,
         Release,
         Leave,
+        /// Ends the active press or drag as cancelled without a release or drop.
+        Cancel,
     }
 
     /// The finger after `event`, and the input the caller queues.
@@ -49,10 +51,10 @@ pub(crate) mod touch {
                 *state = State::Up;
                 Effects::two(Effect::Release, Effect::Leave)
             }
-            // Leave before releasing, so the gesture isn't a click where the finger landed.
+            // Cancel ends the active press or drag as cancelled without delivering a click or drop.
             (State::Down { .. }, Event::Cancel) => {
                 *state = State::Up;
-                Effects::two(Effect::Leave, Effect::Release)
+                Effects::one(Effect::Cancel)
             }
             (_, Event::Gone) => {
                 *state = State::Up;
@@ -147,19 +149,19 @@ pub(crate) mod idle_inhibit;
 pub(crate) mod key_watchdog;
 pub(crate) mod keyboard;
 pub(crate) mod output;
+pub(crate) mod outside;
+pub(crate) mod placement;
 pub(crate) mod pointer;
 pub(crate) mod readiness;
 pub(crate) mod repeat;
+pub(crate) mod scale;
 pub(crate) mod text_input;
 
-/// The `zwlr_layer_surface_v1.set_exclusive_zone` value for `placement`: `-1` lets a full-screen
-/// overlay cover bars and other surfaces that reserve space; other placements keep `0` so they
-/// neither reserve space nor ignore other surfaces' exclusive zones.
+/// The `zwlr_layer_surface_v1.set_exclusive_zone` value for `placement` and `zone`:
+/// `ExclusiveZone::Auto` uses `-1` for `OverlayPlacement::FullScreen` and `0` otherwise.
+#[cfg_attr(not(test), allow(dead_code))]
 pub(crate) fn exclusive_zone(placement: Option<crate::OverlayPlacement>) -> i32 {
-    match placement {
-        Some(crate::OverlayPlacement::FullScreen) => -1,
-        Some(crate::OverlayPlacement::Edge { .. } | crate::OverlayPlacement::Rect { .. }) | None => 0,
-    }
+    crate::ExclusiveZone::Auto.resolve(placement)
 }
 
 /// Dead-connection decisions for a Wayland layer surface and its socket watch thread, kept

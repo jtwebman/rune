@@ -55,6 +55,10 @@ pub(crate) trait WindowApp {
     fn inspect_frame(&mut self);
     fn text_idle_owed(&self) -> bool;
     fn text_idle_turn(&mut self) -> bool;
+    #[cfg(all(debug_assertions, not(target_os = "android")))]
+    fn has_dev_state(&self) -> bool;
+    #[cfg(all(debug_assertions, not(target_os = "android")))]
+    fn save_dev_state(&self) -> Option<Vec<u8>>;
 }
 
 impl DriverBridge for dyn WindowApp + '_ {
@@ -136,11 +140,14 @@ pub(in crate::window) fn test_app_with_requests<S: 'static>(
         on_reopen: None,
         on_power: None,
         on_open_args: None,
+        on_spotlight_open: None,
         on_geometry: None,
         on_placement: None,
         turn_scope: None,
         keep_layout: None,
         kept_layout: None,
+        #[cfg(all(debug_assertions, not(target_os = "android")))]
+        dev_state: None,
     })
 }
 
@@ -158,12 +165,15 @@ pub(crate) struct TypedWindowApp<S: 'static> {
     pub(super) on_reopen: Option<fn(&mut S, bool, &mut Tx) -> bool>,
     pub(super) on_power: Option<crate::power::OnPower<S>>,
     pub(super) on_open_args: Option<crate::open_url::incoming::OnOpenArgs<S>>,
+    pub(super) on_spotlight_open: Option<crate::spotlight::OnSpotlightOpen<S>>,
     pub(super) on_geometry: Option<crate::window::geometry::OnWindowGeometry<S>>,
     pub(super) on_placement: Option<crate::window::placement::OnPlacement<S>>,
     pub(super) turn_scope: Option<TurnScope<S>>,
     /// `App::layout_seed`'s keeper, and the seed it was last given (or the launch's own).
     pub(super) keep_layout: Option<Box<dyn FnMut(crate::LayoutSeed)>>,
     pub(super) kept_layout: Option<crate::LayoutSeed>,
+    #[cfg(all(debug_assertions, not(target_os = "android")))]
+    pub(super) dev_state: Option<crate::app::DevState<S>>,
 }
 
 impl<S: 'static> TypedWindowApp<S> {
@@ -182,11 +192,14 @@ impl<S: 'static> TypedWindowApp<S> {
             on_reopen: None,
             on_power: None,
             on_open_args: None,
+            on_spotlight_open: None,
             on_geometry: None,
             on_placement: None,
             turn_scope: None,
             keep_layout: None,
             kept_layout: None,
+            #[cfg(all(debug_assertions, not(target_os = "android")))]
+            dev_state: None,
         }
     }
 
@@ -206,15 +219,21 @@ impl<S: 'static> TypedWindowApp<S> {
             app.on_close_request, app.on_quit_request, app.on_close, app.on_rest, app.on_reopen, app.on_power, app.on_quit, app.turn_scope,
         );
         let on_open_args = app.on_open_args.take();
+        let on_spotlight_open = app.on_spotlight_open.take();
         let on_geometry = app.on_window_geometry;
         let on_placement = app.placement.on_placement;
         let comp = app.compositor.take();
         let (layout_seed, keep_layout) = (app.layout_seed.take(), app.keep_layout.take());
+        #[cfg(all(debug_assertions, not(target_os = "android")))]
+        let dev_state = app.dev_state.take();
         let (spec, state, shared, runtime) = app.into_parts(None);
-        let rt = crate::tooling::runtime_for_configured(&spec, state, spec.size, crate::runtime::Env::default(), waker, Some(runtime));
+        let mut rt = crate::tooling::runtime_for_configured(&spec, state, spec.size, crate::runtime::Env::default(), waker, Some(runtime));
+        rt.core_mut().set_trackpad_momentum(crate::runtime::NATIVE_TRACKPAD_MOMENTUM);
         Self {
-            rt, shared, comp, on_frame_drawn: None, on_close_request, on_quit_request, on_close, on_rest, on_quit, on_reopen, on_power, on_open_args, on_geometry, on_placement, turn_scope,
+            rt, shared, comp, on_frame_drawn: None, on_close_request, on_quit_request, on_close, on_rest, on_quit, on_reopen, on_power, on_open_args, on_spotlight_open, on_geometry, on_placement, turn_scope,
             keep_layout, kept_layout: layout_seed,
+            #[cfg(all(debug_assertions, not(target_os = "android")))]
+            dev_state,
         }
     }
 
@@ -241,19 +260,45 @@ impl<S: 'static> WindowApp for TypedWindowApp<S> {
 
     fn enter_turn(&mut self) -> bool {
         let Some(scope) = self.turn_scope else { return false };
-        #[cfg(feature = "hot")]
-        crate::hot::patched_or_original!("turn_scope::enter", scope.enter, &mut self.rt.state);
-        #[cfg(not(feature = "hot"))]
-        (scope.enter)(&mut self.rt.state);
+        if self.rt.core().panic_recovery_enabled() {
+            let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                #[cfg(feature = "hot")]
+                crate::hot::patched_or_original!("turn_scope::enter", scope.enter, &mut self.rt.state);
+                #[cfg(not(feature = "hot"))]
+                (scope.enter)(&mut self.rt.state);
+            }));
+            if let Err(payload) = res {
+                let (core, mut driver) = self.rt.split_mut();
+                core.handle_caught_panic(&mut driver, crate::PanicPhase::Update, payload);
+            }
+        } else {
+            #[cfg(feature = "hot")]
+            crate::hot::patched_or_original!("turn_scope::enter", scope.enter, &mut self.rt.state);
+            #[cfg(not(feature = "hot"))]
+            (scope.enter)(&mut self.rt.state);
+        }
         true
     }
 
     fn leave_turn(&mut self) {
         if let Some(scope) = self.turn_scope {
-            #[cfg(feature = "hot")]
-            crate::hot::patched_or_original!("turn_scope::leave", scope.leave, &mut self.rt.state);
-            #[cfg(not(feature = "hot"))]
-            (scope.leave)(&mut self.rt.state);
+            if self.rt.core().panic_recovery_enabled() {
+                let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    #[cfg(feature = "hot")]
+                    crate::hot::patched_or_original!("turn_scope::leave", scope.leave, &mut self.rt.state);
+                    #[cfg(not(feature = "hot"))]
+                    (scope.leave)(&mut self.rt.state);
+                }));
+                if let Err(payload) = res {
+                    let (core, mut driver) = self.rt.split_mut();
+                    core.handle_caught_panic(&mut driver, crate::PanicPhase::Update, payload);
+                }
+            } else {
+                #[cfg(feature = "hot")]
+                crate::hot::patched_or_original!("turn_scope::leave", scope.leave, &mut self.rt.state);
+                #[cfg(not(feature = "hot"))]
+                (scope.leave)(&mut self.rt.state);
+            }
         }
     }
 
@@ -398,6 +443,13 @@ impl<S: 'static> WindowApp for TypedWindowApp<S> {
                 menus.drain();
             }
         }
+        if let Some(hook) = self.on_spotlight_open.as_ref() {
+            let _receiving = shortcuts.receiving();
+            for id in self.shared.core.take_spotlight_opens() {
+                self.rt.update(|s, tx| hook(s, id, tx));
+                menus.drain();
+            }
+        }
     }
 
     fn drain_window(&mut self, shortcuts: &crate::shortcuts::Guard, menus: &mut crate::native_menu::MenuGuard) -> (WindowRequests, bool, bool) {
@@ -405,7 +457,7 @@ impl<S: 'static> WindowApp for TypedWindowApp<S> {
         menus.drain();
         let (mut had_updates, mut updated) = (false, false);
         let _receiving = shortcuts.receiving();
-        let requests = self.shared.drain_window_with_args(&mut self.rt, self.on_open_args.as_ref(), |changed| {
+        let requests = self.shared.drain_window_with_args(&mut self.rt, self.on_open_args.as_ref(), self.on_spotlight_open.as_ref(), |changed| {
             had_updates = true;
             updated |= changed;
             menus.drain();
@@ -422,7 +474,7 @@ impl<S: 'static> WindowApp for TypedWindowApp<S> {
     }
 
     fn compositor_animating(&self) -> bool {
-        self.comp.as_ref().is_some_and(|c| c.animating())
+        self.comp.as_ref().is_some_and(|c| c.animating()) || self.rt.frame.compositor_redraw_requested()
     }
 
     fn compositor_draws_own(&self) -> bool {
@@ -452,4 +504,12 @@ impl<S: 'static> WindowApp for TypedWindowApp<S> {
     fn text_idle_owed(&self) -> bool { self.rt.text_idle_owed() }
 
     fn text_idle_turn(&mut self) -> bool { self.rt.text_idle_turn() }
+
+    #[cfg(all(debug_assertions, not(target_os = "android")))]
+    fn has_dev_state(&self) -> bool { self.dev_state.is_some() }
+
+    #[cfg(all(debug_assertions, not(target_os = "android")))]
+    fn save_dev_state(&self) -> Option<Vec<u8>> {
+        self.dev_state.as_ref().map(|ds| ds.save(&self.rt.state))
+    }
 }

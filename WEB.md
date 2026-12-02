@@ -57,7 +57,8 @@ watch mode the script writes `reload.js`, which polls `.stamp` in the same folde
 when a build changes it, and the generated page cache-busts `app.js` and `app_bg.wasm`. A
 failed build leaves the page as it was. Each build stages its files in `.next` and renames them
 into place, so a page loading mid-build gets one build's `app.js` and `app_bg.wasm`. Reloading
-resets the app's state.
+resets the app's state unless the app opts in with `App::dev_state(save, restore)`, which carries
+opaque bytes across `--dev --watch` reloads via `sessionStorage` (no-op in release builds).
 
 ## Your own page
 
@@ -438,13 +439,25 @@ work runs on main-thread 8 ms timer slices instead of fibers) or outside task wo
 all browsers should skip `#[wasm_bindgen(jspi)]` and `start_runners()` and use the `spawn_local` +
 `AppHandle::update` pattern above instead.
 
+## Media playback
+
+The default `web-video` feature enables `Player::url`, `Player::request`, and `Player::audio`.
+`El::video` draws decoded video on WebGPU or WebGL2. Audio playback does not need a view or
+a GPU. Browsers can require a click or key press to start audible playback.
+
+Use a same-origin URL or a host that allows anonymous CORS. HTML media elements cannot send
+custom HTTP headers. If you use `MediaRequest::header`, the player reports `PlayerState::Failed`.
+
+To omit the browser media backend and the video shader, set `default-features = false` without
+adding `web-video`.
+
 ## Scope and verification
 
 By default this target needs WebGPU; enable the opt-in `webgl` feature to fall back to WebGL2
 when WebGPU is unavailable (a page made with `--html` stays readable without either). It has no
 overlays,
-extra windows, native menus, drag-out, native audio/video, built-in HTTP client (see
-[HTTP requests (fetch)](#http-requests-fetch)) or hot patching.
+extra windows, native menus, drag-out, low-level `AudioOutput`, `Recorder`, `Thumbnails`,
+built-in HTTP client (see [HTTP requests (fetch)](#http-requests-fetch)) or hot patching.
 Native configuration types remain source-compatible, but their desktop host paths are not
 used on wasm. Unsupported window requests warn in the console; Show/Open are ignored.
 Full-window apps start on the CPU 2D canvas and hand over to WebGPU/WebGL2 by default (`CpuFirst::Auto`); `App::cpu_first(CpuFirst::Only)` keeps a full-window page on the CPU canvas without requesting WebGPU or WebGL2, `App::cpu_first(CpuFirst::Off)` starts directly on the GPU, and `globalThis.RUNE_CPU_FIRST` (`"0"`/`"off"`, `"only"`, `"auto"`) overrides `App::cpu_first` without a rebuild (`App::web_document` and inline `App::canvas_id` pages always start on the GPU; see [Two canvases while starting](#two-canvases-while-starting) for the page's DOM meanwhile).
@@ -474,6 +487,34 @@ same-field focus stability, continuous-input coalescing and visibility regressio
 Its mobile DPR check exercises the Safari-style CSS-size fallback because Chromium device
 emulation does not scale `devicePixelContentBoxSize`. This is not a real iPhone keyboard,
 dictation, autocorrect or Safari WebGPU test; those still need device verification.
+
+### Driving the mirror from Playwright
+
+In app mode the `[data-rune-a11y]` mirror is click-through (`pointer-events: none`) by default so
+`canvas[data-rune-canvas]` stays the single owner of pointer input, cursors, drags, selection and
+context menus. To run an existing Playwright suite with standard `click()`, `dblclick()`,
+`click({ button: 'right' })`, `hover()`, `check()`, `fill()`, `inputValue()` and `toHaveValue()`
+actionability checks unchanged, opt in before the wasm loads (without rebuilding the app) or via
+`App::web_automation(true)`:
+
+```js
+await page.addInitScript(() => {
+  globalThis.RUNE_AUTOMATION = true;
+});
+```
+
+When `RUNE_AUTOMATION` is enabled (any truthy value other than `"0"`, `"false"` or `"off"`),
+mirrored controls expose `pointer-events: auto` over their layout rectangles, forward pointer and
+secondary-button events to `canvas[data-rune-canvas]` without double-firing `a11y_press`, and
+render mirrored text fields as `<input>` / `<textarea>` elements with synced values (secure
+password fields keep their DOM value empty) and a direct value-replacement path so `fill()`,
+`inputValue()` and `toHaveValue()` work even on unfocused fields.
+
+When running without `RUNE_AUTOMATION`, read assertions against the mirror (`toBeVisible()`,
+`toHaveText()`, `getByRole()`, accessible names, `aria-*` states and `getByTestId()`) work
+directly, while interactions bypass the canvas hit-test with `click({ force: true })` or
+`dispatchEvent('click')` and enter text by focusing the control first and typing with
+`page.keyboard.type(...)`.
 
 The shell follows PLAN's winit-first approach, retaining winit 0.30's rAF and ResizeObserver
 implementation. Unlike research/11's proposed custom shell, it adds a document-aware

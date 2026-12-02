@@ -428,6 +428,8 @@ pub(super) fn prepare_gpu_frame(
     let size = (side.config.width, side.config.height);
     let images_changed = rt.images.pages.iter().any(|p| p.dirty.is_some());
     side.renderer.upload_images(&side.gpu.device, &side.gpu.queue, &mut rt.images);
+    #[cfg(feature = "web-video")]
+    side.renderer.prepare_surfaces(&side.gpu.device, &side.gpu.queue, &rt.surfaces, size);
     side.renderer.set_frame_wake(rt.live_wake());
     // A loop-only step (`runtime/paint/cycle.rs`) writes only the dots it changed; any other frame
     // diffs against the previous instance list (`Damage::plan`) and redraws only changed regions
@@ -437,6 +439,8 @@ pub(super) fn prepare_gpu_frame(
     let swap = side.surface_generation();
     let atlas = crate::window::damage::GlyphAtlas::of(&rt.text.atlas);
     let in_place = !images_changed && !compositor_draws_own;
+    #[cfg(feature = "web-video")]
+    let in_place = in_place && rt.surfaces.is_empty();
     let cycle_ok = tick
         && in_place
         && side.damage.can_patch_loop(&rt.instances, &slots, size, rt.clear_color(), swap, atlas).is_ok();
@@ -717,6 +721,21 @@ struct PageOnly<T>(T);
 // SAFETY: wasm32 without threads: there is one thread, and every callback runs on it.
 #[allow(unsafe_code)]
 unsafe impl<T> Send for PageOnly<T> {}
+
+/// Attaches an externally supplied [`Gpu`] (`App::with_gpu`) to `canvas`, verifying the device is
+/// live and its adapter can present to the canvas surface.
+pub(super) fn adopt_canvas_gpu(gpu: Gpu, canvas: &web_sys::HtmlCanvasElement) -> Result<ReadyGpu, String> {
+    if gpu.is_lost() {
+        return Err("the provided GPU device was lost before the canvas opened".into());
+    }
+    let surface = gpu.instance.create_surface(wgpu::SurfaceTarget::Canvas(canvas.clone()))
+        .map_err(|e| format!("the provided GPU instance could not create a canvas surface: {e}"))?;
+    if !gpu.adapter.is_surface_supported(&surface) {
+        let info = gpu.adapter.get_info();
+        return Err(format!("the provided GPU adapter ({}, {:?}) cannot present to this canvas surface", info.name, info.backend));
+    }
+    Ok(ReadyGpu { gpu, surface, renderer: None })
+}
 
 /// How long the GPU's hand-over frame may take to finish before the page stays on the CPU.
 pub(super) const FINISH_LIMIT: Duration = super::web_math::handover_machine::FINISH_LIMIT;

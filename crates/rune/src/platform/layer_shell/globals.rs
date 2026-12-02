@@ -24,6 +24,7 @@ use wayland_client::protocol::wl_output::{self, WlOutput};
 use wayland_client::protocol::wl_region::WlRegion;
 use wayland_client::protocol::wl_registry::{self, WlRegistry};
 use wayland_client::protocol::wl_seat::WlSeat;
+use wayland_client::protocol::wl_shm::WlShm;
 use wayland_client::protocol::wl_surface::WlSurface;
 use wayland_client::{Connection, Dispatch, DispatchError, EventQueue, Proxy, QueueHandle, WEnum};
 use wayland_protocols::ext::background_effect::v1::client::ext_background_effect_manager_v1::{
@@ -31,8 +32,12 @@ use wayland_protocols::ext::background_effect::v1::client::ext_background_effect
 };
 use wayland_protocols::ext::background_effect::v1::client::ext_background_effect_surface_v1::ExtBackgroundEffectSurfaceV1;
 use wayland_protocols::wp::cursor_shape::v1::client::wp_cursor_shape_manager_v1::WpCursorShapeManagerV1;
+use wayland_protocols::wp::fractional_scale::v1::client::wp_fractional_scale_manager_v1::WpFractionalScaleManagerV1;
 use wayland_protocols::wp::idle_inhibit::zv1::client::zwp_idle_inhibit_manager_v1::ZwpIdleInhibitManagerV1;
+use wayland_protocols::wp::idle_inhibit::zv1::client::zwp_idle_inhibitor_v1::ZwpIdleInhibitorV1;
+use wayland_protocols::wp::single_pixel_buffer::v1::client::wp_single_pixel_buffer_manager_v1::WpSinglePixelBufferManagerV1;
 use wayland_protocols::wp::text_input::zv3::client::zwp_text_input_manager_v3::ZwpTextInputManagerV3;
+use wayland_protocols::wp::viewporter::client::wp_viewporter::WpViewporter;
 use wayland_protocols::xdg::activation::v1::client::xdg_activation_v1::XdgActivationV1;
 use wayland_protocols_plasma::blur::client::org_kde_kwin_blur::OrgKdeKwinBlur;
 use wayland_protocols_plasma::blur::client::org_kde_kwin_blur_manager::OrgKdeKwinBlurManager;
@@ -77,6 +82,20 @@ impl ReleasedOutputs {
     }
 }
 
+/// Backing protocol used to allocate the outside-press catcher's 1x1 transparent pixel.
+pub(super) enum OutsidePixelSource {
+    SinglePixel(WpSinglePixelBufferManagerV1),
+    Shm(WlShm),
+}
+
+fn release_shm(conn: &Connection, shm: WlShm) {
+    if shm.version() >= 2 {
+        shm.release();
+    } else {
+        conn.backend().destroy_object(&shm.id()).ok();
+    }
+}
+
 /// User data tag on `WlOutput` proxies bound by `SharedGlobals` so any `LayerSurface` can
 /// identify an output's registry global name from `wl_surface.enter` / `wl_surface.leave`
 /// without locking `SharedGlobals` or colliding with winit's own `WlOutput` proxies.
@@ -93,6 +112,10 @@ struct GlobalsState {
     bind_all_outputs: bool,
     shell: Option<(u32, ZwlrLayerShellV1)>,
     cursor_shapes: Option<(u32, WpCursorShapeManagerV1)>,
+    fractional_scale_manager: Option<(u32, WpFractionalScaleManagerV1)>,
+    viewporter: Option<(u32, WpViewporter)>,
+    single_pixel_buffer_manager: Option<(u32, WpSinglePixelBufferManagerV1)>,
+    shm: Option<(u32, WlShm)>,
     idle_inhibit_manager: Option<(u32, ZwpIdleInhibitManagerV1)>,
     text_input_manager: Option<(u32, ZwpTextInputManagerV3)>,
     activation: Option<(u32, XdgActivationV1)>,
@@ -135,6 +158,26 @@ impl Dispatch<WlRegistry, GlobalListContents> for GlobalsState {
                     && let Some((_, shapes)) = state.cursor_shapes.take()
                 {
                     shapes.destroy();
+                }
+                if state.fractional_scale_manager.as_ref().is_some_and(|(n, _)| *n == name)
+                    && let Some((_, mgr)) = state.fractional_scale_manager.take()
+                {
+                    mgr.destroy();
+                }
+                if state.viewporter.as_ref().is_some_and(|(n, _)| *n == name)
+                    && let Some((_, vp)) = state.viewporter.take()
+                {
+                    vp.destroy();
+                }
+                if state.single_pixel_buffer_manager.as_ref().is_some_and(|(n, _)| *n == name)
+                    && let Some((_, mgr)) = state.single_pixel_buffer_manager.take()
+                {
+                    mgr.destroy();
+                }
+                if state.shm.as_ref().is_some_and(|(n, _)| *n == name)
+                    && let Some((_, shm)) = state.shm.take()
+                {
+                    release_shm(conn, shm);
                 }
                 if state.idle_inhibit_manager.as_ref().is_some_and(|(n, _)| *n == name)
                     && let Some((_, mgr)) = state.idle_inhibit_manager.take()
@@ -188,8 +231,28 @@ impl Dispatch<WpCursorShapeManagerV1, ()> for GlobalsState {
     fn event(_: &mut Self, _: &WpCursorShapeManagerV1, _: <WpCursorShapeManagerV1 as Proxy>::Event, _: &(), _: &Connection, _: &QueueHandle<Self>) {}
 }
 
+impl Dispatch<WpFractionalScaleManagerV1, ()> for GlobalsState {
+    fn event(_: &mut Self, _: &WpFractionalScaleManagerV1, _: <WpFractionalScaleManagerV1 as Proxy>::Event, _: &(), _: &Connection, _: &QueueHandle<Self>) {}
+}
+
+impl Dispatch<WpViewporter, ()> for GlobalsState {
+    fn event(_: &mut Self, _: &WpViewporter, _: <WpViewporter as Proxy>::Event, _: &(), _: &Connection, _: &QueueHandle<Self>) {}
+}
+
+impl Dispatch<WpSinglePixelBufferManagerV1, ()> for GlobalsState {
+    fn event(_: &mut Self, _: &WpSinglePixelBufferManagerV1, _: <WpSinglePixelBufferManagerV1 as Proxy>::Event, _: &(), _: &Connection, _: &QueueHandle<Self>) {}
+}
+
+impl Dispatch<WlShm, ()> for GlobalsState {
+    fn event(_: &mut Self, _: &WlShm, _: <WlShm as Proxy>::Event, _: &(), _: &Connection, _: &QueueHandle<Self>) {}
+}
+
 impl Dispatch<ZwpIdleInhibitManagerV1, ()> for GlobalsState {
     fn event(_: &mut Self, _: &ZwpIdleInhibitManagerV1, _: <ZwpIdleInhibitManagerV1 as Proxy>::Event, _: &(), _: &Connection, _: &QueueHandle<Self>) {}
+}
+
+impl Dispatch<ZwpIdleInhibitorV1, ()> for GlobalsState {
+    fn event(_: &mut Self, _: &ZwpIdleInhibitorV1, _: <ZwpIdleInhibitorV1 as Proxy>::Event, _: &(), _: &Connection, _: &QueueHandle<Self>) {}
 }
 
 impl Dispatch<ZwpTextInputManagerV3, ()> for GlobalsState {
@@ -679,6 +742,152 @@ impl SharedGlobals {
         self.bind_singleton("wp_cursor_shape_manager_v1", 1, |s| &mut s.cursor_shapes)
     }
 
+    /// Returns the shared `(wp_fractional_scale_manager_v1, wp_viewporter)` pair, lazily binding
+    /// each at most once per display only when both globals are advertised. Returns `None` without
+    /// binding either global if either is absent.
+    pub(super) fn fractional_scale_globals(
+        &self,
+    ) -> Option<(WpFractionalScaleManagerV1, WpViewporter)> {
+        let mut inner = self.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        self.drain_globals_queue(&mut inner);
+        let inner = &mut *inner;
+        let globals = inner.globals.as_ref()?;
+        let find = |iface: &str| {
+            globals.contents().with_list(|list| {
+                list.iter()
+                    .find(|g| g.interface == iface && g.version >= 1)
+                    .map(|g| (g.name, g.version.min(1)))
+            })
+        };
+        let frac_global = if inner.state.fractional_scale_manager.is_none() {
+            Some(find("wp_fractional_scale_manager_v1")?)
+        } else {
+            None
+        };
+        let vp_global = if inner.state.viewporter.is_none() {
+            Some(find("wp_viewporter")?)
+        } else {
+            None
+        };
+        let qh = inner.queue.handle();
+        let manager = match (&inner.state.fractional_scale_manager, frac_global) {
+            (Some((_, existing)), _) => existing.clone(),
+            (None, Some((name, version))) => {
+                let bound = globals
+                    .registry()
+                    .bind::<WpFractionalScaleManagerV1, _, _>(name, version, &qh, ());
+                inner.state.fractional_scale_manager = Some((name, bound.clone()));
+                bound
+            }
+            (None, None) => return None,
+        };
+        let viewporter = match (&inner.state.viewporter, vp_global) {
+            (Some((_, existing)), _) => existing.clone(),
+            (None, Some((name, version))) => {
+                let bound = globals.registry().bind::<WpViewporter, _, _>(name, version, &qh, ());
+                inner.state.viewporter = Some((name, bound.clone()));
+                bound
+            }
+            (None, None) => return None,
+        };
+        Some((manager, viewporter))
+    }
+
+    /// True while `zwlr_layer_shell_v1`, `wp_viewporter`, and either
+    /// `wp_single_pixel_buffer_manager_v1` or `wl_shm` are advertised in the shared registry.
+    /// Reads the registry without binding any of them.
+    pub(crate) fn supports_outside_catcher(&self) -> bool {
+        let mut inner = self.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        self.drain_globals_queue(&mut inner);
+        inner.globals.as_ref().is_some_and(|globals| {
+            globals.contents().with_list(|list| {
+                let has = |iface: &str| list.iter().any(|g| g.interface == iface && g.version >= 1);
+                has("zwlr_layer_shell_v1")
+                    && has("wp_viewporter")
+                    && (has("wp_single_pixel_buffer_manager_v1") || has("wl_shm"))
+            })
+        })
+    }
+
+    /// True while `wp_viewporter` and either `wp_single_pixel_buffer_manager_v1` or `wl_shm` are
+    /// advertised in the shared registry. Reads the registry without binding any of them.
+    pub(super) fn has_outside_catcher_protocols(&self) -> bool {
+        let mut inner = self.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        self.drain_globals_queue(&mut inner);
+        inner.globals.as_ref().is_some_and(|globals| {
+            globals.contents().with_list(|list| {
+                let has = |iface: &str| list.iter().any(|g| g.interface == iface && g.version >= 1);
+                has("wp_viewporter") && (has("wp_single_pixel_buffer_manager_v1") || has("wl_shm"))
+            })
+        })
+    }
+
+    /// Lazily binds and returns `(wp_viewporter, pixel_source)` once per display when both are
+    /// available (preferring `wp_single_pixel_buffer_manager_v1` over `wl_shm`). Returns `None`
+    /// without binding either if either is absent.
+    pub(super) fn outside_catcher_globals(&self) -> Option<(WpViewporter, OutsidePixelSource)> {
+        let mut inner = self.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        self.drain_globals_queue(&mut inner);
+        let inner = &mut *inner;
+        let globals = inner.globals.as_ref()?;
+        let find = |iface: &str, max_v: u32| {
+            globals.contents().with_list(|list| {
+                list.iter()
+                    .find(|g| g.interface == iface && g.version >= 1)
+                    .map(|g| (g.name, g.version.min(max_v)))
+            })
+        };
+        let vp_global = if inner.state.viewporter.is_none() {
+            Some(find("wp_viewporter", 1)?)
+        } else {
+            None
+        };
+        enum PixelPlan {
+            ExistingSingle(WpSinglePixelBufferManagerV1),
+            BindSingle(u32, u32),
+            ExistingShm(WlShm),
+            BindShm(u32, u32),
+        }
+        let pixel_plan = if let Some((_, existing)) = &inner.state.single_pixel_buffer_manager {
+            PixelPlan::ExistingSingle(existing.clone())
+        } else if let Some((name, version)) = find("wp_single_pixel_buffer_manager_v1", 1) {
+            PixelPlan::BindSingle(name, version)
+        } else if let Some((_, existing)) = &inner.state.shm {
+            PixelPlan::ExistingShm(existing.clone())
+        } else if let Some((name, version)) = find("wl_shm", 2) {
+            PixelPlan::BindShm(name, version)
+        } else {
+            return None;
+        };
+        let qh = inner.queue.handle();
+        let viewporter = match (&inner.state.viewporter, vp_global) {
+            (Some((_, existing)), _) => existing.clone(),
+            (None, Some((name, version))) => {
+                let bound = globals.registry().bind::<WpViewporter, _, _>(name, version, &qh, ());
+                inner.state.viewporter = Some((name, bound.clone()));
+                bound
+            }
+            (None, None) => return None,
+        };
+        let pixel = match pixel_plan {
+            PixelPlan::ExistingSingle(mgr) => OutsidePixelSource::SinglePixel(mgr),
+            PixelPlan::BindSingle(name, version) => {
+                let bound = globals
+                    .registry()
+                    .bind::<WpSinglePixelBufferManagerV1, _, _>(name, version, &qh, ());
+                inner.state.single_pixel_buffer_manager = Some((name, bound.clone()));
+                OutsidePixelSource::SinglePixel(bound)
+            }
+            PixelPlan::ExistingShm(shm) => OutsidePixelSource::Shm(shm),
+            PixelPlan::BindShm(name, version) => {
+                let bound = globals.registry().bind::<WlShm, _, _>(name, version, &qh, ());
+                inner.state.shm = Some((name, bound.clone()));
+                OutsidePixelSource::Shm(bound)
+            }
+        };
+        Some((viewporter, pixel))
+    }
+
     /// True while `zwp_idle_inhibit_manager_v1` (version >= 1) is advertised in the shared
     /// registry. Reads the registry without binding the manager.
     pub(super) fn has_idle_inhibit_manager(&self) -> bool {
@@ -709,6 +918,18 @@ impl SharedGlobals {
             .bind::<ZwpIdleInhibitManagerV1, _, _>(found.0, found.1, &inner.queue.handle(), ());
         inner.state.idle_inhibit_manager = Some((found.0, bound.clone()));
         Some(bound)
+    }
+
+    /// Creates a `zwp_idle_inhibitor_v1` for `surface` on the shared `zwp_idle_inhibit_manager_v1`
+    /// (lazily binding the manager once while advertised). Returns `None` if the display is dead
+    /// or the compositor does not advertise `zwp_idle_inhibit_manager_v1`.
+    pub(crate) fn create_idle_inhibitor(&self, surface: &WlSurface) -> Option<ZwpIdleInhibitorV1> {
+        if self.is_dead() {
+            return None;
+        }
+        let manager = self.idle_inhibit_manager()?;
+        let inner = self.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        Some(manager.create_inhibitor(surface, &inner.queue.handle(), ()))
     }
 
     /// Returns the shared `zwp_text_input_manager_v3`, binding it at most once while advertised.
@@ -807,6 +1028,18 @@ impl SharedGlobals {
         if let Some((_, p)) = &inner.state.cursor_shapes && let Some(d) = p.object_data() {
             out.push(("cursor_shape_manager", Arc::downgrade(d)));
         }
+        if let Some((_, p)) = &inner.state.fractional_scale_manager && let Some(d) = p.object_data() {
+            out.push(("fractional_scale_manager", Arc::downgrade(d)));
+        }
+        if let Some((_, p)) = &inner.state.viewporter && let Some(d) = p.object_data() {
+            out.push(("viewporter", Arc::downgrade(d)));
+        }
+        if let Some((_, p)) = &inner.state.single_pixel_buffer_manager && let Some(d) = p.object_data() {
+            out.push(("single_pixel_buffer_manager", Arc::downgrade(d)));
+        }
+        if let Some((_, p)) = &inner.state.shm && let Some(d) = p.object_data() {
+            out.push(("wl_shm", Arc::downgrade(d)));
+        }
         if let Some((_, p)) = &inner.state.idle_inhibit_manager && let Some(d) = p.object_data() {
             out.push(("idle_inhibit_manager", Arc::downgrade(d)));
         }
@@ -849,6 +1082,18 @@ impl Drop for SharedGlobals {
         }
         if let Some((_, shapes)) = inner.state.cursor_shapes.take() {
             shapes.destroy();
+        }
+        if let Some((_, mgr)) = inner.state.fractional_scale_manager.take() {
+            mgr.destroy();
+        }
+        if let Some((_, vp)) = inner.state.viewporter.take() {
+            vp.destroy();
+        }
+        if let Some((_, mgr)) = inner.state.single_pixel_buffer_manager.take() {
+            mgr.destroy();
+        }
+        if let Some((_, shm)) = inner.state.shm.take() {
+            release_shm(&self.conn, shm);
         }
         if let Some((_, mgr)) = inner.state.idle_inhibit_manager.take() {
             mgr.destroy();

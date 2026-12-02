@@ -4,13 +4,17 @@ pub(crate) mod drag_source;
 pub(crate) mod drop;
 #[cfg(any(test, all(feature = "native-file-dialog", target_os = "linux")))]
 pub(crate) mod foreign;
+#[cfg(test)]
+mod keyboard_repeat_tests;
 pub(crate) mod output;
 pub(crate) mod pipe;
 pub(crate) mod pipe_write;
+pub(crate) mod pointer;
 pub(crate) mod presentation;
 pub(crate) mod primary_selection;
 pub(crate) mod serial;
 pub(crate) mod teardown;
+pub(crate) mod transient;
 #[cfg(all(test, unix, not(target_os = "macos"), not(any(target_os = "ios", target_os = "tvos")), not(target_os = "android")))]
 pub(crate) mod wire_test_support;
 
