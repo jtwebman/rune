@@ -380,7 +380,7 @@ impl El {
     /// A device without isolated layers, and the first frame painted on the CPU, leave the
     /// parent as it was.
     pub fn destination_out(mut self) -> Self {
-        self.vis_flags.set(VisualFlags::DESTINATION_OUT, true);
+        self.vis.cold_mut().destination_out = true;
         self
     }
 
