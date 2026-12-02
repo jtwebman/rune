@@ -53,6 +53,8 @@ mod macos_quit_request;
 #[cfg(target_os = "macos")]
 mod macos_window_corners;
 #[cfg(target_os = "macos")]
+mod menu_exit_macos;
+#[cfg(target_os = "macos")]
 mod menu_key_equivalent_macos;
 #[cfg(target_os = "macos")]
 mod open_activates;
@@ -77,6 +79,10 @@ fn main() {
     }
     if std::env::var_os("RUNE_MACOS_QUIT_REQUEST_CASE").is_some() {
         macos_quit_request::main();
+        return;
+    }
+    if std::env::var_os("RUNE_MENU_EXIT_CASE").is_some() {
+        menu_exit_macos::main();
         return;
     }
     if std::env::var_os("RUNE_APPEARANCE_CASE").is_some() {
@@ -168,6 +174,12 @@ fn main() {
             gui_only: true,
             skip_message: "video_gui: skipped (set RUNE_GUI_TESTS=1 in a macOS GUI session)",
             run: video_gui::main,
+        },
+        Suite {
+            name: "menu_exit_macos",
+            gui_only: true,
+            skip_message: "menu_exit_macos: skipped (set RUNE_GUI_TESTS=1 in a GUI session)",
+            run: menu_exit_macos::main,
         },
         Suite {
             name: "help_macos",
