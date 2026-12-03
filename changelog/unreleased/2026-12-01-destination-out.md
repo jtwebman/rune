@@ -1,0 +1,1 @@
+- `El::destination_out` draws a subtree as a layer that erases what its parent drew under it, by the layer's alpha (Skia's `dstOut`). The parent then draws as an isolated group, so the erase never reaches what is behind it; two nested keep a picture only inside a mask.

@@ -116,7 +116,9 @@ impl Renderer {
             self.draw_plain(pass, format, cursor..l.begin, target, true, hook);
             let disposition = self.layers.planner.dispositions.get(index).copied().unwrap_or(Disposition::Skip);
             if let (Disposition::Render { .. } | Disposition::Cached { .. }, Some(t)) = (disposition, &self.layers.targets[index]) {
-                let pipeline = if self.layer_blend(target) == Blend::PlusLighter {
+                let pipeline = if l.cut {
+                    self.layers.cut.pipeline().expect("a planned cut has its pipeline")
+                } else if self.layer_blend(target) == Blend::PlusLighter {
                     &self.layers.additive.as_ref().expect("prepared dissolve").1
                 } else { &self.layers.pipelines.iter().find(|(f, _)| *f == format).expect("Renderer::add_format first").1 };
                 pass.set_pipeline(pipeline);

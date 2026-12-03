@@ -29,8 +29,10 @@ impl RuntimeCore {
         let (mut ordered, mut above, mut link_help, mut icon_help, mut hover_alone, mut hover_share, mut hover_change, mut group_motion, mut hover_or_press, mut live_pixels) =
             (false, false, false, false, false, false, false, false, false, false);
         let mut fade_stops: Option<[f32; 2]> = None;
+        let mut cut = false;
         for n in &self.tree.nodes {
             dissolve |= n.vis_flags.blend() == crate::render::Blend::PlusLighter;
+            cut |= n.vis.destination_out;
             cache |= n.vis_flags.cache();
             if let Some(c) = n.cold.get() {
                 pix |= c.pixel_aspect.is_some();
@@ -79,6 +81,7 @@ impl RuntimeCore {
             }
         }
         self.tree.has_dissolve = dissolve;
+        self.paint.has_cut = cut;
         self.tree.has_cache = cache;
         self.tree.has_pixel_aspect = pix;
         self.tree.has_drawn_layout = drawn_ly;

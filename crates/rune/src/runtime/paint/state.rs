@@ -103,6 +103,10 @@ pub(crate) struct PaintState {
     /// resolve its anchor and was suppressed.
     pub(in crate::runtime) unresolved_anchor_warnings: HashSet<(String, String)>,
     pub(super) dissolve_scratch: Vec<bool>,
+    /// Some element is `El::destination_out` (`refresh_node_flags`).
+    pub(in crate::runtime) has_cut: bool,
+    /// Per node, whether a child of it is `El::destination_out`, so it draws as a group.
+    pub(super) cut_parents: Vec<bool>,
     pub(in crate::runtime) glyph_scratch: Vec<GlyphQuad>,
     pub(super) deco_scratch: Vec<PaintedDeco>,
     pub(super) pill_icons_scratch: Vec<crate::text::PillIcon>,
@@ -214,6 +218,8 @@ impl PaintState {
             last_anchor_targets: HashMap::default(),
             unresolved_anchor_warnings: HashSet::default(),
             dissolve_scratch: Vec::new(),
+            has_cut: false,
+            cut_parents: Vec::new(),
             glyph_scratch: Vec::new(),
             deco_scratch: Vec::new(),
             pill_icons_scratch: Vec::new(),
@@ -272,6 +278,7 @@ impl PaintState {
         shrink_vec(&mut self.layer_paint_order, 32);
         shrink_vec(&mut self.lifted_anchors, 16);
         shrink_vec(&mut self.dissolve_scratch, 32);
+        shrink_vec(&mut self.cut_parents, 32);
         shrink_clear(&mut self.glyph_scratch, 64);
         shrink_clear(&mut self.deco_scratch, 32);
         shrink_clear(&mut self.pill_icons_scratch, 16);

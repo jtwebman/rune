@@ -41,6 +41,10 @@ pub(super) struct Layer {
     /// The round hole its composite cuts (`El::cutout_circle`): centre, then the radii it's clear
     /// within and whole from, in window device pixels; zeros for none.
     pub(super) hole: [f32; 4],
+    /// Its composite erases its parent (`El::destination_out`).
+    pub(super) cut: bool,
+    /// A child's composite erases it, so it needs a target of its own.
+    pub(super) holds_cut: bool,
 }
 
 /// What the planning walk knew when it reached a layer, before the frame settles it into a
@@ -191,7 +195,8 @@ pub(crate) fn isolated_surfaces(
                     || inst.fade[3] != 0
                     || !is_scissor_clip(inst.clip, inst.fade)
                     || turn
-                    || hole != 0.0;
+                    || hole != 0.0
+                    || inst.params[0] == crate::render::LAYER_DESTINATION_OUT;
                 stack.push((isolates, additive));
                 if isolates {
                     isolated_depth += 1;
@@ -444,15 +449,17 @@ impl Planner {
             let rect = rect_of(layer.edges);
             let parent = layer.parent.map(|p| self.dispositions[p]);
             // A layer inside a cache that composites from its texture, or inside a transparent one,
-            // draws nothing: what a cache kept comes from its texture.
+            // draws nothing: what a cache kept comes from its texture. An erase draws only into a
+            // parent with a target of its own, so it never reaches what is behind that parent.
             if layer.planned == Planned::Hidden || rect[2] == 0.0 || rect[3] == 0.0
-                || matches!(parent, Some(Disposition::Skip | Disposition::Cached { .. })) {
+                || matches!(parent, Some(Disposition::Skip | Disposition::Cached { .. }))
+                || (layer.cut && !matches!(parent, Some(Disposition::Render { .. }))) {
                 self.dispositions[index] = Disposition::Skip;
                 continue;
             }
             if !isolate {
                 // Without isolation (`breaker`), every group draws straight into its parent.
-                self.dispositions[index] = Disposition::Inline;
+                self.dispositions[index] = if layer.cut { Disposition::Skip } else { Disposition::Inline };
                 continue;
             }
             let mut bounds = rect;
@@ -489,7 +496,7 @@ impl Planner {
             let scissor_clip = is_scissor_clip(layer.clip, layer.fade);
             if cache.is_none() && layer.shader.is_none() && layer.opacity == 1.0 && layer.blend == Blend::SourceOver && !additive_parent
                 && layer.blur == 0.0 && layer.fade[3] == 0 && scissor_clip
-                && layer.turn.is_none() && layer.hole[3] == 0.0 {
+                && layer.turn.is_none() && layer.hole[3] == 0.0 && !layer.cut && !layer.holds_cut {
                 self.dispositions[index] = Disposition::Inline;
                 continue;
             }
@@ -505,7 +512,7 @@ impl Planner {
                         bucket[0], bucket[1],
                     );
                 }
-                Disposition::Inline
+                if layer.cut { Disposition::Skip } else { Disposition::Inline }
             } else {
                 Disposition::Render { rect: bounds, cache }
             };

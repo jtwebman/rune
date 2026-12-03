@@ -205,8 +205,8 @@ impl RuntimeCore {
             // A fading node with children, or a shape whose pieces overlap, takes its opacity
             // once as a layer rather than each primitive taking it over the ones beneath. So
             // does a layer opacity over two paints of the node's own (a label on its fill).
-            let mut isolate = effective_opacity > 0.001 && (p.blur > 0.0 || dissolve
-                || additive_parent || (paint_own > 0.001 && paint_own < 1.0
+            let mut isolate = effective_opacity > 0.001 && (p.blur > 0.0 || dissolve || n.vis.destination_out
+                || additive_parent || self.paint.cuts_child(i) || (paint_own > 0.001 && paint_own < 1.0
                     && (next.is_some_and(|j| self.tree.nodes[j].parent == Some(i))
                         || n.vis.resolve_shape(shape_size, s).is_some_and(|sh| sh.overlaps())
                         || (n.vis.layer_opacity < 1.0 && own_paints(n) >= 2))));

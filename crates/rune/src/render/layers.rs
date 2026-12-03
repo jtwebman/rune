@@ -4,6 +4,7 @@ use super::*;
 #[cfg(test)]
 use bytemuck::Zeroable;
 
+mod cut;
 mod encode;
 mod plan;
 pub(super) use plan::is_scissor_clip;
@@ -34,6 +35,9 @@ mod cache_tests;
 #[path = "layer_filter_tests.rs"]
 mod filter_tests;
 #[cfg(test)]
+#[path = "layer_cut_tests.rs"]
+mod cut_tests;
+#[cfg(test)]
 #[path = "../runtime/rounded_clip_tests.rs"]
 mod rounded_clip_tests;
 #[cfg(test)]
@@ -58,6 +62,8 @@ pub(super) struct Layers {
     stack: Vec<usize>,
     pub(super) pipelines: Vec<(wgpu::TextureFormat, wgpu::RenderPipeline)>,
     pub additive: Option<(wgpu::RenderPipeline, wgpu::RenderPipeline)>,
+    /// `El::destination_out`'s composite.
+    pub(super) cut: cut::Cut,
     pub blur: Option<layer_blur::Pipeline>,
     pub(super) element_shaders: Option<element_shader::Cache>,
     pub(super) pending_shaders: Vec<element_shader::ElementShaderDraw>,
@@ -176,6 +182,7 @@ impl Default for Layers {
             stack: Vec::new(),
             pipelines: Vec::new(),
             additive: None,
+            cut: Default::default(),
             blur: None,
             element_shaders: None,
             pending_shaders: Vec::new(),
@@ -495,6 +502,8 @@ impl Renderer {
                         }
                     } else { [0.0; 4] };
                     let limit = if parent_free { NO_CLIP } else { limit };
+                    let cut = i.params[0] == LAYER_DESTINATION_OUT;
+                    if let Some(p) = parent.filter(|_| cut) { self.layers.plan[p].holds_cut = true; }
                     self.layers.stack.push(self.layers.plan.len());
                     self.layers.plan.push(Layer {
                         begin: index as u32, end: 0, parent,
@@ -516,6 +525,7 @@ impl Renderer {
                         frame,
                         // A cached scope's `radii` name its node instead.
                         hole: if cache.is_some() { [0.0; 4] } else { i.radii },
+                        cut, holds_cut: false,
                     });
             } else if i.kind() == Some(Kind::LayerEnd) {
                     let Some(at) = self.layers.stack.pop() else { continue }; // A stray end closes nothing.
@@ -777,7 +787,9 @@ impl Renderer {
         let isolation = shown().any(|(index, _)| self.isolates(index));
         let plus_lighter = shown().any(|(_, l)| l.blend == Blend::PlusLighter);
         let blur = shown().any(|(_, l)| l.blur > 0.0);
+        let cut = shown().any(|(_, l)| l.cut);
         if !isolation && !plus_lighter && !blur && !self.breakers.checking() { return false; }
+        if cut && !self.cut_ready(device) { cut::hide(&mut self.layers.plan); }
         self.check_features(device, |feature| match feature {
             breaker::Feature::Isolation => isolation,
             breaker::Feature::PlusLighter => plus_lighter,
@@ -808,7 +820,7 @@ impl Renderer {
             l.clip,
             l.turn.is_some(),
             l.hole,
-        )
+        ) || l.cut || l.holds_cut
     }
 
     /// Drops the composite pipelines (`breaker`), and with `targets` every target, which no
@@ -952,6 +964,7 @@ pub(super) fn needed_layer_features(instances: &[Instance]) -> (bool, bool, bool
                 let opacity = i.fill[3].clamp(0.0, 1.0);
                 let hidden = parent_hidden || opacity == 0.0;
                 let additive = i.params[0] == 1.0;
+                let cut = i.params[0] == LAYER_DESTINATION_OUT;
                 stack.push((hidden, additive));
                 if !hidden {
                     let sigma = layer_blur::sigma(i.params[2]);
@@ -973,7 +986,7 @@ pub(super) fn needed_layer_features(instances: &[Instance]) -> (bool, bool, bool
                         i.clip,
                         turn,
                         hole,
-                    );
+                    ) || cut;
                 }
             }
             Some(Kind::LayerEnd) => { stack.pop(); }

@@ -162,7 +162,7 @@ fn own_key_with(rt: &RuntimeCore, has_dissolve: bool, has_modal: bool, i: usize)
             .parent
             .is_some_and(|p| rt.paint.dissolve_scratch.get(p).copied().unwrap_or(false));
     let modal = !has_modal || rt.modal_member(i);
-    h.write_u8((dissolve as u8) | ((modal as u8) << 1) | ((additive_parent as u8) << 2));
+    h.write_u8((dissolve as u8) | ((modal as u8) << 1) | ((additive_parent as u8) << 2) | ((rt.paint.cuts_child(i) as u8) << 3));
     h.finish()
 }
 
