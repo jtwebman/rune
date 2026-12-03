@@ -97,7 +97,8 @@ impl Layers {
     pub(super) fn in_place(&self) -> bool {
         self.plan.iter().enumerate().all(|(i, l)| match self.planner.dispositions.get(i) {
             Some(Disposition::Inline | Disposition::Skip) | None => true,
-            Some(Disposition::Render { .. } | Disposition::Cached { .. }) => l.turn.is_none() && !l.free && l.blur == 0.0,
+            Some(Disposition::Render { .. } | Disposition::Cached { .. }) => l.turn.is_none() && !l.free && l.blur == 0.0
+                && !l.shader.and_then(|at| self.pending_shaders.get(at)).is_some_and(|d| d.backdrop),
         })
     }
 
@@ -707,6 +708,7 @@ impl Renderer {
                     staging.write_buffer(&t.quad, 0, bytemuck::bytes_of(&quad));
                 }
                 Disposition::Render { rect, cache } => {
+                    let below = self.pass_below(index);
                     let t = self.layers.targets[index].as_mut().expect("a rendering layer has its target");
                     t.cache = cache;
                     t.last_used = stamp;
@@ -714,13 +716,13 @@ impl Renderer {
                     // A scratch the layer no longer wants was dropped by `Move::Unshader` /
                     // `Move::Unblur`, before any later layer's texture existed.
                     if let Some(shader_idx) = l.shader {
-                        let cache = self.layers.element_shaders.as_ref().expect("prepared element shader cache");
+                        let cache = self.layers.element_shaders.as_mut().expect("prepared element shader cache");
                         if t.shader.is_none() {
                             t.shader = Some(cache.scratch(device, t.texture.size()));
                             self.layers.allocations += 1;
                         }
                         let draw = &self.layers.pending_shaders[shader_idx];
-                        t.shader.as_mut().unwrap().prepare(staging, draw, draw.spec.content_hash(), rect, self.srgb_blend);
+                        t.shader.as_mut().unwrap().prepare(device, staging, cache, draw, rect, self.srgb_blend, below);
                     }
                     if l.blur > 0.0 {
                         let pipeline = self.layers.blur.as_ref().expect("prepared layer blur");

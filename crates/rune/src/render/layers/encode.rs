@@ -62,6 +62,25 @@ impl Renderer {
         Some((None, clip))
     }
 
+    /// The pass layer `index` composites into, as a backdrop-reading shader copies it: `None`
+    /// for a turned layer, whose pixels don't line up with the window's.
+    pub(super) fn pass_below(&self, index: usize) -> Option<element_shader::Below> {
+        let l = &self.layers.plan[index];
+        if l.free { return None; }
+        Some(match self.layer_target(l.parent) {
+            Some(p) => {
+                let r = self.layers.planner.dispositions[p].rect();
+                ([r[0], r[1]], [r[2] as u32, r[3] as u32], FORMAT)
+            }
+            None => ([0.0; 2], [self.layers.viewport.0, self.layers.viewport.1], self.format),
+        })
+    }
+
+    /// Whether a layer this frame draws runs a shader that reads its backdrop.
+    pub(in crate::render) fn layer_reads_backdrop(&self) -> bool {
+        self.layers.targets.iter().flatten().any(|t| t.shader.as_ref().is_some_and(|s| s.active() && s.deferred))
+    }
+
     /// Origin and size of a pass's target: a layer's bounds, or the frame viewport.
     pub(in crate::render) fn target_frame(&self, target: Option<usize>) -> ([f32; 2], [u32; 2]) {
         match target {
@@ -99,12 +118,20 @@ impl Renderer {
             let mut active = ActivePass::owned(pass, encoder, draw_view);
             self.draw_layer_range(&mut active, FORMAT, l.begin + 1..l.end, Some(index), hook);
             drop(active);
-            if let Some(shader) = target.shader.as_ref().filter(|s| s.active()) {
-                self.layers.element_shaders.as_ref().unwrap().encode(encoder, shader, &target.view);
-            }
-            if let Some(blur) = &target.blur {
-                self.layers.blur.as_ref().unwrap().encode(encoder, blur, &target.view);
-            }
+            // A shader that reads its backdrop runs when the layer composites
+            // (`draw_layer_range`), and the blur over its output with it.
+            if target.shader.as_ref().is_some_and(|s| s.active() && s.deferred) { continue; }
+            self.finish_target(encoder, target);
+        }
+    }
+
+    /// Runs the shader and then the blur over a target whose subtree has drawn.
+    fn finish_target(&self, encoder: &mut wgpu::CommandEncoder, target: &Target) {
+        if let Some(shader) = target.shader.as_ref().filter(|s| s.active()) {
+            self.layers.element_shaders.as_ref().unwrap().encode(encoder, shader, &target.view);
+        }
+        if let Some(blur) = &target.blur {
+            self.layers.blur.as_ref().unwrap().encode(encoder, blur, &target.view);
         }
     }
 
@@ -115,7 +142,14 @@ impl Renderer {
             assert!(l.end < range.end, "draw_range must not split a layer scope");
             self.draw_plain(pass, format, cursor..l.begin, target, true, hook);
             let disposition = self.layers.planner.dispositions.get(index).copied().unwrap_or(Disposition::Skip);
-            if let (Disposition::Render { .. } | Disposition::Cached { .. }, Some(t)) = (disposition, &self.layers.targets[index]) {
+            let ran = |pass: &mut ActivePass<'_, '_>, t: &Target| match t.shader.as_ref().filter(|s| s.active() && s.deferred && matches!(disposition, Disposition::Render { .. })) {
+                Some(s) => pass.interrupt(target.is_some(), self.target_frame(target).1, |encoder, below| {
+                    s.copy_backdrop(encoder, below) && { self.finish_target(encoder, t); true }
+                }) == Some(true),
+                None => true,
+            };
+            if let (Disposition::Render { .. } | Disposition::Cached { .. }, Some(t)) = (disposition, &self.layers.targets[index])
+                && ran(pass, t) {
                 let pipeline = if l.cut {
                     self.layers.cut.pipeline().expect("a planned cut has its pipeline")
                 } else if self.layer_blend(target) == Blend::PlusLighter {

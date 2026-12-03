@@ -107,6 +107,7 @@ pub use selection_style::SelectionStyle;
 pub use shader::ElementShader;
 pub use shader::MAX_SHADER_UNIFORM_BYTES;
 pub use shader::MAX_SHADER_UNIFORM_FLOATS;
+pub use shader::ShaderImage;
 pub use shader::ShaderSpec;
 pub use shader::ShaderUniforms;
 pub(crate) use sticky::{Sticky, StickyEdge};

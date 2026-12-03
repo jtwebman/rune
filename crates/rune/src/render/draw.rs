@@ -273,7 +273,7 @@ impl Renderer {
             if self.layer_stats().extra_passes > 0 { t.beginning_of_pass_write_index = None; }
             t
         });
-        let blurs = self.has_backdrop_blur();
+        let blurs = self.has_backdrop_blur() || self.layer_reads_backdrop();
         let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
             label: Some("frame"),
             color_attachments: &[Some(wgpu::RenderPassColorAttachment {
@@ -292,7 +292,8 @@ impl Renderer {
             self.draw_range(&mut pass, self.format, 0..self.count);
             return;
         }
-        // Backdrop blurs split the frame pass, which needs it owned along with the encoder.
+        // Backdrop blurs and shaders that read their backdrop split the frame pass, which needs it
+        // owned along with the encoder.
         let pass = pass.forget_lifetime();
         let mut active = ActivePass::owned_timed(pass, encoder, view, timestamps);
         self.draw_layer_range(&mut active, self.format, 0..self.count, None, &mut |_, _| {});

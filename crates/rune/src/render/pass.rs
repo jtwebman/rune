@@ -180,66 +180,78 @@ impl<'a, 'p> ActivePass<'a, 'p> {
     ) -> Option<&'r Backdrop> {
         if !self.splittable() { return None; }
         let bd = renderer.backdrops.iter().find(|b| b.format == format)?;
+        self.interrupt(in_layer, size, |encoder, src_tex| {
+            let (vw, vh) = (bd.texture.width(), bd.texture.height());
+            if in_layer {
+                let _clear = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                    label: Some("backdrop clear"),
+                    color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                        view: &bd.view,
+                        depth_slice: None,
+                        resolve_target: None,
+                        ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT), store: wgpu::StoreOp::Store },
+                    })],
+                    depth_stencil_attachment: None,
+                    timestamp_writes: None,
+                    occlusion_query_set: None,
+                    multiview_mask: None,
+                });
+            }
+            let (src_x, src_y, dst_x, dst_y, copy_w, copy_h) = match copy {
+                None => {
+                    let src_x = (-origin[0]).max(0.0) as u32;
+                    let src_y = (-origin[1]).max(0.0) as u32;
+                    let dst_x = origin[0].max(0.0) as u32;
+                    let dst_y = origin[1].max(0.0) as u32;
+                    let copy_w = size[0].min(src_tex.width()).saturating_sub(src_x).min(vw.saturating_sub(dst_x));
+                    let copy_h = size[1].min(src_tex.height()).saturating_sub(src_y).min(vh.saturating_sub(dst_y));
+                    (src_x, src_y, dst_x, dst_y, copy_w, copy_h)
+                }
+                Some(r) => {
+                    // The backdrop covers the window from `at` for `dst` pixels.
+                    let span = |lo: f32, hi: f32, o: f32, src: u32, at: u32, dst: u32| {
+                        let lo = lo.floor().max(o.ceil()).max(at as f32);
+                        let hi = hi.ceil().min(o + src as f32).min((at + dst) as f32);
+                        (lo, (hi - lo).max(0.0) as u32)
+                    };
+                    let (x, w) = span(r[0], r[2], origin[0], size[0].min(src_tex.width()), bd.origin[0], vw);
+                    let (y, h) = span(r[1], r[3], origin[1], size[1].min(src_tex.height()), bd.origin[1], vh);
+                    ((x - origin[0].ceil()) as u32, (y - origin[1].ceil()) as u32, x as u32 - bd.origin[0], y as u32 - bd.origin[1], w, h)
+                }
+            };
+            if copy_w > 0 && copy_h > 0 {
+                encoder.copy_texture_to_texture(
+                    wgpu::TexelCopyTextureInfo {
+                        texture: src_tex,
+                        mip_level: 0,
+                        origin: wgpu::Origin3d { x: src_x, y: src_y, z: 0 },
+                        aspect: wgpu::TextureAspect::All,
+                    },
+                    wgpu::TexelCopyTextureInfo {
+                        texture: &bd.texture,
+                        mip_level: 0,
+                        origin: wgpu::Origin3d { x: dst_x, y: dst_y, z: 0 },
+                        aspect: wgpu::TextureAspect::All,
+                    },
+                    wgpu::Extent3d { width: copy_w, height: copy_h, depth_or_array_layers: 1 },
+                );
+            }
+            then(encoder, bd);
+        })?;
+        Some(bd)
+    }
+
+    /// Ends the pass, runs `then` on the encoder with the pass's target texture, and re-opens
+    /// the pass with `LoadOp::Load`, its viewport `size` and the scissor it had. `None` when the
+    /// pass is borrowed or its target lacks `COPY_SRC`.
+    pub(super) fn interrupt<R>(&mut self, in_layer: bool, size: [u32; 2],
+        then: impl FnOnce(&mut wgpu::CommandEncoder, &wgpu::Texture) -> R) -> Option<R> {
+        if !self.splittable() { return None; }
         let OpenPass { pass, encoder, view, scissor, timestamps } = self.take()?;
         // The pass ends here: the encoder is free until it re-opens below.
         drop(pass);
-        let (vw, vh) = (bd.texture.width(), bd.texture.height());
-        if in_layer {
-            let _clear = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-                label: Some("backdrop clear"),
-                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                    view: &bd.view,
-                    depth_slice: None,
-                    resolve_target: None,
-                    ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT), store: wgpu::StoreOp::Store },
-                })],
-                depth_stencil_attachment: None,
-                timestamp_writes: None,
-                occlusion_query_set: None,
-                multiview_mask: None,
-            });
-        }
         let src_tex = view.texture();
-        let (src_x, src_y, dst_x, dst_y, copy_w, copy_h) = match copy {
-            None => {
-                let src_x = (-origin[0]).max(0.0) as u32;
-                let src_y = (-origin[1]).max(0.0) as u32;
-                let dst_x = origin[0].max(0.0) as u32;
-                let dst_y = origin[1].max(0.0) as u32;
-                let copy_w = size[0].min(src_tex.width()).saturating_sub(src_x).min(vw.saturating_sub(dst_x));
-                let copy_h = size[1].min(src_tex.height()).saturating_sub(src_y).min(vh.saturating_sub(dst_y));
-                (src_x, src_y, dst_x, dst_y, copy_w, copy_h)
-            }
-            Some(r) => {
-                // The backdrop covers the window from `at` for `dst` pixels.
-                let span = |lo: f32, hi: f32, o: f32, src: u32, at: u32, dst: u32| {
-                    let lo = lo.floor().max(o.ceil()).max(at as f32);
-                    let hi = hi.ceil().min(o + src as f32).min((at + dst) as f32);
-                    (lo, (hi - lo).max(0.0) as u32)
-                };
-                let (x, w) = span(r[0], r[2], origin[0], size[0].min(src_tex.width()), bd.origin[0], vw);
-                let (y, h) = span(r[1], r[3], origin[1], size[1].min(src_tex.height()), bd.origin[1], vh);
-                ((x - origin[0].ceil()) as u32, (y - origin[1].ceil()) as u32, x as u32 - bd.origin[0], y as u32 - bd.origin[1], w, h)
-            }
-        };
-        if copy_w > 0 && copy_h > 0 {
-            encoder.copy_texture_to_texture(
-                wgpu::TexelCopyTextureInfo {
-                    texture: src_tex,
-                    mip_level: 0,
-                    origin: wgpu::Origin3d { x: src_x, y: src_y, z: 0 },
-                    aspect: wgpu::TextureAspect::All,
-                },
-                wgpu::TexelCopyTextureInfo {
-                    texture: &bd.texture,
-                    mip_level: 0,
-                    origin: wgpu::Origin3d { x: dst_x, y: dst_y, z: 0 },
-                    aspect: wgpu::TextureAspect::All,
-                },
-                wgpu::Extent3d { width: copy_w, height: copy_h, depth_or_array_layers: 1 },
-            );
-        }
-        then(&mut *encoder, bd);
+        let out = then(&mut *encoder, src_tex);
         let mut next = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
             label: Some(if in_layer { "isolated group" } else { "frame" }),
             color_attachments: &[Some(wgpu::RenderPassColorAttachment {
@@ -267,7 +279,7 @@ impl<'a, 'p> ActivePass<'a, 'p> {
             }
         }
         *self = ActivePass::Owned(OpenPass { pass: next, encoder, view, scissor, timestamps });
-        Some(bd)
+        Some(out)
     }
 }
 

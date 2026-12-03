@@ -428,3 +428,78 @@ fn gpu_pipeline_cache_reuses_content_hash_and_bounds_entries() {
     }
     assert_eq!(cache.len(), MAX_SHADER_PIPELINES, "pipeline cache stays bounded");
 }
+
+const IMAGE_WGSL: &str = r#"
+@fragment
+fn fs_main(in: RuneShaderIn) -> @location(0) vec4<f32> {
+    return rune_from_srgb(rune_image(in.uv));
+}
+"#;
+
+const INVERT_BACKDROP_WGSL: &str = r#"
+@fragment
+fn fs_main(in: RuneShaderIn) -> @location(0) vec4<f32> {
+    let c = rune_to_srgb(rune_backdrop(in.uv));
+    return rune_from_srgb(vec4<f32>(1.0 - c.rgb, c.a));
+}
+"#;
+
+#[test]
+fn gpu_shader_reads_its_image() {
+    let Some(gpu) = Gpu::test_headless() else { return };
+    fn view(_: &(), _: &mut Cx<()>) -> El {
+        let image = crate::ShaderImage::new(2, 1, vec![255, 0, 0, 255, 0, 0, 255, 255]);
+        el().size(32.0, 32.0).shader(ElementShader::new(IMAGE_WGSL).image(image))
+    }
+    let mut rt = Runtime::new((), view, (32.0, 32.0), Env::new(true, 1.0));
+    rt.transparent = true;
+    let mut renderer = Renderer::new(&gpu.device, OFFSCREEN_FORMAT);
+    let target = Offscreen::new(&gpu.device, 32, 32);
+
+    rt.frame(0.0);
+    renderer.render_runtime_to_offscreen(&gpu.device, &gpu.queue, &target, &mut rt);
+    let rgba = target.read(&gpu.device);
+    assert_rgba_near(pixel_at(&rgba, 32, 4, 16), [255, 0, 0, 255], 2, "left texel");
+    assert_rgba_near(pixel_at(&rgba, 32, 27, 16), [0, 0, 255, 255], 2, "right texel");
+}
+
+#[test]
+fn gpu_shader_reads_its_backdrop_in_the_frame_and_in_a_group() {
+    let Some(gpu) = Gpu::test_headless() else { return };
+    struct State {
+        backdrop: bool,
+        grouped: bool,
+    }
+    fn view(s: &State, _: &mut Cx<State>) -> El {
+        let lens = el().size(16.0, 16.0).shader(ElementShader::new(INVERT_BACKDROP_WGSL).backdrop(s.backdrop));
+        let card = el().size(48.0, 48.0).padding(8.0).fill(srgb_color(0.2, 0.4, 0.8)).child(lens);
+        el().size(64.0, 64.0).padding(8.0).child(if s.grouped { card.opacity(0.5) } else { card })
+    }
+    let mut rt = Runtime::new(State { backdrop: true, grouped: false }, view, (64.0, 64.0), Env::new(true, 1.0));
+    rt.transparent = true;
+    let mut renderer = Renderer::new(&gpu.device, OFFSCREEN_FORMAT);
+    let target = Offscreen::new(&gpu.device, 64, 64);
+    let mut at = 0.0;
+    let mut snap = |rt: &mut Runtime<State>| {
+        at += 1.0;
+        rt.frame(at);
+        renderer.render_runtime_to_offscreen(&gpu.device, &gpu.queue, &target, rt);
+        target.read(&gpu.device)
+    };
+
+    let rgba = snap(&mut rt);
+    assert_rgba_near(pixel_at(&rgba, 64, 24, 24), [204, 153, 51, 255], 3, "inverted backdrop in the frame");
+    assert_rgba_near(pixel_at(&rgba, 64, 12, 12), [51, 102, 204, 255], 3, "card beside the lens");
+
+    rt.state.grouped = true;
+    rt.invalidate();
+    let rgba = snap(&mut rt);
+    assert_rgba_near(pixel_at(&rgba, 64, 12, 12), [26, 51, 102, 128], 3, "half-opaque card");
+    assert_rgba_near(pixel_at(&rgba, 64, 24, 24), [102, 77, 26, 128], 3, "inverted backdrop inside a half-opaque group");
+
+    rt.state.backdrop = false;
+    rt.state.grouped = false;
+    rt.invalidate();
+    let rgba = snap(&mut rt);
+    assert_rgba_near(pixel_at(&rgba, 64, 24, 24), [51, 102, 204, 255], 3, "a shader that doesn't ask reads no backdrop");
+}

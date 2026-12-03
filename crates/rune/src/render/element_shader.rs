@@ -5,7 +5,7 @@ use std::num::NonZeroU64;
 
 use bytemuck::{Pod, Zeroable};
 
-use crate::el::ShaderSpec;
+use crate::el::{ShaderImage, ShaderSpec};
 
 #[cfg(test)]
 #[path = "element_shader_tests.rs"]
@@ -17,6 +17,9 @@ pub(crate) const LAYER_SHADER_PARAM: f32 = 2.0;
 
 /// Maximum number of compiled element-shader pipelines retained in the per-renderer LRU cache.
 pub(crate) const MAX_SHADER_PIPELINES: usize = 64;
+
+/// Maximum number of uploaded shader images retained in the per-renderer LRU cache.
+const MAX_SHADER_IMAGES: usize = 16;
 
 /// WGSL prelude prepended before every caller-supplied element fragment shader.
 pub const ELEMENT_SHADER_PRELUDE_WGSL: &str = r#"
@@ -30,6 +33,7 @@ struct RuneShaderUniforms {
     param_count: u32,
     srgb_blend: u32,
     params: array<vec4<f32>, 16>,
+    backdrop: vec4<f32>,
 };
 
 struct RuneShaderIn {
@@ -40,6 +44,8 @@ struct RuneShaderIn {
 @group(0) @binding(0) var t_src: texture_2d<f32>;
 @group(0) @binding(1) var s_src: sampler;
 @group(0) @binding(2) var<uniform> u_rune: RuneShaderUniforms;
+@group(0) @binding(3) var t_image: texture_2d<f32>;
+@group(0) @binding(4) var t_backdrop: texture_2d<f32>;
 
 @vertex
 fn rune_vs_main(@builtin(vertex_index) vi: u32) -> RuneShaderIn {
@@ -102,6 +108,19 @@ fn rune_sample_srgb(uv: vec2<f32>) -> vec4<f32> {
     return rune_to_srgb(rune_sample(uv));
 }
 
+fn rune_image(uv: vec2<f32>) -> vec4<f32> {
+    return textureSampleLevel(t_image, s_src, uv, 0.0);
+}
+
+fn rune_backdrop(uv: vec2<f32>) -> vec4<f32> {
+    let p = uv * u_rune.pixel_size - u_rune.layer_offset;
+    if (any(p < u_rune.backdrop.xy) || any(p >= u_rune.backdrop.zw)) {
+        return vec4<f32>(0.0);
+    }
+    let q = clamp(p, u_rune.backdrop.xy + vec2<f32>(0.5), u_rune.backdrop.zw - vec2<f32>(0.5));
+    return textureSampleLevel(t_backdrop, s_src, q / vec2<f32>(textureDimensions(t_backdrop)), 0.0);
+}
+
 fn rune_param(index: u32) -> f32 {
     let clamped = min(index, 63u);
     let v = u_rune.params[clamped >> 2u];
@@ -126,10 +145,13 @@ pub(crate) struct UniformBlock {
     pub(crate) param_count: u32,
     pub(crate) srgb_blend: u32,
     pub(crate) params: [[f32; 4]; 16],
+    /// The texels `[x0, y0, x1, y1)` of `t_backdrop` that hold what is behind the layer.
+    pub(crate) backdrop: [f32; 4],
 }
 
 const _: () = {
-    assert!(size_of::<UniformBlock>() == 304);
+    assert!(size_of::<UniformBlock>() == 320);
+    assert!(offset_of!(UniformBlock, backdrop) == 304);
     assert!(offset_of!(UniformBlock, size) == 0);
     assert!(offset_of!(UniformBlock, pixel_size) == 8);
     assert!(offset_of!(UniformBlock, layer_offset) == 16);
@@ -159,6 +181,10 @@ pub(crate) struct ElementShaderDraw {
     pub(crate) params: [[f32; 4]; 16],
     /// Active `f32` scalar count (`0..=64`).
     pub(crate) param_count: u32,
+    /// Image the shader reads with `rune_image`.
+    pub(crate) image: Option<ShaderImage>,
+    /// The shader reads its backdrop, so it runs when the layer composites.
+    pub(crate) backdrop: bool,
     /// Bitwise hash of shader identity and all resolved uniform inputs, packed into the
     /// `Kind::Layer` marker's `uv` field so `Damage::plan` detects uniform/time updates.
     pub(crate) state_hash: u64,
@@ -194,11 +220,26 @@ impl ElementShaderDraw {
             time,
             params,
             param_count,
+            image: None,
+            backdrop: false,
             state_hash,
         }
     }
 
-    pub(crate) fn uniform_block(&self, layer_rect: [f32; 4], srgb_blend: bool) -> UniformBlock {
+    /// Adds the shader's image and whether it reads its backdrop.
+    pub(crate) fn inputs(mut self, image: Option<ShaderImage>, backdrop: bool) -> Self {
+        use std::hash::Hasher;
+        let mut h = rune_motion::Fx::default();
+        h.write_u64(self.state_hash);
+        h.write_u64(image.as_ref().map_or(0, ShaderImage::content_hash));
+        h.write_u8(u8::from(backdrop));
+        self.state_hash = h.finish();
+        self.image = image;
+        self.backdrop = backdrop;
+        self
+    }
+
+    pub(crate) fn uniform_block(&self, layer_rect: [f32; 4], srgb_blend: bool, backdrop: [f32; 4]) -> UniformBlock {
         UniformBlock {
             size: self.logical_size,
             pixel_size: [self.element_rect[2].max(1.0), self.element_rect[3].max(1.0)],
@@ -212,6 +253,7 @@ impl ElementShaderDraw {
             param_count: self.param_count,
             srgb_blend: u32::from(srgb_blend),
             params: self.params,
+            backdrop,
         }
     }
 }
@@ -258,6 +300,12 @@ struct CacheEntry {
     state: CompileState,
 }
 
+struct ImageEntry {
+    hash: u64,
+    last_used: u64,
+    view: wgpu::TextureView,
+}
+
 /// Bounded LRU pipeline cache for custom per-element WGSL fragment shaders.
 pub(super) struct Cache {
     bind_layout: wgpu::BindGroupLayout,
@@ -265,6 +313,9 @@ pub(super) struct Cache {
     sampler: wgpu::Sampler,
     entries: Vec<CacheEntry>,
     stamp: u64,
+    images: Vec<ImageEntry>,
+    /// A transparent 1x1 texture bound where a shader has no image or backdrop.
+    none: wgpu::TextureView,
 }
 
 impl Cache {
@@ -298,6 +349,8 @@ impl Cache {
                     },
                     count: None,
                 },
+                texture_entry(3),
+                texture_entry(4),
             ],
         });
         let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
@@ -314,13 +367,76 @@ impl Cache {
             address_mode_w: wgpu::AddressMode::ClampToEdge,
             ..Default::default()
         });
+        // New textures read as zero, so this one is transparent without an upload.
+        let none = device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("element shader no input"),
+            size: wgpu::Extent3d { width: 1, height: 1, depth_or_array_layers: 1 },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: wgpu::TextureFormat::Rgba8Unorm,
+            usage: wgpu::TextureUsages::TEXTURE_BINDING,
+            view_formats: &[],
+        }).create_view(&Default::default());
         Self {
             bind_layout,
             pipeline_layout,
             sampler,
             entries: Vec::new(),
             stamp: 0,
+            images: Vec::new(),
+            none,
         }
+    }
+
+    /// The uploaded texture for `image`, uploading it on first use. `None` when its bytes don't
+    /// match its size or it is larger than the device takes.
+    fn image(&mut self, device: &wgpu::Device, staging: &rune_staging::Staging, image: &ShaderImage) -> Option<wgpu::TextureView> {
+        self.stamp = self.stamp.wrapping_add(1);
+        let (hash, stamp) = (image.content_hash(), self.stamp);
+        if let Some(entry) = self.images.iter_mut().find(|e| e.hash == hash) {
+            entry.last_used = stamp;
+            return Some(entry.view.clone());
+        }
+        let (w, h) = (image.width(), image.height());
+        let max = device.limits().max_texture_dimension_2d;
+        if w == 0 || h == 0 || w > max || h > max || image.rgba().len() as u64 != u64::from(w) * u64::from(h) * 4 {
+            return None;
+        }
+        let texture = device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("element shader image"),
+            size: wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: wgpu::TextureFormat::Rgba8Unorm,
+            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+            view_formats: &[],
+        });
+        staging.write_texture_rect(&texture, 0, 0, w, h, image.rgba());
+        let view = texture.create_view(&Default::default());
+        if self.images.len() >= MAX_SHADER_IMAGES
+            && let Some((oldest, _)) = self.images.iter().enumerate().min_by_key(|(_, e)| e.last_used)
+        {
+            self.images.swap_remove(oldest);
+        }
+        self.images.push(ImageEntry { hash, last_used: stamp, view: view.clone() });
+        Some(view)
+    }
+
+    fn bind_group(&self, device: &wgpu::Device, input: &wgpu::TextureView, uniforms: &wgpu::Buffer,
+        image: &wgpu::TextureView, backdrop: &wgpu::TextureView) -> wgpu::BindGroup {
+        device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("element shader bind group"),
+            layout: &self.bind_layout,
+            entries: &[
+                wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::TextureView(input) },
+                wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::Sampler(&self.sampler) },
+                wgpu::BindGroupEntry { binding: 2, resource: uniforms.as_entire_binding() },
+                wgpu::BindGroupEntry { binding: 3, resource: wgpu::BindingResource::TextureView(image) },
+                wgpu::BindGroupEntry { binding: 4, resource: wgpu::BindingResource::TextureView(backdrop) },
+            ],
+        })
     }
 
     /// Compiles or retrieves the cached pipeline for `spec`. Returns `Some(content_hash)` when
@@ -428,32 +544,19 @@ impl Cache {
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
-        let bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("element shader bind group"),
-            layout: &self.bind_layout,
-            entries: &[
-                wgpu::BindGroupEntry {
-                    binding: 0,
-                    resource: wgpu::BindingResource::TextureView(&view),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 1,
-                    resource: wgpu::BindingResource::Sampler(&self.sampler),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 2,
-                    resource: uniforms.as_entire_binding(),
-                },
-            ],
-        });
+        let bind_group = self.bind_group(device, &view, &uniforms, &self.none, &self.none);
         Scratch {
             texture,
             view,
             uniforms,
             bind_group,
+            bound: (None, None),
             pipeline_hash: None,
             size: [0.0; 2],
             last_key: None,
+            deferred: false,
+            backdrop: None,
+            region: None,
         }
     }
 
@@ -512,9 +615,39 @@ pub(super) struct Scratch {
     pub(super) view: wgpu::TextureView,
     uniforms: wgpu::Buffer,
     bind_group: wgpu::BindGroup,
+    /// The image hash and backdrop format `bind_group` was made with.
+    bound: (Option<u64>, Option<wgpu::TextureFormat>),
     pipeline_hash: Option<u64>,
     size: [f32; 2],
-    last_key: Option<(u64, [u32; 4], bool)>,
+    last_key: Option<(u64, [u32; 4], bool, [u32; 4])>,
+    /// The shader reads its backdrop, so it runs when the layer composites (`copy_backdrop`).
+    pub(super) deferred: bool,
+    /// What `rune_backdrop` reads: a copy of the pass below, in that pass's format.
+    backdrop: Option<wgpu::Texture>,
+    /// Where the copy comes from in the pass below and lands in `backdrop`.
+    region: Option<Region>,
+}
+
+/// A copy of the pass below a layer into its backdrop, in texels.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) struct Region {
+    pub(super) src: [u32; 2],
+    pub(super) dst: [u32; 2],
+    pub(super) size: [u32; 2],
+}
+
+/// The pass a layer composites into: its window device-pixel origin and size, and its format.
+pub(super) type Below = ([f32; 2], [u32; 2], wgpu::TextureFormat);
+
+/// The part of `below` under the layer at window device-pixel `rect`.
+pub(super) fn region(rect: [f32; 4], (origin, size, _): Below) -> Option<Region> {
+    let lo = [rect[0].max(origin[0]), rect[1].max(origin[1])];
+    let hi = [(rect[0] + rect[2]).min(origin[0] + size[0] as f32), (rect[1] + rect[3]).min(origin[1] + size[1] as f32)];
+    (hi[0] > lo[0] && hi[1] > lo[1]).then(|| Region {
+        src: [(lo[0] - origin[0]) as u32, (lo[1] - origin[1]) as u32],
+        dst: [(lo[0] - rect[0]) as u32, (lo[1] - rect[1]) as u32],
+        size: [(hi[0] - lo[0]) as u32, (hi[1] - lo[1]) as u32],
+    })
 }
 
 impl Scratch {
@@ -525,30 +658,92 @@ impl Scratch {
 
     #[inline]
     pub(super) fn bytes(&self) -> u64 {
-        u64::from(self.texture.width()) * u64::from(self.texture.height()) * 8
+        let bytes = |t: &wgpu::Texture| u64::from(t.width()) * u64::from(t.height()) * u64::from(t.format().block_copy_size(None).unwrap_or(8));
+        bytes(&self.texture) + self.backdrop.as_ref().map_or(0, bytes)
     }
 
     pub(super) fn forget_uniforms(&mut self) {
         self.last_key = None;
     }
 
+    /// Readies the shader for `draw` over a layer whose drawn area is `layer_rect`, composited
+    /// into `below` (`None` for a turned layer, whose backdrop reads transparent).
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn prepare(
         &mut self,
+        device: &wgpu::Device,
         staging: &rune_staging::Staging,
+        cache: &mut Cache,
         draw: &ElementShaderDraw,
-        pipeline_hash: u64,
         layer_rect: [f32; 4],
         srgb_blend: bool,
+        below: Option<Below>,
     ) {
-        self.pipeline_hash = Some(pipeline_hash);
+        self.pipeline_hash = Some(draw.spec.content_hash());
         self.size = [layer_rect[2], layer_rect[3]];
-        let key = (draw.state_hash, layer_rect.map(f32::to_bits), srgb_blend);
+        self.deferred = draw.backdrop;
+        let below = below.filter(|_| draw.backdrop);
+        let backdrop_format = below.map(|(_, _, f)| f);
+        if self.backdrop.as_ref().map(wgpu::Texture::format) != backdrop_format {
+            self.backdrop = backdrop_format.map(|format| device.create_texture(&wgpu::TextureDescriptor {
+                label: Some("element shader backdrop"),
+                size: self.texture.size(),
+                mip_level_count: 1,
+                sample_count: 1,
+                dimension: wgpu::TextureDimension::D2,
+                format,
+                usage: wgpu::TextureUsages::COPY_DST | wgpu::TextureUsages::TEXTURE_BINDING,
+                view_formats: &[],
+            }));
+        }
+        let image = draw.image.as_ref().and_then(|i| cache.image(device, staging, i).map(|v| (i.content_hash(), v)));
+        let bound = (image.as_ref().map(|(h, _)| *h), backdrop_format);
+        if self.bound != bound {
+            let backdrop = self.backdrop.as_ref().map(|t| t.create_view(&Default::default()));
+            self.bind_group = cache.bind_group(device, &self.view, &self.uniforms,
+                image.as_ref().map_or(&cache.none, |(_, v)| v), backdrop.as_ref().unwrap_or(&cache.none));
+            self.bound = bound;
+        }
+        self.region = below.and_then(|below| region(layer_rect, below));
+        let held = self.region.map_or([0.0; 4], |r| [r.dst[0] as f32, r.dst[1] as f32, (r.dst[0] + r.size[0]) as f32, (r.dst[1] + r.size[1]) as f32]);
+        let key = (draw.state_hash, layer_rect.map(f32::to_bits), srgb_blend, held.map(f32::to_bits));
         if self.last_key == Some(key) {
             return;
         }
-        let block = draw.uniform_block(layer_rect, srgb_blend);
+        let block = draw.uniform_block(layer_rect, srgb_blend, held);
         staging.write_buffer(&self.uniforms, 0, bytemuck::bytes_of(&block));
         self.last_key = Some(key);
+    }
+
+    /// Copies what `below`, the target of the pass the layer composites into, holds under the
+    /// layer into its backdrop. False when `below` can't be copied there, so the layer draws
+    /// nothing.
+    pub(super) fn copy_backdrop(&self, encoder: &mut wgpu::CommandEncoder, below: &wgpu::Texture) -> bool {
+        let (Some(backdrop), Some(r)) = (&self.backdrop, self.region) else { return true };
+        if backdrop.format().remove_srgb_suffix() != below.format().remove_srgb_suffix()
+            || r.src[0] + r.size[0] > below.width() || r.src[1] + r.size[1] > below.height()
+            || r.dst[0] + r.size[0] > backdrop.width() || r.dst[1] + r.size[1] > backdrop.height() {
+            return false;
+        }
+        encoder.copy_texture_to_texture(
+            wgpu::TexelCopyTextureInfo { texture: below, mip_level: 0, origin: wgpu::Origin3d { x: r.src[0], y: r.src[1], z: 0 }, aspect: wgpu::TextureAspect::All },
+            wgpu::TexelCopyTextureInfo { texture: backdrop, mip_level: 0, origin: wgpu::Origin3d { x: r.dst[0], y: r.dst[1], z: 0 }, aspect: wgpu::TextureAspect::All },
+            wgpu::Extent3d { width: r.size[0], height: r.size[1], depth_or_array_layers: 1 },
+        );
+        true
+    }
+}
+
+fn texture_entry(binding: u32) -> wgpu::BindGroupLayoutEntry {
+    wgpu::BindGroupLayoutEntry {
+        binding,
+        visibility: wgpu::ShaderStages::FRAGMENT,
+        ty: wgpu::BindingType::Texture {
+            sample_type: wgpu::TextureSampleType::Float { filterable: true },
+            view_dimension: wgpu::TextureViewDimension::D2,
+            multisampled: false,
+        },
+        count: None,
     }
 }
 

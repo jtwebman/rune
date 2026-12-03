@@ -363,6 +363,71 @@ impl ShaderUniforms {
     }
 }
 
+/// Tightly packed RGBA8 image an [`ElementShader`] reads with `rune_image(uv)`.
+///
+/// The GPU keeps one texture per distinct image, keyed on [`Self::content_hash`], so rebuilding
+/// the same image every frame uploads it once.
+#[derive(Clone)]
+pub struct ShaderImage {
+    width: u32,
+    height: u32,
+    rgba: Arc<[u8]>,
+    hash: u64,
+}
+
+impl ShaderImage {
+    /// An image of `width` by `height` pixels from `rgba`, which holds `width * height * 4` bytes.
+    /// Bytes are sampled as they are, with no colour conversion. An image whose bytes don't match
+    /// its size reads as transparent black.
+    pub fn new(width: u32, height: u32, rgba: impl Into<Arc<[u8]>>) -> Self {
+        let rgba: Arc<[u8]> = rgba.into();
+        let mut hasher = blake3::Hasher::new();
+        hasher.update(b"rune-shader-image-v1\0");
+        hasher.update(&width.to_le_bytes());
+        hasher.update(&height.to_le_bytes());
+        hasher.update(&rgba);
+        let hash = u64::from_le_bytes(hasher.finalize().as_bytes()[..8].try_into().unwrap());
+        Self { width, height, rgba, hash }
+    }
+
+    /// Width in pixels.
+    #[inline]
+    pub fn width(&self) -> u32 {
+        self.width
+    }
+
+    /// Height in pixels.
+    #[inline]
+    pub fn height(&self) -> u32 {
+        self.height
+    }
+
+    /// The RGBA8 bytes.
+    #[inline]
+    pub fn rgba(&self) -> &[u8] {
+        &self.rgba
+    }
+
+    /// Content hash of the size and bytes.
+    #[inline]
+    pub fn content_hash(&self) -> u64 {
+        self.hash
+    }
+}
+
+impl std::fmt::Debug for ShaderImage {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "ShaderImage({}x{}, {:016x})", self.width, self.height, self.hash)
+    }
+}
+
+impl PartialEq for ShaderImage {
+    fn eq(&self, other: &Self) -> bool {
+        self.hash == other.hash && self.width == other.width && self.height == other.height
+            && (Arc::ptr_eq(&self.rgba, &other.rgba) || self.rgba == other.rgba)
+    }
+}
+
 /// Custom WGSL fragment shader attachment for [`El::shader`].
 ///
 /// Isolates the element and its subtree into an offscreen premultiplied linear `Rgba16Float`
@@ -376,6 +441,8 @@ pub struct ElementShader {
     spec: ShaderSpec,
     uniforms: ShaderUniforms,
     clock: bool,
+    image: Option<ShaderImage>,
+    backdrop: bool,
 }
 
 impl ElementShader {
@@ -385,6 +452,8 @@ impl ElementShader {
             spec: spec.into(),
             uniforms: ShaderUniforms::new(),
             clock: false,
+            image: None,
+            backdrop: false,
         }
     }
 
@@ -404,6 +473,19 @@ impl ElementShader {
     /// Shorthand for [`Self::clock(true)`](Self::clock).
     pub fn with_clock(self) -> Self {
         self.clock(true)
+    }
+
+    /// Gives the shader an image to read with `rune_image(uv)`.
+    pub fn image(mut self, image: ShaderImage) -> Self {
+        self.image = Some(image);
+        self
+    }
+
+    /// Lets the shader read what is drawn behind the element with `rune_backdrop(uv)`. The
+    /// shader then runs when the element composites, after everything below it has drawn.
+    pub fn backdrop(mut self, enabled: bool) -> Self {
+        self.backdrop = enabled;
+        self
     }
 
     /// Appends one static `f32` uniform parameter.
@@ -478,6 +560,18 @@ impl ElementShader {
         self.clock
     }
 
+    /// The image set with [`Self::image`].
+    #[inline]
+    pub fn image_data(&self) -> Option<&ShaderImage> {
+        self.image.as_ref()
+    }
+
+    /// Whether the shader reads its backdrop ([`Self::backdrop`]).
+    #[inline]
+    pub const fn uses_backdrop(&self) -> bool {
+        self.backdrop
+    }
+
     /// Whether any uniform parameter is backed by a [`Live`] value.
     #[inline]
     pub fn has_live(&self) -> bool {
@@ -500,12 +594,17 @@ impl El {
     /// - `@group(0) @binding(0) var t_src: texture_2d<f32>` (the element's isolated texture)
     /// - `@group(0) @binding(1) var s_src: sampler` (linear clamping sampler)
     /// - `@group(0) @binding(2) var<uniform> u_rune: RuneShaderUniforms` with `size`,
-    ///   `pixel_size`, `layer_offset`, `layer_size`, `scale`, `time`, `param_count`, and
-    ///   `params: array<vec4<f32>, 16>`
+    ///   `pixel_size`, `layer_offset`, `layer_size`, `scale`, `time`, `param_count`,
+    ///   `params: array<vec4<f32>, 16>` and `backdrop`
+    /// - `@group(0) @binding(3) var t_image: texture_2d<f32>` ([`ElementShader::image`])
+    /// - `@group(0) @binding(4) var t_backdrop: texture_2d<f32>` ([`ElementShader::backdrop`])
     /// - `RuneShaderIn { @builtin(position) pos: vec4<f32>, @location(0) uv: vec2<f32> }`
     /// - Helpers: `rune_sample(uv)`, `rune_sample_srgb(uv)`, `rune_src_uv(uv)`,
     ///   `rune_to_srgb(c)`, `rune_from_srgb(c)`, `rune_linear_to_srgb(rgb)`,
-    ///   `rune_srgb_to_linear(rgb)`, and `rune_param(index)`.
+    ///   `rune_srgb_to_linear(rgb)`, `rune_param(index)`, `rune_image(uv)` (the image's bytes, or
+    ///   transparent black) and `rune_backdrop(uv)` (what is drawn behind the element at element
+    ///   `uv`, in `t_src`'s encoding, or transparent black where nothing was or the shader
+    ///   doesn't read its backdrop).
     ///
     /// When shaders cannot run (on `CpuPainter`, when layer isolation is unavailable, or if WGSL
     /// compilation/validation fails), Rune draws the element unshaded without panicking.

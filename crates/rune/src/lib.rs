@@ -193,6 +193,7 @@ pub use el::RadialRadius;
 pub use el::ScrollFade;
 pub use el::ScrollSpec;
 pub use el::SelectionStyle;
+pub use el::ShaderImage;
 pub use el::ShaderSpec;
 pub use el::ShaderUniforms;
 pub use el::Shadow;

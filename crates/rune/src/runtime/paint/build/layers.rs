@@ -510,7 +510,7 @@ impl RuntimeCore {
                     time,
                     params,
                     param_count,
-                );
+                ).inputs(shader.image_data().cloned(), shader.uses_backdrop());
                 marker.params[3] = crate::render::LAYER_SHADER_PARAM;
                 marker.uv = crate::render::pack_u64_f32(draw.state_hash);
                 self.paint.element_shaders.push(draw);

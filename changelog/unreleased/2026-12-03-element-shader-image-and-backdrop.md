@@ -1,0 +1,1 @@
+- `ElementShader::image` gives an `El::shader` an RGBA8 image it samples with `rune_image(uv)`, and `ElementShader::backdrop(true)` lets it read what is drawn behind its element with `rune_backdrop(uv)`, for blends such as difference. A backdrop-reading shader runs when its layer composites, after a copy of the pixels under it.
