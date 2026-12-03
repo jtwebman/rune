@@ -1,0 +1,1 @@
+- **macOS: text inserted with no key press now reaches the focused field.** The Emoji & Symbols picker, dictation and other input sources that call `insertText:replacementRange:` outside `keyDown:` with no marked text arrive as `Ime::Commit`; before, winit dropped them. A replacement range in that call replaces that part of the field's text.

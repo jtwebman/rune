@@ -36,6 +36,9 @@ enum KeyDownPhase {
 pub(crate) enum InsertTextAction {
     /// Commit the marked text: clear `marked_text`, emit empty `Ime::Preedit`, emit `Ime::Commit`.
     CommitMarked,
+    /// Commit text inserted with no key press and no marked text, such as from the Emoji &
+    /// Symbols picker or dictation: emit `Ime::Commit` only.
+    CommitDirect,
     /// Do not emit an IME event; any follow-up key forwarding is recorded on the state machine.
     None,
 }
@@ -47,6 +50,7 @@ pub(crate) struct MacosIme {
     state: ImeState,
     key_down_phase: KeyDownPhase,
     forward_key_to_app: bool,
+    in_key_down: bool,
 }
 
 impl MacosIme {
@@ -85,6 +89,7 @@ impl MacosIme {
     /// Called at the start of `keyDown:` before `interpretKeyEvents:`.
     /// Returns the `ImeState` prior to `interpretKeyEvents:`.
     pub(crate) fn begin_key_down(&mut self) -> ImeState {
+        self.in_key_down = true;
         self.key_down_phase = KeyDownPhase::Idle;
         self.forward_key_to_app = false;
         self.state
@@ -128,6 +133,12 @@ impl MacosIme {
             return InsertTextAction::CommitMarked;
         }
 
+        // Inside `keyDown:` an unmarked insert is the key's own text, sent as `KeyboardInput`.
+        // Outside it nothing else would deliver the text.
+        if !self.in_key_down && !has_marked_text && !text.is_empty() && !is_control {
+            return InsertTextAction::CommitDirect;
+        }
+
         // After committing marked text in the same `keyDown:`, a follow-up `insertText:` with
         // non-empty, non-control text (such as Space ending a Vietnamese Telex word, or ASCII
         // punctuation/digits after a Korean syllable) means the input method committed the
@@ -156,6 +167,7 @@ impl MacosIme {
     /// Called at the end of `keyDown:` after `interpretKeyEvents:`.
     /// Returns `true` if `WindowEvent::KeyboardInput` (Pressed) should be queued.
     pub(crate) fn finish_key_down(&mut self, old_state: ImeState) -> bool {
+        self.in_key_down = false;
         let committed_in_key_down = self.key_down_phase == KeyDownPhase::Committed;
         self.key_down_phase = KeyDownPhase::Idle;
         let forward = self.forward_key_to_app;
@@ -221,10 +233,14 @@ mod tests {
 
         fn insert_text(&mut self, text: &str) {
             let action = self.ime.insert_text(self.has_marked(), text);
-            if action == InsertTextAction::CommitMarked {
-                self.marked.clear();
-                self.events.push("preedit:".to_owned());
-                self.events.push(format!("commit:{text}"));
+            match action {
+                InsertTextAction::CommitMarked => {
+                    self.marked.clear();
+                    self.events.push("preedit:".to_owned());
+                    self.events.push(format!("commit:{text}"));
+                },
+                InsertTextAction::CommitDirect => self.events.push(format!("commit:{text}")),
+                InsertTextAction::None => {},
             }
         }
 
@@ -497,6 +513,40 @@ mod tests {
         h.key_down("b", |h| h.insert_text("b"));
         h.key_up("b");
         assert_eq!(h.events, vec!["key_down:b", "key_up:b"]);
+    }
+
+    #[test]
+    fn emoji_picker_insert_without_key_down_commits_once() {
+        let mut h = Harness::default();
+
+        // The Emoji & Symbols picker calls `insertText:` with no `keyDown:` and no marked text.
+        for emoji in ["👍", "👍🏽", "❤\u{fe0f}", "👨\u{200d}👩\u{200d}👧"] {
+            h.insert_text(emoji);
+        }
+        assert_eq!(h.events, vec!["commit:👍", "commit:👍🏽", "commit:❤\u{fe0f}", "commit:👨\u{200d}👩\u{200d}👧"]);
+        assert_eq!(h.ime.state(), ImeState::Disabled);
+        h.events.clear();
+
+        // Empty and control text from outside `keyDown:` commits nothing.
+        h.insert_text("");
+        h.insert_text("\r");
+        assert!(h.events.is_empty());
+
+        // The next key types as usual, and its own `insertText:` is not committed a second time.
+        h.key_down("a", |h| h.insert_text("a"));
+        h.key_up("a");
+        assert_eq!(h.events, vec!["key_down:a", "key_up:a"]);
+        h.events.clear();
+
+        // The same after a composition left the IME in `Ground`.
+        h.key_down("a", |h| h.set_marked_text("ㅁ"));
+        h.key_down("Return", |h| h.insert_text("ㅁ"));
+        h.events.clear();
+        h.insert_text("👍");
+        h.key_down("b", |h| h.insert_text("b"));
+        h.key_up("b");
+        assert_eq!(h.events, vec!["commit:👍", "key_down:b", "key_up:b"]);
+        assert_eq!(h.ime.state(), ImeState::Ground);
     }
 
     #[test]
