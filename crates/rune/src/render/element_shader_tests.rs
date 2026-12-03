@@ -503,3 +503,32 @@ fn gpu_shader_reads_its_backdrop_in_the_frame_and_in_a_group() {
     let rgba = snap(&mut rt);
     assert_rgba_near(pixel_at(&rgba, 64, 24, 24), [51, 102, 204, 255], 3, "a shader that doesn't ask reads no backdrop");
 }
+
+#[test]
+fn gpu_shader_reads_the_part_of_its_element_a_clip_hides() {
+    // A red and blue element twice the width of the clip around it. The shader shows the hidden
+    // right half in the visible left half.
+    let Some(gpu) = Gpu::test_headless() else { return };
+    fn view(_: &(), _: &mut Cx<()>) -> El {
+        let shift = ElementShader::new(r#"
+            @fragment
+            fn fs_main(in: RuneShaderIn) -> @location(0) vec4<f32> {
+                return rune_sample(vec2<f32>(in.uv.x + 0.5, in.uv.y));
+            }
+        "#);
+        el().size(64.0, 8.0).child(el().size(32.0, 8.0).clip_soft(0.0).child(
+            el().size(64.0, 8.0).shader(shift)
+                .child(el().absolute(0.0, 0.0).size(32.0, 8.0).fill(srgb_color(1.0, 0.0, 0.0)))
+                .child(el().absolute(32.0, 0.0).size(32.0, 8.0).fill(srgb_color(0.0, 0.0, 1.0)))))
+    }
+    let mut rt = Runtime::new((), view, (64.0, 8.0), Env::new(true, 1.0));
+    rt.transparent = true;
+    let mut renderer = Renderer::new(&gpu.device, OFFSCREEN_FORMAT);
+    let target = Offscreen::new(&gpu.device, 64, 8);
+    rt.frame(0.0);
+    renderer.render_runtime_to_offscreen(&gpu.device, &gpu.queue, &target, &mut rt);
+    let rgba = target.read(&gpu.device);
+    assert_rgba_near(pixel_at(&rgba, 64, 4, 4), [0, 0, 255, 255], 2, "the hidden blue half shows");
+    assert_rgba_near(pixel_at(&rgba, 64, 24, 4), [0, 0, 255, 255], 2, "the hidden blue half shows");
+    assert_rgba_near(pixel_at(&rgba, 64, 40, 4), [0, 0, 0, 0], 0, "the clip still applies to the result");
+}

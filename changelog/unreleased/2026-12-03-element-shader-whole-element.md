@@ -1,0 +1,1 @@
+- `El::shader` reads its whole element, not only the part its clips leave on screen, as a Skia or Flutter shader over a child does; the clip applies to the result.

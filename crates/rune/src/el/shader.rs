@@ -589,6 +589,9 @@ impl El {
     /// Rune isolates the element's subtree into an offscreen premultiplied linear `Rgba16Float`
     /// texture, invokes the caller's fragment entry point (default `fs_main`), and composites the
     /// shaded output back with the element's clip, rounded corners, opacity, blur and transform.
+    /// The subtree draws whole, even where an ancestor's clip hides it, so the shader can sample
+    /// past that clip, as a Skia or Flutter shader over a child does; the clip applies to the
+    /// result.
     ///
     /// Rune prepends a prelude providing:
     /// - `@group(0) @binding(0) var t_src: texture_2d<f32>` (the element's isolated texture)
