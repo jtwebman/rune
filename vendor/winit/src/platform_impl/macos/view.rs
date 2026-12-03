@@ -266,13 +266,7 @@ declare_class!(
             trace_scope!("setMarkedText:selectedRange:replacementRange:");
 
             // Rune: a reconversion names the range of the published text the marked text replaces.
-            if replacement_range.location != NSNotFound as NSUInteger {
-                super::ime_text::TEXT.with_borrow(|t| if let Some((text, _)) = t {
-                    let a = super::ime_text::byte_of(text, replacement_range.location);
-                    let b = super::ime_text::byte_of(text, replacement_range.location + replacement_range.length);
-                    super::ime_text::REPLACEMENT.with_borrow_mut(|r| *r = Some(a..b));
-                });
-            }
+            set_replacement(replacement_range);
 
             // SAFETY: This method is guaranteed to get either a `NSString` or a `NSAttributedString`.
             let (marked_text, string) = if string.is_kind_of::<NSAttributedString>() {
@@ -395,8 +389,7 @@ declare_class!(
         }
 
         #[method(insertText:replacementRange:)]
-        fn insert_text(&self, string: &NSObject, _replacement_range: NSRange) {
-            // TODO: Use _replacement_range, requires changing the event to report surrounding text.
+        fn insert_text(&self, string: &NSObject, replacement_range: NSRange) {
             trace_scope!("insertText:replacementRange:");
 
             // SAFETY: This method is guaranteed to get either a `NSString` or a `NSAttributedString`.
@@ -414,12 +407,18 @@ declare_class!(
             // and let `MacosIme` forward a follow-up `insertText:` (e.g. Space ending a Telex word
             // or punctuation after a Korean syllable) in the same `keyDown:`.
             let has_marked_text = unsafe { self.hasMarkedText() };
-            if self.with_ime(|ime| ime.insert_text(has_marked_text, &string))
-                == InsertTextAction::CommitMarked
-            {
-                *self.ivars().marked_text.borrow_mut() = NSMutableAttributedString::new();
-                self.queue_event(WindowEvent::Ime(Ime::Preedit(String::new(), None)));
-                self.queue_event(WindowEvent::Ime(Ime::Commit(string)));
+            match self.with_ime(|ime| ime.insert_text(has_marked_text, &string)) {
+                InsertTextAction::CommitMarked => {
+                    *self.ivars().marked_text.borrow_mut() = NSMutableAttributedString::new();
+                    self.queue_event(WindowEvent::Ime(Ime::Preedit(String::new(), None)));
+                    self.queue_event(WindowEvent::Ime(Ime::Commit(string)));
+                },
+                InsertTextAction::CommitDirect => {
+                    // Rune: an insert can name the range of the published text it replaces.
+                    set_replacement(replacement_range);
+                    self.queue_event(WindowEvent::Ime(Ime::Commit(string)));
+                },
+                InsertTextAction::None => {},
             }
         }
 
@@ -1133,6 +1132,16 @@ fn mouse_button(event: &NSEvent) -> MouseButton {
         4 => MouseButton::Forward,
         n => MouseButton::Other(n as u16),
     }
+}
+
+/// Rune: records the range of the published text an input method's text replaces, if it names one.
+fn set_replacement(range: NSRange) {
+    if range.location == NSNotFound as NSUInteger { return; }
+    super::ime_text::TEXT.with_borrow(|t| if let Some((text, _)) = t {
+        let a = super::ime_text::byte_of(text, range.location);
+        let b = super::ime_text::byte_of(text, range.location.saturating_add(range.length));
+        super::ime_text::REPLACEMENT.with_borrow_mut(|r| *r = Some(a..b));
+    });
 }
 
 // NOTE: to get option as alt working we need to rewrite events

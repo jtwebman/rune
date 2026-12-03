@@ -79,7 +79,8 @@ fn plain_typing_and_marked_text_and_shortcuts_stay_unchanged() {
 fn direct_commit_scopes_to_active_view_and_clears_on_end() {
     let mut dc = DirectCommit::new();
 
-    // Outside keyDown:, insertText: is ignored and never leaks to a later key.
+    // Outside keyDown:, winit commits insertText: itself (the emoji picker), so nothing is
+    // recorded here to commit twice or leak to a later key.
     dc.record_insert(1, false, "，");
     assert_eq!(dc.take(1), None);
 
