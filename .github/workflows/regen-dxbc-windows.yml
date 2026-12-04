@@ -1,0 +1,46 @@
+name: Regenerate DXBC on Windows
+
+on:
+  push:
+    branches: [regen-dxbc-windows]
+
+permissions:
+  contents: read
+
+jobs:
+  regen:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v5
+      - name: Rust toolchain
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: windows-tests
+          save-if: false
+      - name: Freshness tests before regenerating (expected to fail)
+        continue-on-error: true
+        run: cargo test --locked -p rune --lib -- render::dxbc
+      - name: Regenerate the DXBC shaders
+        run: cargo run --locked -p rune --example regen_dxbc
+      - name: Changed files
+        shell: bash
+        run: git status --porcelain && git diff --stat
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dxbc
+          path: |
+            crates/rune/shaders/dxbc/
+            crates/rune/src/render/uber/dxbc_hash.rs
+            crates/rune/src/render/uber/dxbc_pinned_hash.rs
+            crates/rune/src/render/uber/pass_dxbc_hash.rs
+            crates/rune-media/shaders/dxbc/
+            crates/rune-media/src/native_surface/dxbc_hash.rs
+      - name: No stale-shader warnings
+        shell: bash
+        run: |
+          cargo check --locked -p rune --lib 2>&1 | tee check.txt
+          ! grep -q "precompiled DX12" check.txt
+      - name: Freshness, load and El::shader tests on WARP
+        run: cargo test --locked -p rune --lib -- render::dxbc element_shader transform_3d
