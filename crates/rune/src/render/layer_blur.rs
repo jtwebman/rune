@@ -55,14 +55,14 @@ enum Mode {
     /// Nothing prepared yet: the next `prepare` writes whatever it is given.
     Unprepared,
     /// Two passes: horizontal into `view`, vertical into the destination, at `size`.
-    Direct { size: [f32; 2], sigma: f32 },
+    Direct { size: [f32; 2], sigma: [f32; 2] },
     /// Four passes through `reduced`: downsample, blur, blur back up, then reconstruct at `size`.
-    Reduced { size: [f32; 2], reduced: [f32; 2], sigma: f32 },
+    Reduced { size: [f32; 2], reduced: [f32; 2], sigma: [f32; 2] },
 }
 
 impl Mode {
     /// Whether `prepare` can leave the uniforms this mode wrote alone.
-    fn matches(&self, size: [f32; 2], sigma: f32) -> bool {
+    fn matches(&self, size: [f32; 2], sigma: [f32; 2]) -> bool {
         match self {
             Mode::Unprepared => false,
             Mode::Direct { size: s, sigma: g } | Mode::Reduced { size: s, sigma: g, .. } => *s == size && *g == sigma,
@@ -219,11 +219,11 @@ impl Scratch {
     /// Makes the next `prepare` write the uniforms again.
     pub fn forget_uniforms(&mut self) { self.stale = true; }
 
-    pub fn prepare(&mut self, device: &wgpu::Device, pipeline: &Pipeline, staging: &rune_staging::Staging, size: [f32; 2], sigma: f32, additive: bool) -> bool {
-        let sigma = sigma.clamp(0.001, MAX_SIGMA);
+    /// Writes the uniforms for a blur of `sigma` device pixels across and down over `size`.
+    pub fn prepare(&mut self, device: &wgpu::Device, pipeline: &Pipeline, staging: &rune_staging::Staging, size: [f32; 2], sigma: [f32; 2], additive: bool) -> bool {
+        let sigma = sigma.map(|s| s.clamp(0.001, MAX_SIGMA));
         if !self.stale && self.additive == additive && self.mode.matches(size, sigma) { return false; }
-        let reduction = (sigma / 3.0).clamp(1.0, 8.0);
-        let reduced = size.map(|v| (v / reduction).ceil());
+        let reduced = [0, 1].map(|axis| (size[axis] / (sigma[axis] / 3.0).clamp(1.0, 8.0)).ceil());
         let next = if reduced != size {
             Mode::Reduced { size, reduced, sigma }
         } else {
@@ -265,7 +265,7 @@ impl Scratch {
             };
             // Subtract the box prefilter + linear reconstruction variance from the Gaussian.
             let variance = (scale[axis] * scale[axis] - 1.0) * 0.25;
-            let mut u = kernel((sigma * sigma - variance).sqrt() / scale[axis]);
+            let mut u = kernel((sigma[axis] * sigma[axis] - variance).sqrt() / scale[axis]);
             u.meta = [input[0], input[1], mode as f32, u.meta[3]];
             u.mapping = match mode {
                 shader_consts::LAYER_BLUR_MODE_PREFILTER => [scale[0], scale[1], 0.0, 0.0],

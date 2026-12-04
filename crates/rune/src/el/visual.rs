@@ -223,6 +223,9 @@ pub struct VisualCold {
     /// `El::layer_opacity`: static alpha its whole subtree composites at, as one layer.
     pub(crate) layer_opacity: f32,
     pub blur: f32,
+    /// `El::blur_xy`: how much narrower the blur is on one axis than `blur` (see
+    /// `blur_axes`). Zero blurs both axes alike.
+    pub(crate) blur_squash: f32,
     /// `El::rotate`, in radians clockwise.
     pub(crate) rotate: f32,
     /// `El::transform_3d`.
@@ -318,6 +321,7 @@ impl Empty for VisualCold {
         paint_alpha: 1.0,
         layer_opacity: 1.0,
         blur: 0.0,
+        blur_squash: 0.0,
         rotate: 0.0,
         transform_3d: None,
         backface_hidden: false,

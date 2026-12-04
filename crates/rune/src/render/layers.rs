@@ -518,6 +518,7 @@ impl Renderer {
                         opacity,
                         blend: if i.params[0] == 1.0 { Blend::PlusLighter } else { Blend::SourceOver },
                         blur,
+                        blur_squash: i.border[0],
                         shader,
                         support: parent.map_or(0.0, |p| self.layers.plan[p].support) + (3.0 * blur).ceil(),
                         cache,
@@ -740,7 +741,7 @@ impl Renderer {
                             self.layers.allocations += 1;
                         }
                         if t.blur.as_mut().unwrap().prepare(device, pipeline, staging,
-                            [rect[2], rect[3]], l.blur, l.blend == Blend::PlusLighter) {
+                            [rect[2], rect[3]], crate::render::blur_axes(l.blur, l.blur_squash), l.blend == Blend::PlusLighter) {
                             self.layers.allocations += 1;
                         }
                     }

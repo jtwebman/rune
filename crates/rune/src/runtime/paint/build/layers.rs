@@ -492,6 +492,7 @@ impl RuntimeCore {
                     blend: if dissolve { crate::render::Blend::PlusLighter } else { crate::render::Blend::SourceOver },
                     blur: p.blur * sc * s, clip_radius: 0.0 });
             marker.fade = crate::render::pack_fade(*fade, *fade_origin, *clip);
+            marker.border[0] = n.vis.blur_squash;
             if let Some((_, radii)) = *rounded { marker.round_clip_corners(radii); }
             if n.vis.destination_out { marker.params[0] = crate::render::LAYER_DESTINATION_OUT; }
             if shader_isolate && let Some(shader) = own_shader.as_ref() {

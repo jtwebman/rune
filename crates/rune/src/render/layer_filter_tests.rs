@@ -49,6 +49,34 @@ fn gaussian_pixels_support_offscreen_saturation_and_pooling() {
 }
 
 #[test]
+fn a_blur_can_spread_further_on_one_axis() {
+    let Some(gpu) = Gpu::test_headless() else { return };
+    let mut renderer = Renderer::new(&gpu.device, OFFSCREEN_FORMAT_LINEAR);
+    let target = Offscreen::with_format(&gpu.device, 64, 48, OFFSCREEN_FORMAT_LINEAR);
+    let mut atlas = crate::text::TextSystem::default().atlas;
+    for (sx, sy) in [(3.0, 1.0), (1.0, 2.5)] {
+        let bounds = [12.0, 10.0, 20.0, 16.0];
+        let mut content = filtered(bounds, f32::max(sx, sy));
+        content[0].border[0] = crate::render::blur_squash(sx, sy);
+        renderer.prepare(&gpu.device, &gpu.queue, &mut atlas, &content, (64, 48));
+        let out = pixels(&gpu, &renderer, &target);
+        for y in 0..48 { for x in 0..64 {
+            let c = coverage(x, 12, 32, sx) * coverage(y, 10, 26, sy);
+            let at = ((y * 64 + x) * 4) as usize;
+            near(&out[at..at + 4], rgba([c; 4]));
+        } }
+    }
+}
+
+#[test]
+fn blur_squash_round_trips_each_axis() {
+    for (sx, sy) in [(4.0, 4.0), (4.0, 1.0), (1.0, 4.0), (6.0, 0.0), (0.0, 6.0), (0.0, 0.0)] {
+        let [x, y] = crate::render::blur_axes(f32::max(sx, sy), crate::render::blur_squash(sx, sy));
+        assert!((x - sx).abs() < 1e-5 && (y - sy).abs() < 1e-5, "{sx},{sy} came back {x},{y}");
+    }
+}
+
+#[test]
 fn cached_blur_only_counts_passes_when_it_draws_the_layer() {
     fn view(_: &(), _: &mut Cx<()>) -> El {
         el().size(20.0, 16.0).fill(Color::WHITE).blur(2.0).cache()

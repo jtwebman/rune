@@ -226,6 +226,25 @@ pub struct LayerSpec {
     pub clip_radius: f32,
 }
 
+/// The `blur_squash` of a blur `sigma_x` by `sigma_y`: above zero the y axis is that much
+/// narrower than x, below zero x is narrower than y. A layer record keeps it in `border[0]`.
+pub fn blur_squash(sigma_x: f32, sigma_y: f32) -> f32 {
+    let widest = sigma_x.max(sigma_y);
+    if widest <= 0.0 || sigma_x == sigma_y {
+        0.0
+    } else if sigma_x > sigma_y {
+        1.0 - sigma_y / widest
+    } else {
+        sigma_x / widest - 1.0
+    }
+}
+
+/// Each axis's sigma of a blur whose wider axis is `sigma`, as `blur_squash` encoded it.
+pub(crate) fn blur_axes(sigma: f32, squash: f32) -> [f32; 2] {
+    let squash = if squash.is_finite() { squash.clamp(-1.0, 1.0) } else { 0.0 };
+    [sigma * (1.0 + squash.min(0.0)), sigma * (1.0 - squash.max(0.0))]
+}
+
 impl Default for LayerSpec {
     fn default() -> Self { Self { opacity: 1.0, blend: Blend::SourceOver, blur: 0.0, clip_radius: 0.0 } }
 }

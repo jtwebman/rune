@@ -24,6 +24,8 @@ pub(super) struct Layer {
     pub(super) opacity: f32,
     pub(super) blend: Blend,
     pub(super) blur: f32,
+    /// `El::blur_xy`'s narrower axis, as `blur_axes` reads it.
+    pub(super) blur_squash: f32,
     pub(super) shader: Option<usize>,
     pub(super) support: f32,
     /// The node and signature `El::cache` asked to keep it under.

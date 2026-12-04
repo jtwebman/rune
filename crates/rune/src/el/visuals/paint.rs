@@ -363,6 +363,19 @@ impl El {
         self
     }
 
+    /// [`El::blur`] with its own sigma on each axis, in points. The larger one is the element's
+    /// `blur` and animates as it does; the other keeps its ratio to it.
+    pub fn blur_xy(self, sigma_x: f32, sigma_y: f32) -> Self {
+        let (x, y) = (sigma_x.max(0.0), sigma_y.max(0.0));
+        let widest = x.max(y);
+        let squash = crate::render::blur_squash(x, y);
+        let mut el = self.blur(widest);
+        if squash != 0.0 || !el.vis.cold.is_empty() {
+            el.vis.cold_mut().blur_squash = squash;
+        }
+        el
+    }
+
     /// Override the blur target's curve. Ordinary changes use the element's motion spring.
     pub fn blur_motion(mut self, anim: impl Into<Anim>) -> Self {
         self.vis.cold_mut().blur_motion = Some(Box::new(anim.into()));
