@@ -1,0 +1,1 @@
+- `ElementShader::bounded_by_clip(true)` bounds a shader's layer by its clip, as a plain layer's is, instead of drawing the whole element. It is for a shader that reads only at or near the pixel it writes, such as a color filter, on an element mostly clipped away.

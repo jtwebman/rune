@@ -443,6 +443,7 @@ pub struct ElementShader {
     clock: bool,
     image: Option<ShaderImage>,
     backdrop: bool,
+    bounded_by_clip: bool,
 }
 
 impl ElementShader {
@@ -454,6 +455,7 @@ impl ElementShader {
             clock: false,
             image: None,
             backdrop: false,
+            bounded_by_clip: false,
         }
     }
 
@@ -479,6 +481,21 @@ impl ElementShader {
     pub fn image(mut self, image: ShaderImage) -> Self {
         self.image = Some(image);
         self
+    }
+
+    /// Tells the renderer the shader needs its element only where the element's clip shows it,
+    /// as one that reads only at or near the pixel it writes does. Its layer is then bounded by
+    /// the clip as a plain layer is, rather than drawn whole, which costs less when most of a
+    /// large element is clipped away. Defaults to `false`.
+    pub fn bounded_by_clip(mut self, enabled: bool) -> Self {
+        self.bounded_by_clip = enabled;
+        self
+    }
+
+    /// Whether the shader's layer is bounded by its clip ([`Self::bounded_by_clip`]).
+    #[inline]
+    pub const fn is_bounded_by_clip(&self) -> bool {
+        self.bounded_by_clip
     }
 
     /// Lets the shader read what is drawn behind the element with `rune_backdrop(uv)`. The

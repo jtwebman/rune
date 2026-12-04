@@ -536,7 +536,10 @@ impl Renderer {
                     // Retain off-viewport sources that can contribute through this or an ancestor's
                     // filter. Clipping to the destination viewport before filtering loses those taps.
                     let e = l.edges;
-                    let vis = if l.shader.is_some() && !l.free {
+                    let reads_whole = l.shader
+                        .and_then(|at| self.layers.pending_shaders.get(at))
+                        .is_some_and(|d| !d.bounded_by_clip);
+                    let vis = if reads_whole && !l.free {
                         // A shader reads its whole element, as a Skia or Flutter shader over a
                         // child does, so the clip applies to the result only. Bounded to a
                         // viewport's size past each edge so a zoomed element stays a sane texture.

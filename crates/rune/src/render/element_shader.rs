@@ -185,6 +185,8 @@ pub(crate) struct ElementShaderDraw {
     pub(crate) image: Option<ShaderImage>,
     /// The shader reads its backdrop, so it runs when the layer composites.
     pub(crate) backdrop: bool,
+    /// The layer is bounded by its clip ([`crate::ElementShader::bounded_by_clip`]).
+    pub(crate) bounded_by_clip: bool,
     /// Bitwise hash of shader identity and all resolved uniform inputs, packed into the
     /// `Kind::Layer` marker's `uv` field so `Damage::plan` detects uniform/time updates.
     pub(crate) state_hash: u64,
@@ -222,6 +224,7 @@ impl ElementShaderDraw {
             param_count,
             image: None,
             backdrop: false,
+            bounded_by_clip: false,
             state_hash,
         }
     }
@@ -236,6 +239,17 @@ impl ElementShaderDraw {
         self.state_hash = h.finish();
         self.image = image;
         self.backdrop = backdrop;
+        self
+    }
+
+    /// Bounds the layer by its clip ([`crate::ElementShader::bounded_by_clip`]).
+    pub(crate) fn bounded_by_clip(mut self, bounded: bool) -> Self {
+        use std::hash::Hasher;
+        let mut h = rune_motion::Fx::default();
+        h.write_u64(self.state_hash);
+        h.write_u8(u8::from(bounded));
+        self.state_hash = h.finish();
+        self.bounded_by_clip = bounded;
         self
     }
 

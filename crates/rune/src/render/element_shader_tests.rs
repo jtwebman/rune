@@ -532,3 +532,38 @@ fn gpu_shader_reads_the_part_of_its_element_a_clip_hides() {
     assert_rgba_near(pixel_at(&rgba, 64, 24, 4), [0, 0, 255, 255], 2, "the hidden blue half shows");
     assert_rgba_near(pixel_at(&rgba, 64, 40, 4), [0, 0, 0, 0], 0, "the clip still applies to the result");
 }
+
+#[test]
+fn gpu_shader_bounded_by_its_clip_draws_only_what_the_clip_shows() {
+    // A 256-pixel-wide element behind a 32-pixel clip, shaded with one that reads its own pixel.
+    let Some(gpu) = Gpu::test_headless() else { return };
+    fn view(bounded: &bool, _: &mut Cx<bool>) -> El {
+        let own = ElementShader::new(r#"
+            @fragment
+            fn fs_main(in: RuneShaderIn) -> @location(0) vec4<f32> {
+                return rune_sample(in.uv);
+            }
+        "#).bounded_by_clip(*bounded);
+        el().size(64.0, 8.0).child(el().size(32.0, 8.0).clip_soft(0.0).child(
+            el().size(256.0, 8.0).shader(own)
+                .child(el().absolute(0.0, 0.0).size(16.0, 8.0).fill(srgb_color(1.0, 0.0, 0.0)))
+                .child(el().absolute(16.0, 0.0).size(240.0, 8.0).fill(srgb_color(0.0, 0.0, 1.0)))))
+    }
+    let draw = |bounded: bool| {
+        let mut rt = Runtime::new(bounded, view, (64.0, 8.0), Env::new(true, 1.0));
+        rt.transparent = true;
+        let mut renderer = Renderer::new(&gpu.device, OFFSCREEN_FORMAT);
+        let target = Offscreen::new(&gpu.device, 64, 8);
+        rt.frame(0.0);
+        renderer.render_runtime_to_offscreen(&gpu.device, &gpu.queue, &target, &mut rt);
+        (target.read(&gpu.device), renderer.layer_stats().bytes)
+    };
+    let (whole, whole_bytes) = draw(false);
+    let (bounded, bounded_bytes) = draw(true);
+    for (rgba, which) in [(&whole, "whole"), (&bounded, "bounded")] {
+        assert_rgba_near(pixel_at(rgba, 64, 4, 4), [255, 0, 0, 255], 2, which);
+        assert_rgba_near(pixel_at(rgba, 64, 24, 4), [0, 0, 255, 255], 2, which);
+        assert_rgba_near(pixel_at(rgba, 64, 40, 4), [0, 0, 0, 0], 0, which);
+    }
+    assert!(bounded_bytes * 2 < whole_bytes, "bounded {bounded_bytes} B, whole {whole_bytes} B");
+}
