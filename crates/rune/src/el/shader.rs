@@ -486,7 +486,8 @@ impl ElementShader {
     /// Tells the renderer the shader needs its element only where the element's clip shows it,
     /// as one that reads only at or near the pixel it writes does. Its layer is then bounded by
     /// the clip as a plain layer is, rather than drawn whole, which costs less when most of a
-    /// large element is clipped away. Defaults to `false`.
+    /// large element is clipped away. Inside a shader that reads its whole element, it is drawn
+    /// whole too. Defaults to `false`.
     pub fn bounded_by_clip(mut self, enabled: bool) -> Self {
         self.bounded_by_clip = enabled;
         self

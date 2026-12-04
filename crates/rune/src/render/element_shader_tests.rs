@@ -567,3 +567,37 @@ fn gpu_shader_bounded_by_its_clip_draws_only_what_the_clip_shows() {
     }
     assert!(bounded_bytes * 2 < whole_bytes, "bounded {bounded_bytes} B, whole {whole_bytes} B");
 }
+
+#[test]
+fn gpu_shader_bounded_by_its_clip_inside_one_that_reads_whole_draws_whole() {
+    // As `gpu_shader_reads_the_part_of_its_element_a_clip_hides`, with the halves passing through
+    // a bounded shader first. The outer shader still finds the hidden blue half.
+    let Some(gpu) = Gpu::test_headless() else { return };
+    fn view(_: &(), _: &mut Cx<()>) -> El {
+        let shift = ElementShader::new(r#"
+            @fragment
+            fn fs_main(in: RuneShaderIn) -> @location(0) vec4<f32> {
+                return rune_sample(vec2<f32>(in.uv.x + 0.5, in.uv.y));
+            }
+        "#);
+        let own = ElementShader::new(r#"
+            @fragment
+            fn fs_main(in: RuneShaderIn) -> @location(0) vec4<f32> {
+                return rune_sample(in.uv);
+            }
+        "#).bounded_by_clip(true);
+        el().size(64.0, 8.0).child(el().size(32.0, 8.0).clip_soft(0.0).child(
+            el().size(64.0, 8.0).shader(shift).child(el().size(64.0, 8.0).shader(own)
+                .child(el().absolute(0.0, 0.0).size(32.0, 8.0).fill(srgb_color(1.0, 0.0, 0.0)))
+                .child(el().absolute(32.0, 0.0).size(32.0, 8.0).fill(srgb_color(0.0, 0.0, 1.0))))))
+    }
+    let mut rt = Runtime::new((), view, (64.0, 8.0), Env::new(true, 1.0));
+    rt.transparent = true;
+    let mut renderer = Renderer::new(&gpu.device, OFFSCREEN_FORMAT);
+    let target = Offscreen::new(&gpu.device, 64, 8);
+    rt.frame(0.0);
+    renderer.render_runtime_to_offscreen(&gpu.device, &gpu.queue, &target, &mut rt);
+    let rgba = target.read(&gpu.device);
+    assert_rgba_near(pixel_at(&rgba, 64, 4, 4), [0, 0, 255, 255], 2, "the hidden blue half shows");
+    assert_rgba_near(pixel_at(&rgba, 64, 24, 4), [0, 0, 255, 255], 2, "the hidden blue half shows");
+}

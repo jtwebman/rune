@@ -503,6 +503,8 @@ impl Renderer {
                         }
                     } else { [0.0; 4] };
                     let limit = if parent_free { NO_CLIP } else { limit };
+                    let bounded = shader.and_then(|at| self.layers.pending_shaders.get(at)).is_some_and(|d| d.bounded_by_clip);
+                    let whole = parent.is_some_and(|p| self.layers.plan[p].whole) || (shader.is_some() && !bounded);
                     let cut = i.params[0] == LAYER_DESTINATION_OUT;
                     if let Some(p) = parent.filter(|_| cut) { self.layers.plan[p].holds_cut = true; }
                     self.layers.stack.push(self.layers.plan.len());
@@ -526,7 +528,7 @@ impl Renderer {
                         frame,
                         // A cached scope's `radii` name its node instead.
                         hole: if cache.is_some() { [0.0; 4] } else { i.radii },
-                        cut, holds_cut: false,
+                        cut, holds_cut: false, whole,
                     });
             } else if i.kind() == Some(Kind::LayerEnd) {
                     let Some(at) = self.layers.stack.pop() else { continue }; // A stray end closes nothing.
@@ -536,10 +538,7 @@ impl Renderer {
                     // Retain off-viewport sources that can contribute through this or an ancestor's
                     // filter. Clipping to the destination viewport before filtering loses those taps.
                     let e = l.edges;
-                    let reads_whole = l.shader
-                        .and_then(|at| self.layers.pending_shaders.get(at))
-                        .is_some_and(|d| !d.bounded_by_clip);
-                    let vis = if reads_whole && !l.free {
+                    let vis = if l.shader.is_some() && l.whole && !l.free {
                         // A shader reads its whole element, as a Skia or Flutter shader over a
                         // child does, so the clip applies to the result only. Bounded to a
                         // viewport's size past each edge so a zoomed element stays a sane texture.

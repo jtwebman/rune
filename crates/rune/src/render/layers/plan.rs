@@ -45,6 +45,9 @@ pub(super) struct Layer {
     pub(super) cut: bool,
     /// A child's composite erases it, so it needs a target of its own.
     pub(super) holds_cut: bool,
+    /// It, or a layer around it, is a shader that reads its whole element, so a shader in it
+    /// can't be bounded by its clip.
+    pub(super) whole: bool,
 }
 
 /// What the planning walk knew when it reached a layer, before the frame settles it into a
