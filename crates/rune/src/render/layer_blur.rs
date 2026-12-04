@@ -4,11 +4,13 @@ use bytemuck::{Pod, Zeroable};
 
 use super::instance::shader_consts;
 
-pub(crate) const MAX_SIGMA: f32 = 64.0;
+// A blur past 3 runs at up to an eighth of the layer's resolution, so the widest one still fits
+// the tap table there: 256 is a kernel of sigma 32 at an eighth.
+pub(crate) const MAX_SIGMA: f32 = 256.0;
 // Not `clamp`: that passes a NaN through, and a NaN blur radius must blur nothing.
 #[allow(clippy::manual_clamp)]
 pub(crate) fn sigma(value: f32) -> f32 { value.max(0.0).min(MAX_SIGMA) }
-const TAPS: usize = shader_consts::LAYER_BLUR_TAPS; // centre + ceil(3 * MAX_SIGMA / 2) pairs; padded for Pod arrays
+const TAPS: usize = shader_consts::LAYER_BLUR_TAPS; // centre + ceil(3 * reduced sigma / 2) pairs; padded for Pod arrays
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]

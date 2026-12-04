@@ -354,7 +354,7 @@ impl El {
     }
 
     /// Gaussian blur of the completed subtree, in points (standard deviation). Zero has no
-    /// filter cost. The renderer caps sigma at 64 device pixels; bounds grow by three sigma.
+    /// filter cost. The renderer caps sigma at 256 device pixels; bounds grow by three sigma.
     pub fn blur(mut self, sigma: f32) -> Self {
         let sigma = sigma.max(0.0);
         if sigma != 0.0 || !self.vis.cold.is_empty() {

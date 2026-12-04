@@ -348,6 +348,26 @@ fn reduced_gaussian_accuracy_and_resolution_boundary_continuity() {
 }
 
 #[test]
+fn a_blur_wider_than_64_device_pixels_is_that_wide() {
+    let Some(gpu) = Gpu::test_headless() else { return };
+    let format = wgpu::TextureFormat::Rgba8Unorm;
+    let mut renderer = Renderer::new(&gpu.device, format);
+    let (w, h) = (1024u32, 64u32);
+    let target = Offscreen::with_format(&gpu.device, w, h, format);
+    let mut atlas = crate::text::TextSystem::default().atlas;
+    for sigma in [100.0, 200.0] {
+        renderer.prepare(&gpu.device, &gpu.queue, &mut atlas, &filtered([462.0, 0.0, 100.0, 64.0], sigma), (w, h));
+        let out = pixels(&gpu, &renderer, &target);
+        let mut worst = 0;
+        for x in 0..w as i32 {
+            let c = coverage(x, 462, 562, sigma) * coverage(32, 0, 64, sigma);
+            worst = worst.max(out[((32 * w as i32 + x) * 4 + 3) as usize].abs_diff((c * 255.0).round() as u8));
+        }
+        assert!(worst <= 3, "sigma={sigma} max alpha error versus full Gaussian={worst}/255");
+    }
+}
+
+#[test]
 #[ignore = "manual legacy/4pt/equivalent/capped presence-blur comparison and list GPU cost"]
 fn blur_replace_cost_and_appearance() {
     struct State { rows: usize, alpha: f32, sigma: f32, scale: Live<f32> }
