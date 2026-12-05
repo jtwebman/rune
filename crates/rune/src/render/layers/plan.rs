@@ -50,6 +50,10 @@ pub(super) struct Layer {
     /// It, or a layer around it, is a shader that reads its whole element, so a shader in it
     /// can't be bounded by its clip.
     pub(super) whole: bool,
+    /// Everything in its scope draws through the uber shader, which reads `Projection::texel`, or
+    /// through an element shader given its pixels: no effect slot, video, backdrop blur or shader
+    /// that reads its backdrop.
+    pub(super) plain: bool,
 }
 
 /// What the planning walk knew when it reached a layer, before the frame settles it into a
@@ -73,7 +77,8 @@ pub(super) enum Disposition {
     /// Drawn straight into its parent's pass.
     Inline,
     /// Drawn into a target of its own, then composited. The target keeps `cache` for the next frame.
-    Render { rect: [f32; 4], cache: Option<(u64, u64)> },
+    /// Its contents fill `texels` of the target, fewer than `rect` holds for a plain blur.
+    Render { rect: [f32; 4], cache: Option<(u64, u64)>, texels: [f32; 2] },
     /// Composited from the texture its cache kept, without drawing into it. `cache` is `None` when
     /// the budget only let this frame borrow the texture.
     Cached { rect: [f32; 4], cache: Option<(u64, u64)> },
@@ -238,6 +243,21 @@ pub(super) fn hide_unclosed(plan: &mut [Layer], open: &mut Vec<usize>, instances
     for &at in open.iter() { plan[at].end = last; }
     for l in &mut plan[first..] { l.planned = Planned::Hidden; }
     open.clear();
+}
+
+/// The pixels a layer's target draws `rect` into. A plain blur runs at a fraction of its layer's
+/// resolution anyway (`layer_blur::reduction`), so its contents draw at a fraction too, then scale
+/// up as they composite. Anything kept across frames or projected keeps its size: a projected
+/// composite's `uv` holds its homography. A shaded blur shrinks both axes alike, as its shader
+/// sees one `scale`.
+pub(super) fn texels(layer: &Layer, rect: [f32; 4]) -> [f32; 2] {
+    let size = [rect[2], rect[3]];
+    let projected = matches!(layer.turn, Some(crate::render::instance::LayerTurn::Proj(_)));
+    if !layer.plain || layer.blur == 0.0 || layer.cache.is_some() || projected { return size; }
+    let sigma = crate::render::blur_axes(layer.blur, layer.blur_squash);
+    let mut scale = sigma.map(layer_blur::content_scale);
+    if layer.shader.is_some() { scale = [scale[0].min(scale[1]); 2]; }
+    [0, 1].map(|axis| (size[axis] / scale[axis]).ceil().max(1.0))
 }
 
 /// Layer target dimensions are rounded up to whole 64-pixel buckets.
@@ -519,7 +539,7 @@ impl Planner {
                 }
                 if layer.cut { Disposition::Skip } else { Disposition::Inline }
             } else {
-                Disposition::Render { rect: bounds, cache }
+                Disposition::Render { rect: bounds, cache, texels: texels(layer, bounds) }
             };
         }
         self.trim(active, budget, pools);
@@ -533,7 +553,7 @@ impl Planner {
                     self.park_slot(index, pools);
                     continue;
                 }
-                Disposition::Render { rect, .. } => rect,
+                Disposition::Render { texels, .. } => [0.0, 0.0, texels[0], texels[1]],
             };
             let (bucket, width, height) = bucket_of(bounds);
             while let Some(source) = self.slots[index] {
@@ -578,8 +598,8 @@ impl Planner {
     /// target, and can use one of `size`.
     fn later_taker<T: Describe>(&self, after: usize, size: [u32; 2], pools: &Pools<'_, T>) -> Option<usize> {
         ((after + 1)..self.dispositions.len()).find(|&later| {
-            let Disposition::Render { rect, .. } = self.dispositions[later] else { return false };
-            let (bucket, width, height) = bucket_of(rect);
+            let Disposition::Render { texels, .. } = self.dispositions[later] else { return false };
+            let (bucket, width, height) = bucket_of([0.0, 0.0, texels[0], texels[1]]);
             !self.slot_fits(later, width, height, bucket, pools) && size_fits(size, width, height, bucket)
         })
     }

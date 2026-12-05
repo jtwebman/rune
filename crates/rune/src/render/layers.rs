@@ -503,7 +503,11 @@ impl Renderer {
                         }
                     } else { [0.0; 4] };
                     let limit = if parent_free { NO_CLIP } else { limit };
-                    let bounded = shader.and_then(|at| self.layers.pending_shaders.get(at)).is_some_and(|d| d.bounded_by_clip);
+                    let draw = shader.and_then(|at| self.layers.pending_shaders.get(at));
+                    let bounded = draw.is_some_and(|d| d.bounded_by_clip);
+                    // A shader that reads its backdrop copies its parent's target at the parent's
+                    // size (`pass_below`), and its own backdrop at its own.
+                    let plain = !draw.is_some_and(|d| d.backdrop);
                     let whole = parent.is_some_and(|p| self.layers.plan[p].whole) || (shader.is_some() && !bounded);
                     let cut = i.params[0] == LAYER_DESTINATION_OUT;
                     if let Some(p) = parent.filter(|_| cut) { self.layers.plan[p].holds_cut = true; }
@@ -529,12 +533,13 @@ impl Renderer {
                         frame,
                         // A cached scope's `radii` name its node instead.
                         hole: if cache.is_some() { [0.0; 4] } else { i.radii },
-                        cut, holds_cut: false, whole,
+                        cut, holds_cut: false, whole, plain,
                     });
             } else if i.kind() == Some(Kind::LayerEnd) {
                     let Some(at) = self.layers.stack.pop() else { continue }; // A stray end closes nothing.
                     let l = &mut self.layers.plan[at];
                     l.end = index as u32;
+                    let plain = l.plain;
                     let grow = (3.0 * l.blur).ceil();
                     // Retain off-viewport sources that can contribute through this or an ancestor's
                     // filter. Clipping to the destination viewport before filtering loses those taps.
@@ -568,16 +573,28 @@ impl Renderer {
                         Some(turn) if l.edges[2] > l.edges[0] && l.edges[3] > l.edges[1] => turn.bounds(l.edges, l.frame),
                         _ => l.edges,
                     };
-                    if let Some(parent) = l.parent.filter(|&p| self.layers.plan[p].cache.is_none()) {
+                    let parent = l.parent;
+                    if let Some(parent) = parent.filter(|&p| self.layers.plan[p].cache.is_none()) {
                         union(&mut self.layers.plan[parent].edges, edges);
                     }
+                    if let Some(parent) = parent { self.layers.plan[parent].plain &= plain; }
             } else if let Some(&at) = self.layers.stack.last() {
+                // An effect slot or backdrop blur draws at its target's own pixels.
+                if matches!(i.kind(), Some(Kind::Effect | Kind::BackdropBlur) | None) { self.layers.plan[at].plain = false; }
                 if self.layers.plan[at].cache.is_some() { continue; }
                 let (x0, y0, x1, y1) = i.layer_bounds_non_scope();
                 union(&mut self.layers.plan[at].edges, [x0, y0, x1, y1]);
             }
         }
         hide_unclosed(&mut self.layers.plan, &mut self.layers.stack, instances.len());
+        if let Some(s) = &self.surfaces {
+            for index in 0..s.len() {
+                let before = s.before_instance(index);
+                for l in &mut self.layers.plan {
+                    if before > l.begin && before <= l.end { l.plain = false; }
+                }
+            }
+        }
         let isolate = self.check_layer_features(device);
         while self.layers.targets.len() > self.layers.plan.len() {
             if let Some(t) = self.layers.targets.pop().flatten() { self.layers.park(t); }
@@ -680,7 +697,7 @@ impl Renderer {
         });
         let view = texture.create_view(&Default::default());
         let projection = device.create_buffer(&wgpu::BufferDescriptor {
-            label: Some("layer projection"), size: 16, usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+            label: Some("layer projection"), size: super::pipelines::PROJECTION_BYTES, usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
         let base = Self::bind_group(device, &self.bind_layout, &self.globals, self.uber.outlines(), &self.atlas, &self.atlas, Some(&projection));
@@ -717,12 +734,13 @@ impl Renderer {
                     if let Some(turn) = l.turn { quad = quad.with_turn(turn); }
                     staging.write_buffer(&t.quad, 0, bytemuck::bytes_of(&quad));
                 }
-                Disposition::Render { rect, cache } => {
+                Disposition::Render { rect, cache, texels } => {
                     let below = self.pass_below(index);
                     let t = self.layers.targets[index].as_mut().expect("a rendering layer has its target");
                     t.cache = cache;
                     t.last_used = stamp;
-                    t.content_size = [rect[2], rect[3]];
+                    t.content_size = texels;
+                    let texel = [rect[2] / texels[0], rect[3] / texels[1]];
                     // A scratch the layer no longer wants was dropped by `Move::Unshader` /
                     // `Move::Unblur`, before any later layer's texture existed.
                     if let Some(shader_idx) = l.shader {
@@ -732,7 +750,7 @@ impl Renderer {
                             self.layers.allocations += 1;
                         }
                         let draw = &self.layers.pending_shaders[shader_idx];
-                        t.shader.as_mut().unwrap().prepare(device, staging, cache, draw, rect, self.srgb_blend, below);
+                        t.shader.as_mut().unwrap().prepare(device, staging, cache, draw, rect, texel, self.srgb_blend, below);
                     }
                     if l.blur > 0.0 {
                         let pipeline = self.layers.blur.as_ref().expect("prepared layer blur");
@@ -740,14 +758,18 @@ impl Renderer {
                             t.blur = Some(pipeline.scratch(device, &t.texture));
                             self.layers.allocations += 1;
                         }
+                        let sigma = crate::render::blur_axes(l.blur, l.blur_squash);
+                        let sigma = [0, 1].map(|axis| layer_blur::texel_sigma(sigma[axis], texel[axis]));
                         if t.blur.as_mut().unwrap().prepare(device, pipeline, staging,
-                            [rect[2], rect[3]], crate::render::blur_axes(l.blur, l.blur_squash), l.blend == Blend::PlusLighter) {
+                            texels, sigma, l.blend == Blend::PlusLighter) {
                             self.layers.allocations += 1;
                         }
                     }
-                    staging.write_buffer(&t.projection, 0, bytemuck::cast_slice(&rect));
+                    let projection = [rect[0], rect[1], rect[2], rect[3], texel[0], texel[1], 0.0, 0.0];
+                    staging.write_buffer(&t.projection, 0, bytemuck::cast_slice(&projection));
                     let mut quad = Instance::begin_layer(rect, l.clip, LayerSpec {
                         opacity: l.opacity, blend: l.blend, ..Default::default() });
+                    if texels != [rect[2], rect[3]] { quad.uv = [0.0, 0.0, texels[0], texels[1]]; }
                     if let Some(turn) = l.turn { quad = quad.with_turn(turn); }
                     quad.fade = l.fade;
                     quad.radii = l.hole;

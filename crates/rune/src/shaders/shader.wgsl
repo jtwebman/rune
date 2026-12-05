@@ -17,8 +17,17 @@ struct Globals {
 @group(0) @binding(1) var atlas: texture_2d<f32>;
 @group(0) @binding(2) var images: texture_2d<f32>;
 // Zero size selects the window viewport. Layer targets keep all geometry/clip coordinates
-// absolute and change only the final projection, including GPU-spring translations.
-@group(0) @binding(3) var<uniform> projection: vec4<f32>;
+// absolute and change only the final projection, including GPU-spring translations. `texel` is
+// the window pixels one target pixel covers, for a blurred layer drawn below its size; zero is one.
+struct Projection {
+    rect: vec4<f32>,
+    texel: vec4<f32>,
+};
+@group(0) @binding(3) var<uniform> projection: Projection;
+
+fn screen_of(pos: vec2<f32>) -> vec2<f32> {
+    return pos * select(vec2<f32>(1.0), projection.texel.xy, projection.texel.x > 0.0) + projection.rect.xy;
+}
 
 struct In {
     @builtin(vertex_index) vi: u32,
@@ -109,8 +118,8 @@ fn base_vs(i: In) -> Out {
         o.uv = vec4<f32>(h[0] * h[8] - h[2] * h[6], h[2] * h[3] - h[0] * h[5], h[3] * h[7] - h[4] * h[6], h[1] * h[6] - h[0] * h[7]) * k;
         o.params.z = (h[0] * h[4] - h[1] * h[3]) * k;
     }
-    let size_px = select(g.viewport, projection.zw, projection.z > 0.0);
-    let local = screen - projection.xy;
+    let size_px = select(g.viewport, projection.rect.zw, projection.rect.z > 0.0);
+    let local = screen - projection.rect.xy;
     o.pos = vec4<f32>(local.x / size_px.x * 2.0 - 1.0, 1.0 - local.y / size_px.y * 2.0, 0.0, 1.0);
     o.p = p;
     o.rect = i.rect;
@@ -418,7 +427,7 @@ fn fs(i: Out) -> @location(0) vec4<f32> {
     if (fragment_kind(i) == 8.0) {
         // Filters consume unmasked source pixels. Decode the same packed clip as primitives
         // only here, on the completed layer, including the radius in word 3.
-        let screen = i.pos.xy + projection.xy;
+        let screen = screen_of(i.pos.xy);
         var p = screen - i.rect.xy;
         // Float intermediates accumulate One/One without saturation. Saturate each texel before
         // bilinear filtering and before applying this scope's opacity so resampling and nesting
@@ -444,12 +453,15 @@ fn fs(i: Out) -> @location(0) vec4<f32> {
             let c = cos(i.border.y);
             let s = sin(i.border.y);
             p = i.border.zw + vec2<f32>(c * q.x + s * q.y, c * q.y - s * q.x) - i.rect.xy;
-            let local = p - vec2<f32>(0.5);
+            // Contents that fill `uv.zw` texels of the target scale up to the rect.
+            let scaled = i.uv.z > 0.0;
+            let size = select(i.rect.zw, i.uv.zw, scaled);
+            let local = select(p, p * i.uv.zw / i.rect.zw, scaled) - vec2<f32>(0.5);
             let base = floor(local);
             let f = local - base;
             let t0 = vec2<i32>(base);
-            color = mix(mix(layer_texel(t0, i.rect.zw, additive), layer_texel(t0 + vec2<i32>(1, 0), i.rect.zw, additive), f.x),
-                        mix(layer_texel(t0 + vec2<i32>(0, 1), i.rect.zw, additive), layer_texel(t0 + vec2<i32>(1, 1), i.rect.zw, additive), f.x), f.y);
+            color = mix(mix(layer_texel(t0, size, additive), layer_texel(t0 + vec2<i32>(1, 0), size, additive), f.x),
+                        mix(layer_texel(t0 + vec2<i32>(0, 1), size, additive), layer_texel(t0 + vec2<i32>(1, 1), size, additive), f.x), f.y);
         } else if (any(p < vec2<f32>(0.0)) || any(p >= i.rect.zw)) {
             discard;
         } else if (i.uv.z > 0.0) {
@@ -471,7 +483,7 @@ fn fs(i: Out) -> @location(0) vec4<f32> {
     // Fragment position is the rasterizer's exact pixel centre; interpolated `i.p` drifts by
     // subpixel ULPs on D3D12, turning exact 1.0 edge coverage into 1.0 - eps (which drops to
     // 1 - 1/2048 in Rgba16Float layer targets). Only rotated glyphs need interpolated `i.p`.
-    let screen = i.pos.xy + projection.xy;
+    let screen = screen_of(i.pos.xy);
     let half = i.rect.zw * 0.5;
     let center = i.rect.xy + half;
     var col = vec4<f32>(0.0);
@@ -682,7 +694,7 @@ fn fs(i: Out) -> @location(0) vec4<f32> {
     let flat_fill = kind == 0.0 && i.params.x == 0.0 && i.fill.a > 0.0 && i.fill.a < 1.0;
     let gray_mask = kind == 2.0 && i.radii.w == 0.0 && i.radii.x == 0.0 && i.params.x == 0.0 && i.uv.z == 0.0 && i.params.w >= 0.0;
     // Keep float layers, dual-source, outline/filtered glyphs and atlas population unchanged.
-    if (g.flags.y > 0.5 && projection.z == 0.0 && (flat_fill || gray_mask)) {
+    if (g.flags.y > 0.5 && projection.rect.z == 0.0 && (flat_fill || gray_mask)) {
         return round(clamp(source, vec4<f32>(0.0), vec4<f32>(1.0)) * 255.0) / 255.0;
     }
     return source;

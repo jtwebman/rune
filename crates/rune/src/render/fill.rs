@@ -56,7 +56,7 @@ impl FillPass {
 
     pub(super) fn from_pipeline(device: &wgpu::Device, pipeline: wgpu::RenderPipeline, bindings: FillBindings<'_>) -> FillPass {
         let projection = device.create_buffer(&wgpu::BufferDescriptor {
-            label: Some("atlas fill projection"), size: 16, usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false,
+            label: Some("atlas fill projection"), size: super::pipelines::PROJECTION_BYTES, usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false,
         });
         // One projection per page height a page can have (`ATLAS_START_ROWS` doubling up to
         // `ATLAS_SIZE`): each pass copies its page's into `projection` first.

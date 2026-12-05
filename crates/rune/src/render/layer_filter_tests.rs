@@ -69,6 +69,123 @@ fn a_blur_can_spread_further_on_one_axis() {
 }
 
 #[test]
+fn a_wide_blur_draws_below_its_size_and_still_spreads_as_a_gaussian() {
+    let Some(gpu) = Gpu::test_headless() else { return };
+    let format = wgpu::TextureFormat::Rgba8Unorm;
+    let mut renderer = Renderer::new(&gpu.device, format);
+    let (w, h) = (128, 128);
+    let target = Offscreen::with_format(&gpu.device, w, h, format);
+    let mut atlas = crate::text::TextSystem::default().atlas;
+    // A blurred background: the window and 36 pixels of support each way, 200 pixels. Its edges
+    // land on whole texels, so point-sampled contents hold its exact coverage. A quarter turn
+    // about its centre leaves the same picture.
+    for (sx, sy, turn) in [(12.0, 12.0, false), (12.0, 6.0, false), (12.0, 12.0, true)] {
+        let mut content = filtered([0.0, 0.0, 128.0, 128.0], f32::max(sx, sy));
+        content[0].border[0] = crate::render::blur_squash(sx, sy);
+        if turn { content[0] = content[0].turned(std::f32::consts::FRAC_PI_2, [64.0, 64.0]); }
+        renderer.prepare(&gpu.device, &gpu.queue, &mut atlas, &content, (w, h));
+        let Disposition::Render { rect, texels, .. } = renderer.layers.planner.dispositions[0] else { panic!("the layer draws") };
+        let expected = [sx, sy].map(|s| (200.0 / layer_blur::content_scale(s)).ceil());
+        // A turned layer's support is the window turned back, a pixel wider once rounded out.
+        if !turn { assert_eq!((rect[2], rect[3], texels), (200.0, 200.0, expected), "({sx}, {sy})"); }
+        assert!(texels[0] < rect[2], "the wider axis draws below its size: {texels:?} of {rect:?}");
+        let texture = &renderer.layers.targets[0].as_ref().unwrap().texture;
+        assert!((texture.width() as f32) < rect[2], "a smaller texture: {}", texture.width());
+        let out = pixels(&gpu, &renderer, &target);
+        let mut worst = 0;
+        for y in 0..h as i32 { for x in 0..w as i32 {
+            let c = coverage(x, 0, 128, sx) * coverage(y, 0, 128, sy);
+            worst = worst.max(out[((y * w as i32 + x) * 4 + 3) as usize].abs_diff((c * 255.0).round() as u8));
+        } }
+        assert!(worst <= 3, "({sx}, {sy}, {turn}) max alpha error versus full Gaussian={worst}/255");
+    }
+}
+
+#[test]
+fn a_cached_or_backdrop_shaded_blur_draws_at_its_size() {
+    const INVERT: &str = "@fragment\nfn fs_main(in: RuneShaderIn) -> @location(0) vec4<f32> {\n    let c = rune_sample_srgb(in.uv);\n    return rune_from_srgb(vec4<f32>(1.0 - c.rgb, c.a));\n}\n";
+    fn plain(_: &(), _: &mut Cx<()>) -> El { el().size(64.0, 64.0).fill(Color::WHITE).blur(12.0) }
+    fn cached(_: &(), _: &mut Cx<()>) -> El { el().size(64.0, 64.0).fill(Color::WHITE).blur(12.0).cache() }
+    fn shaded(_: &(), _: &mut Cx<()>) -> El {
+        el().size(64.0, 64.0).fill(Color::WHITE).blur(12.0).shader(crate::ElementShader::new(INVERT))
+    }
+    fn backdrop(_: &(), _: &mut Cx<()>) -> El {
+        el().size(64.0, 64.0).fill(Color::WHITE).blur(12.0).shader(crate::ElementShader::new(INVERT).backdrop(true))
+    }
+    let Some(gpu) = Gpu::test_headless() else { return };
+    let target = Offscreen::new(&gpu.device, 128, 128);
+    let views = [("plain", plain as fn(&(), &mut Cx<()>) -> El, true), ("cached", cached, false), ("shaded", shaded, true), ("backdrop", backdrop, false)];
+    for (name, view, shrinks) in views {
+        let mut renderer = Renderer::new(&gpu.device, OFFSCREEN_FORMAT);
+        let mut rt = Runtime::new((), view, (128.0, 128.0), Env::new(true, 1.0));
+        rt.frame(0.0);
+        renderer.render_runtime_to_offscreen(&gpu.device, &gpu.queue, &target, &mut rt);
+        let drawn: Vec<_> = renderer.layers.planner.dispositions.iter().enumerate().filter_map(|(index, d)| match *d {
+            Disposition::Render { rect, texels, .. } => Some((index, texels != [rect[2], rect[3]])),
+            _ => None,
+        }).collect();
+        assert!(!drawn.is_empty(), "{name}: the blur draws into a target");
+        assert!(drawn.iter().all(|&(_, smaller)| smaller == shrinks), "{name}: {drawn:?}");
+        if name != "plain" {
+            assert!(drawn.iter().any(|&(index, _)| { let l = &renderer.layers.plan[index]; l.cache.is_some() || l.shader.is_some() }));
+        }
+    }
+}
+
+#[test]
+fn a_shaded_wide_blur_draws_below_its_size_and_still_spreads_as_a_gaussian() {
+    // The element's own pixels, then a square a pixel inside the element from `uv`, and from
+    // `pos`, `layer_offset` and `scale`. Each lands where it should only if the shader's pixel
+    // uniforms agree with its smaller target. The inner square's edges fall on whole texels.
+    const SHADERS: [&str; 3] = [
+        "@fragment\nfn fs_main(in: RuneShaderIn) -> @location(0) vec4<f32> {\n    return rune_sample(in.uv);\n}\n",
+        "@fragment\nfn fs_main(in: RuneShaderIn) -> @location(0) vec4<f32> {\n    let on = all(in.uv >= vec2<f32>(1.0 / 64.0)) && all(in.uv <= vec2<f32>(63.0 / 64.0));\n    return select(vec4<f32>(0.0), vec4<f32>(1.0), on);\n}\n",
+        "@fragment\nfn fs_main(in: RuneShaderIn) -> @location(0) vec4<f32> {\n    let p = (in.pos.xy + u_rune.layer_offset) / u_rune.scale;\n    let on = all(p >= vec2<f32>(1.0)) && all(p <= u_rune.size - 1.0);\n    return select(vec4<f32>(0.0), vec4<f32>(1.0), on);\n}\n",
+    ];
+    struct Shown { source: Option<usize> }
+    fn view(state: &Shown, _: &mut Cx<Shown>) -> El {
+        let square = el().size(64.0, 64.0).fill(Color::WHITE).blur(12.0);
+        el().size(128.0, 128.0).padding(32.0).child(match state.source {
+            Some(source) => square.shader(crate::ElementShader::new(SHADERS[source])),
+            None => square,
+        })
+    }
+    let Some(gpu) = Gpu::test_headless() else { return };
+    let target = Offscreen::new(&gpu.device, 128, 128);
+    let draw = |source: Option<usize>| {
+        let mut renderer = Renderer::new(&gpu.device, OFFSCREEN_FORMAT);
+        let mut rt = Runtime::new(Shown { source }, view, (128.0, 128.0), Env::new(true, 1.0));
+        rt.transparent = true;
+        rt.frame(0.0);
+        renderer.render_runtime_to_offscreen(&gpu.device, &gpu.queue, &target, &mut rt);
+        let at = renderer.layers.plan.iter().position(|l| l.blur > 0.0).expect("the blurred layer");
+        let Disposition::Render { rect, texels, .. } = renderer.layers.planner.dispositions[at] else { panic!("the layer draws") };
+        assert_eq!(renderer.layers.plan[at].shader.is_some(), source.is_some());
+        assert_eq!([rect[2] / texels[0], rect[3] / texels[1]], [2.0; 2], "{source:?}: half the texels of {rect:?}");
+        let texture = &renderer.layers.targets[at].as_ref().unwrap().texture;
+        assert!((texture.width() as f32) < rect[2], "{source:?}: a smaller texture: {}", texture.width());
+        target.read(&gpu.device)
+    };
+    let unshaded = draw(None);
+    for source in 0..SHADERS.len() {
+        let out = draw(Some(source));
+        if source == 0 {
+            let same = out.iter().zip(&unshaded).map(|(a, b)| a.abs_diff(*b)).max().unwrap();
+            assert!(same <= 1, "max difference from the unshaded blur={same}/255");
+        }
+        // The element's own edges fall mid-texel, so they land up to half a texel off
+        // (`layer_blur::content_scale`).
+        let (edges, bound) = if source == 0 { ((32, 96), 6) } else { ((33, 95), 3) };
+        let mut worst = 0;
+        for y in 0..128 { for x in 0..128 {
+            let c = coverage(x, edges.0, edges.1, 12.0) * coverage(y, edges.0, edges.1, 12.0);
+            worst = worst.max(out[((y * 128 + x) * 4 + 3) as usize].abs_diff((c * 255.0).round() as u8));
+        } }
+        assert!(worst <= bound, "shader {source}: max alpha error versus full Gaussian={worst}/255");
+    }
+}
+
+#[test]
 fn blur_squash_round_trips_each_axis() {
     for (sx, sy) in [(4.0, 4.0), (4.0, 1.0), (1.0, 4.0), (6.0, 0.0), (0.0, 6.0), (0.0, 0.0)] {
         let [x, y] = crate::render::blur_axes(f32::max(sx, sy), crate::render::blur_squash(sx, sy));
@@ -366,7 +483,10 @@ fn reduced_gaussian_accuracy_and_resolution_boundary_continuity() {
             worst = worst.max(out[((y * 128 + x) * 4 + 3) as usize].abs_diff((c * 255.0).round() as u8));
         } }
         eprintln!("sigma={sigma} max alpha error versus full Gaussian={worst}/255");
-        assert!(worst <= 3, "sigma={sigma} error={worst}");
+        // Past sigma 6 the contents draw at half the blur's reduction, point-sampled, so these
+        // edges, off the texel grid, land up to half a texel off (`layer_blur::content_scale`).
+        let bound = if layer_blur::content_scale(sigma) > 1.0 { 6 } else { 3 };
+        assert!(worst <= bound, "sigma={sigma} error={worst}");
         if sigma == 3.001 {
             let before = previous.as_ref().unwrap();
             assert!(out.iter().zip(before).all(|(a,b)| a.abs_diff(*b) <= 1), "resolution boundary must be continuous");

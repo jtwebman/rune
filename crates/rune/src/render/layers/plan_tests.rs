@@ -124,7 +124,7 @@ fn plan_of(scene: &[Spec], held: &[Held]) -> Vec<Layer> {
             edges: spec.edges, vis: spec.vis, clip: spec.clip, limit: NO_CLIP,
             fade: [0, 0, 0, spec.fade], opacity: spec.opacity, blend: spec.blend, blur: spec.blur, blur_squash: 0.0,
             shader: None, support: 0.0, cache: spec.cache, cached_hit: false, planned: planned[index], turn: spec.turn,
-            free: spec.turn.is_some(), frame: spec.edges, hole: spec.hole, cut: false, holds_cut: false, whole: false,
+            free: spec.turn.is_some(), frame: spec.edges, hole: spec.hole, cut: false, holds_cut: false, whole: false, plain: false,
         }
     }).collect()
 }
@@ -402,7 +402,7 @@ fn finish(pools: &mut Old, plan: &[Layer], dispositions: &[Disposition], stamp: 
                 if cache.is_some() { t.last_used = stamp; }
                 t.quad = plan[index].turn;
             }
-            Disposition::Render { rect, cache } => {
+            Disposition::Render { rect, cache, .. } => {
                 t.cache = cache;
                 t.last_used = stamp;
                 t.content = [rect[2], rect[3]];
@@ -448,7 +448,7 @@ fn frame(planner: &mut Planner, pools: &Old, old_pools: &mut Old, scene: &[Spec]
             match (old.show, got) {
                 (OldShow::Hidden | OldShow::Covered, Disposition::Skip)
                     | (OldShow::Inline, Disposition::Inline) => {}
-                (OldShow::Render, Disposition::Render { rect, cache })
+                (OldShow::Render, Disposition::Render { rect, cache, .. })
                     | (OldShow::Cached, Disposition::Cached { rect, cache }) => {
                     assert_eq!((rect, cache), (old.rect, old.cache_target), "layer {index} at {stamp}");
                 }

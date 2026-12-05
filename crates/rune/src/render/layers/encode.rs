@@ -92,14 +92,22 @@ impl Renderer {
         }
     }
 
+    /// `target_frame`, with the target's size in its own pixels and the window pixels each covers:
+    /// a plain blur's target holds fewer pixels than its place in the window (`plan::texels`).
+    fn target_texels(&self, target: Option<usize>) -> ([f32; 2], [u32; 2], [f32; 2]) {
+        match target.and_then(|index| self.layers.planner.dispositions.get(index)) {
+            Some(&Disposition::Render { rect, texels, .. }) =>
+                ([rect[0], rect[1]], texels.map(|t| t as u32), [rect[2] / texels[0], rect[3] / texels[1]]),
+            _ => { let (origin, size) = self.target_frame(target); (origin, size, [1.0; 2]) }
+        }
+    }
+
     pub(in crate::render) fn encode_layers_timed(&self, encoder: &mut wgpu::CommandEncoder, timestamps: Option<&wgpu::RenderPassTimestampWrites<'_>>, hook: &mut EffectBackdropHook<'_>) {
         self.flush_uploads(encoder);
         let mut first = true;
         for (index, l) in self.layers.plan.iter().enumerate().rev() {
-            let disposition = self.layers.planner.dispositions.get(index).copied().unwrap_or(Disposition::Skip);
-            if !matches!(disposition, Disposition::Render { .. }) { continue; }
+            let Some(Disposition::Render { texels, .. }) = self.layers.planner.dispositions.get(index).copied() else { continue };
             let Some(target) = &self.layers.targets[index] else { continue };
-            let rect = disposition.rect();
             let draw_view = target.shader.as_ref().filter(|s| s.active()).map_or(&target.view, |s| &s.view);
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("isolated group"),
@@ -114,7 +122,7 @@ impl Renderer {
                 occlusion_query_set: None, multiview_mask: None,
             }).forget_lifetime();
             first = false;
-            pass.set_viewport(0.0, 0.0, rect[2], rect[3], 0.0, 1.0);
+            pass.set_viewport(0.0, 0.0, texels[0], texels[1], 0.0, 1.0);
             let mut active = ActivePass::owned(pass, encoder, draw_view);
             self.draw_layer_range(&mut active, FORMAT, l.begin + 1..l.end, Some(index), hook);
             drop(active);
@@ -164,10 +172,11 @@ impl Renderer {
                 // An opaque group that needs no target, or any group while layers can't isolate
                 // (`breaker`).
                 if l.clip != NO_CLIP {
-                    let (origin, size) = self.target_frame(target);
-                    let edge = |v: f32, o: f32, max: u32| (v - o).clamp(0.0, max as f32) as u32;
-                    let (mut x0, mut y0) = (edge(l.clip[0].floor(), origin[0], size[0]), edge(l.clip[1].floor(), origin[1], size[1]));
-                    let (mut x1, mut y1) = (edge(l.clip[2].ceil(), origin[0], size[0]), edge(l.clip[3].ceil(), origin[1], size[1]));
+                    let (origin, size, texel) = self.target_texels(target);
+                    // A pixel of a smaller target is in when its centre is, as its contents are sampled.
+                    let edge = |v: f32, o: f32, t: f32, max: u32| ((v - o) / t).round().clamp(0.0, max as f32) as u32;
+                    let (mut x0, mut y0) = (edge(l.clip[0].floor(), origin[0], texel[0], size[0]), edge(l.clip[1].floor(), origin[1], texel[1], size[1]));
+                    let (mut x1, mut y1) = (edge(l.clip[2].ceil(), origin[0], texel[0], size[0]), edge(l.clip[3].ceil(), origin[1], texel[1], size[1]));
                     // Inside an enclosing inline clip: both apply.
                     let outer = pass.scissor();
                     if let Some([ox, oy, ow, oh]) = outer {
