@@ -378,6 +378,7 @@ impl Renderer {
         // The pinned pipelines (`variant::start_pinned`): asked for at the first prepare, taken once their thread has them.
         if self.pinned.is_none() && self.pinned_building.is_none() { self.start_pinned(device); }
         self.take_pinned();
+        self.take_coarse();
         self.poll_effect_warm();
         #[cfg(feature = "frame-profile")]
         super::report_pinned();

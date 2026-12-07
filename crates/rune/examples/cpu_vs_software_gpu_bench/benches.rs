@@ -22,6 +22,7 @@ pub(crate) fn new_runtime<S: 'static>(state: S, view: fn(&S, &mut Cx<S>) -> El, 
 
 pub(crate) fn new_gpu_renderer(gpu: &Gpu) -> (Renderer, Offscreen) {
     let mut renderer = Renderer::new(&gpu.device, GPU_FORMAT);
+    renderer.wait_for_coarse();
     renderer.set_srgb_blend(true);
     let target = Offscreen::with_format(&gpu.device, WIDTH, HEIGHT, GPU_FORMAT);
     (renderer, target)

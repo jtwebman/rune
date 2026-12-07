@@ -35,8 +35,17 @@ fn sd_rounded(p: vec2<f32>, half: vec2<f32>, radii: vec4<f32>) -> f32 {
 // A soft edge's coverage `d` in from it: smoothstep over `fade`, linear over `-fade` when it's
 // negative (`El::clip_fade_linear`), and a hard, anti-aliased edge at zero.
 fn ramp(d: f32, fade: f32) -> f32 {
+    return ramp_px(d, fade, 1.0);
+}
+
+// `ramp` for a pixel `px` window pixels across: a hard edge, or a fade narrower than the pixel,
+// ramps over the whole pixel, so the edge's coverage is the share of the pixel it covers.
+fn ramp_px(d: f32, fade: f32, px: f32) -> f32 {
     if (fade == 0.0) {
-        return clamp(d + 0.5, 0.0, 1.0);
+        return clamp(d / px + 0.5, 0.0, 1.0);
+    }
+    if (abs(fade) < px && px > 1.0) {
+        return clamp((d - abs(fade) * 0.5) / px + 0.5, 0.0, 1.0);
     }
     let x = clamp(d / abs(fade), 0.0, 1.0);
     if (fade < 0.0) {
@@ -47,9 +56,9 @@ fn ramp(d: f32, fade: f32) -> f32 {
 
 // Piecewise-linear soft edge through up to three interior `(t, alpha)` stops already unpacked
 // into `ts` and `ys`, anchored at `(0, 0)` and `(1, 1)` (`ScrollFade::stops`).
-fn ramp_stops(d: f32, fade: f32, ts: vec4<f32>, ys: vec4<f32>) -> f32 {
-    if (fade == 0.0) {
-        return clamp(d + 0.5, 0.0, 1.0);
+fn ramp_stops(d: f32, fade: f32, ts: vec4<f32>, ys: vec4<f32>, pixel: f32) -> f32 {
+    if (fade == 0.0 || (abs(fade) < pixel && pixel > 1.0)) {
+        return ramp_px(d, fade, pixel);
     }
     let w = abs(fade);
     if (d >= w) {
@@ -110,6 +119,12 @@ fn unpack_f16x2(packed: u32) -> vec2<f32> {
 }
 
 fn clip_alpha_stops(p: vec2<f32>, c: vec4<f32>, packed: vec4<u32>, stops: vec2<f32>) -> f32 {
+    return clip_alpha_px(p, c, packed, stops, vec2<f32>(1.0));
+}
+
+// `clip_alpha_stops` for a pixel `px` window pixels across on each axis.
+fn clip_alpha_px(p: vec2<f32>, c: vec4<f32>, packed: vec4<u32>, stops: vec2<f32>, px: vec2<f32>) -> f32 {
+    let w = vec4<f32>(px, px);
     var f = vec4<f32>(0.0);
     if ((packed.x | packed.y) != 0u) {
         f = vec4<f32>(unpack_f16x2(packed.x), unpack_f16x2(packed.y));
@@ -119,18 +134,18 @@ fn clip_alpha_stops(p: vec2<f32>, c: vec4<f32>, packed: vec4<u32>, stops: vec2<f
     // `packed.z` is `@interpolate(flat)`, so these branches are uniform across every pixel of an
     // instance: instances without stop-tagged edges never unpack `stops` or run `ramp_stops`.
     if (packed.z == 0u) {
-        alpha = ramp(hard.x, f.x) * ramp(hard.y, f.y) * ramp(hard.z, f.z) * ramp(hard.w, f.w);
+        alpha = ramp_px(hard.x, f.x, w.x) * ramp_px(hard.y, f.y, w.y) * ramp_px(hard.z, f.z, w.z) * ramp_px(hard.w, f.w, w.w);
     } else if ((packed.z & 0x80808080u) == 0u) {
         for (var edge = 0u; edge < 4u; edge++) {
             let off_u = (packed.z >> (edge * 8u)) & 0x7Fu;
             var a: f32;
             if (off_u >= 127u) {
-                a = ramp(hard[edge], 0.0);
+                a = ramp_px(hard[edge], 0.0, w[edge]);
             } else if (off_u > 0u) {
                 let offset = f32(off_u) * (1.0 / 127.0);
-                a = min(ramp(hard[edge], 0.0), ramp(hard[edge] + offset * abs(f[edge]), f[edge]));
+                a = min(ramp_px(hard[edge], 0.0, w[edge]), ramp_px(hard[edge] + offset * abs(f[edge]), f[edge], w[edge]));
             } else {
-                a = ramp(hard[edge], f[edge]);
+                a = ramp_px(hard[edge], f[edge], w[edge]);
             }
             alpha *= a;
         }
@@ -157,27 +172,27 @@ fn clip_alpha_stops(p: vec2<f32>, c: vec4<f32>, packed: vec4<u32>, stops: vec2<f
             // Keep the original sub-pixel ramp exactly when its origin is the hard edge.
             var a: f32;
             if (off_u >= 127u) {
-                a = ramp(hard[edge], 0.0);
+                a = ramp_px(hard[edge], 0.0, w[edge]);
             } else if (off_u > 0u) {
                 let shifted = hard[edge] + (f32(off_u) * (1.0 / 127.0)) * abs(f[edge]);
                 var r: f32;
                 if (is_stops) {
-                    r = ramp_stops(shifted, f[edge], ts, ys);
+                    r = ramp_stops(shifted, f[edge], ts, ys, w[edge]);
                 } else {
-                    r = ramp(shifted, f[edge]);
+                    r = ramp_px(shifted, f[edge], w[edge]);
                 }
-                a = min(ramp(hard[edge], 0.0), r);
+                a = min(ramp_px(hard[edge], 0.0, w[edge]), r);
             } else if (is_stops) {
-                a = ramp_stops(hard[edge], f[edge], ts, ys);
+                a = ramp_stops(hard[edge], f[edge], ts, ys, w[edge]);
             } else {
-                a = ramp(hard[edge], f[edge]);
+                a = ramp_px(hard[edge], f[edge], w[edge]);
             }
             alpha *= a;
         }
     }
     if packed.w != 0u {
         let half = (c.zw - c.xy) * 0.5;
-        alpha *= clamp(0.5 - sd_rounded(p - c.xy - half, half, unpack_clip_radii(packed.w)), 0.0, 1.0);
+        alpha *= clamp(0.5 - sd_rounded(p - c.xy - half, half, unpack_clip_radii(packed.w)) / max(px.x, px.y), 0.0, 1.0);
     }
     return alpha;
 }

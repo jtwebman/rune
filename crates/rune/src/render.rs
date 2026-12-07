@@ -387,6 +387,11 @@ pub struct Renderer {
     /// The pinned pipelines being made on their thread (`variant::start_pinned`), for this format.
     #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
     pinned_building: Option<(wgpu::TextureFormat, std::sync::mpsc::Receiver<Vec<Option<wgpu::RenderPipeline>>>)>,
+    /// The pipeline for a blurred layer drawn below its size (`variant::Coarse`).
+    coarse: variant::Coarse,
+    /// Whether a frame waits for the coarse pipeline its thread is making, so a capture draws the
+    /// same frames every run (`wait_for_coarse`).
+    coarse_wait: bool,
     /// Each instance's kind (`params[1]`), as batched: where a run of one kind starts and ends.
     kinds: Vec<Option<Kind>>,
     lcd_frame: bool,

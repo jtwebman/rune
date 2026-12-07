@@ -124,7 +124,7 @@ fn plan_of(scene: &[Spec], held: &[Held]) -> Vec<Layer> {
             edges: spec.edges, vis: spec.vis, clip: spec.clip, limit: NO_CLIP,
             fade: [0, 0, 0, spec.fade], opacity: spec.opacity, blend: spec.blend, blur: spec.blur, blur_squash: 0.0,
             shader: None, support: 0.0, cache: spec.cache, cached_hit: false, planned: planned[index], turn: spec.turn,
-            free: spec.turn.is_some(), frame: spec.edges, hole: spec.hole, cut: false, holds_cut: false, whole: false,
+            free: spec.turn.is_some(), frame: spec.edges, hole: spec.hole, cut: false, holds_cut: false, whole: false, plain: false,
         }
     }).collect()
 }
@@ -402,7 +402,7 @@ fn finish(pools: &mut Old, plan: &[Layer], dispositions: &[Disposition], stamp: 
                 if cache.is_some() { t.last_used = stamp; }
                 t.quad = plan[index].turn;
             }
-            Disposition::Render { rect, cache } => {
+            Disposition::Render { rect, cache, .. } => {
                 t.cache = cache;
                 t.last_used = stamp;
                 t.content = [rect[2], rect[3]];
@@ -442,13 +442,13 @@ fn frame(planner: &mut Planner, pools: &Old, old_pools: &mut Old, scene: &[Spec]
         before.trim_retained(0, budget);
     } else {
         let pools = Pools { slots: &before.slots, retained: &before.retained, spare: &before.spare };
-        planner.decide(&layers, &pools, budget, isolate, 4096, 16384);
+        planner.decide(&layers, &pools, budget, isolate, true, 4096, 16384);
         for (index, old) in plan.iter().enumerate() {
             let got = planner.dispositions[index];
             match (old.show, got) {
                 (OldShow::Hidden | OldShow::Covered, Disposition::Skip)
                     | (OldShow::Inline, Disposition::Inline) => {}
-                (OldShow::Render, Disposition::Render { rect, cache })
+                (OldShow::Render, Disposition::Render { rect, cache, .. })
                     | (OldShow::Cached, Disposition::Cached { rect, cache }) => {
                     assert_eq!((rect, cache), (old.rect, old.cache_target), "layer {index} at {stamp}");
                 }
@@ -588,7 +588,7 @@ fn step_plan(planner: &mut Planner, pools: &mut Old, scene: &[Spec], stamp: u64)
         return Vec::new();
     }
     let view = Pools { slots: &pools.slots, retained: &pools.retained, spare: &pools.spare };
-    planner.decide(&layers, &view, DEFAULT_CACHE_BUDGET, true, 4096, 16384);
+    planner.decide(&layers, &view, DEFAULT_CACHE_BUDGET, true, true, 4096, 16384);
     let moves = planner.moves.clone();
     apply(pools, &moves);
     finish(pools, &layers, &planner.dispositions, stamp);
@@ -713,7 +713,7 @@ fn decided(scene: &[Spec], max_target: u32) -> (Vec<Disposition>, Vec<Move>) {
     let mut planner = Planner::default();
     let pools = Old { slots: vec![None; scene.len()], ..Old::default() };
     let view = Pools { slots: &pools.slots, retained: &pools.retained, spare: &pools.spare };
-    planner.decide(&plan_of(scene, &[]), &view, DEFAULT_CACHE_BUDGET, true, 4096, max_target);
+    planner.decide(&plan_of(scene, &[]), &view, DEFAULT_CACHE_BUDGET, true, true, 4096, max_target);
     (planner.dispositions.clone(), planner.moves.clone())
 }
 

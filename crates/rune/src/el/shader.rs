@@ -627,6 +627,11 @@ impl El {
     ///   `uv`, in `t_src`'s encoding, or transparent black where nothing was or the shader
     ///   doesn't read its backdrop).
     ///
+    /// The pixel uniforms (`pixel_size`, `layer_offset`, `layer_size`, `scale`) and `pos` count
+    /// pixels of `t_src`. With a [`El::blur`] past sigma 6 and no backdrop read, `t_src` holds the
+    /// element at a fraction of its window resolution, the blur runs there and the result scales
+    /// up, so the shader sees the element as at a lower `scale`.
+    ///
     /// When shaders cannot run (on `CpuPainter`, when layer isolation is unavailable, or if WGSL
     /// compilation/validation fails), Rune draws the element unshaded without panicking.
     ///

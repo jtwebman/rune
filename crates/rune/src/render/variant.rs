@@ -65,6 +65,26 @@ pub(crate) fn pinned_wgsl(kind: u32) -> Option<String> {
     (windfoil.matches(PINNED_OFF).count() == 1).then(|| windfoil.replacen(PINNED_OFF, &format!("const PINNED_KIND: f32 = {kind}.0;"), 1))
 }
 
+/// shader.wgsl's switch for a target whose pixels each cover several window pixels: off.
+const COARSE_OFF: &str = shader_consts::COARSE_OFF_DECL;
+
+/// `wgsl` with its coarse switch on (shader.wgsl `COARSE`): the uber shader for a blurred layer
+/// drawn below its size. Every other target keeps the shader without it, so none pays for it.
+pub(crate) fn coarse_wgsl(wgsl: &str) -> Option<String> {
+    (wgsl.matches(COARSE_OFF).count() == 1).then(|| wgsl.replacen(COARSE_OFF, "const COARSE: bool = true;", 1))
+}
+
+/// The pipeline that draws into a blurred layer's target drawn below its size (`coarse_wgsl`).
+/// A plain blurred layer draws at its full size until it is built (`plan::texels`).
+pub(super) enum Coarse {
+    Unbuilt,
+    /// Compiling from WGSL on a thread of its own: FXC takes tens of seconds for the uber shader.
+    #[cfg(not(target_arch = "wasm32"))]
+    Building(std::sync::mpsc::Receiver<Option<wgpu::RenderPipeline>>),
+    Built(wgpu::RenderPipeline),
+    Refused,
+}
+
 /// outline.wgsl's switch for subpixel outline glyphs, off but in the subpixel variant.
 const SUBPIXEL_OFF: &str = shader_consts::OUTLINE_SUBPIXEL_OFF_DECL;
 
@@ -533,6 +553,55 @@ impl Renderer {
         }
     }
 
+    /// Starts making the coarse pipeline (`Coarse`) the first time a layer blurs, from the WGSL of
+    /// the shader the renderer draws with, so it shares its bind layout. It draws a target's
+    /// contents and the layers composited into it alike, so not with GPU springs, whose contents
+    /// draw through a vertex entry of their own. Tests make it now.
+    pub(super) fn start_coarse(&mut self, device: &wgpu::Device) {
+        if !matches!(self.coarse, Coarse::Unbuilt) { return; }
+        let base = if self.uber.outlines().is_some() { windfoil_wgsl() } else { super::uber_wgsl::classic() };
+        let Some(wgsl) = coarse_wgsl(base).filter(|_| self.vertex_entry == "vs") else {
+            self.coarse = Coarse::Refused;
+            return;
+        };
+        let (device, layout) = (device.clone(), self.layout.clone());
+        let make = move || {
+            compile(&device, &wgsl, |shader| Self::pipeline(&device, &layout, shader, super::layers::FORMAT, "vs", Blend::SourceOver))
+                .map(|(_, pipeline)| pipeline)
+                .map_err(|why| eprintln!("rune: blurred layers draw at their full size ({why})"))
+                .ok()
+        };
+        #[cfg(any(test, target_arch = "wasm32"))]
+        {
+            self.coarse = make().map_or(Coarse::Refused, Coarse::Built);
+        }
+        #[cfg(not(any(test, target_arch = "wasm32")))]
+        {
+            let (sent, done) = std::sync::mpsc::channel();
+            // A renderer dropped meanwhile has no receiver: nothing to tell.
+            let spawned = std::thread::Builder::new().name("rune-coarse-shader".into()).spawn(move || { sent.send(make()).ok(); });
+            self.coarse = if spawned.is_ok() { Coarse::Building(done) } else { Coarse::Refused };
+        }
+    }
+
+    /// Takes the coarse pipeline once its thread has made it.
+    pub(super) fn take_coarse(&mut self) {
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Coarse::Building(done) = &self.coarse {
+            let got = if self.coarse_wait { done.recv().map_err(|_| std::sync::mpsc::TryRecvError::Disconnected) } else { done.try_recv() };
+            match got {
+                Ok(built) => self.coarse = built.map_or(Coarse::Refused, Coarse::Built),
+                Err(std::sync::mpsc::TryRecvError::Disconnected) => self.coarse = Coarse::Refused,
+                Err(std::sync::mpsc::TryRecvError::Empty) => {}
+            }
+        }
+    }
+
+    /// Makes every frame wait for the coarse pipeline while its thread makes it, for captures and
+    /// benchmarks that must draw the same frames every run.
+    #[doc(hidden)]
+    pub fn wait_for_coarse(&mut self) { self.coarse_wait = true; }
+
     /// The window's wake, which a subpixel pipeline compiled off this thread tells when it's
     /// ready, so a window that rests meanwhile still draws its next frame with it.
     pub(crate) fn set_frame_wake(&mut self, wake: &std::sync::Arc<crate::live::Wake>) {
@@ -657,6 +726,8 @@ impl Renderer {
         // Built on the old bind layout; made again at the next backdrop blur and subpixel frame.
         self.backdrop_blur = None;
         self.lcd = Lcd::Unbuilt;
+        self.coarse = Coarse::Unbuilt;
+        if self.layers.blur.is_some() { self.start_coarse(device); }
         // The pinned pipelines again from the new shader, on their thread: the general shader draws until they're in.
         self.pinned_extra.clear();
         self.start_pinned(device);

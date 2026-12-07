@@ -10,6 +10,9 @@ use super::{
     warmup::WarmRenderer,
 };
 
+/// The uber shader's `Projection`: a target's window rect, then the window pixels a texel covers.
+pub(super) const PROJECTION_BYTES: u64 = 32;
+
 /// Default blend mode for a target format: sRGB-encoded blending for 8-bit non-sRGB targets
 /// (`Rgba8Unorm` / `OFFSCREEN_FORMAT` and `Bgra8Unorm`), and linear light for `*Srgb` targets
 /// (`OFFSCREEN_FORMAT_LINEAR`, `Bgra8UnormSrgb`) and floating-point HDR targets (`Rgba16Float`).
@@ -56,7 +59,7 @@ impl Renderer {
             u64::from(limits.min_uniform_buffer_offset_alignment).max(std::mem::size_of::<Globals>() as u64);
         let globals = device.create_buffer(&wgpu::BufferDescriptor {
             label: None,
-            size: globals_target_offset + 16,
+            size: globals_target_offset + PROJECTION_BYTES,
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
@@ -333,10 +336,10 @@ impl Renderer {
         let atlas_view = atlas.create_view(&Default::default());
         let image_view = images.create_view(&Default::default());
         let outline_view = outlines.map(|t| t.create_view(&Default::default()));
-        // `globals` is sized to `globals_target_offset + 16` in `try_create_warm`, so its
-        // trailing 16-byte stand-in slot sits at `globals.size() - 16` without calling `device.limits()`.
-        debug_assert!(globals.size() >= std::mem::size_of::<Globals>() as u64 + 16);
-        let fallback_offset = globals.size() - 16;
+        // `globals` is sized to `globals_target_offset + PROJECTION_BYTES` in `try_create_warm`, so its
+        // trailing stand-in slot sits at `globals.size() - PROJECTION_BYTES` without calling `device.limits()`.
+        debug_assert!(globals.size() >= std::mem::size_of::<Globals>() as u64 + PROJECTION_BYTES);
+        let fallback_offset = globals.size() - PROJECTION_BYTES;
         let entries = [
             wgpu::BindGroupEntry { binding: 0, resource: globals.as_entire_binding() },
             wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::TextureView(&atlas_view) },
@@ -344,7 +347,7 @@ impl Renderer {
             wgpu::BindGroupEntry { binding: 3, resource: wgpu::BindingResource::Buffer(wgpu::BufferBinding {
                 buffer: target.unwrap_or(globals),
                 offset: if target.is_some() { 0 } else { fallback_offset },
-                size: std::num::NonZeroU64::new(16),
+                size: std::num::NonZeroU64::new(PROJECTION_BYTES),
             }) },
             // The Windfoil shader's outline store (render/variant.rs); Classic has no binding 4.
             wgpu::BindGroupEntry {
@@ -357,10 +360,13 @@ impl Renderer {
     }
 
     /// The pipeline that draws into a `format` target: the layer's additive one inside a
-    /// `Blend::PlusLighter` layer, else the frame's or the `add_format` one.
+    /// `Blend::PlusLighter` layer, the coarse one into a blurred layer drawn below its size
+    /// (`variant::Coarse`), else the frame's or the `add_format` one.
     pub(super) fn draw_pipeline(&self, format: wgpu::TextureFormat, target: Option<usize>) -> &wgpu::RenderPipeline {
         if self.layer_blend(target) == Blend::PlusLighter {
             &self.layers.additive.as_ref().expect("prepared dissolve").0
+        } else if let (Some(index), variant::Coarse::Built(coarse)) = (target, &self.coarse) && self.below_size(index) {
+            coarse
         } else if let (variant::Lcd::Built(lcd), true, None) = (&self.lcd, self.lcd_frame && format == self.format, target) {
             // Subpixel text blends by channel over the window; inside layers it draws grayscale.
             lcd

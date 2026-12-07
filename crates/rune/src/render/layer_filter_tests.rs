@@ -2,6 +2,10 @@ use super::*;
 use super::tests::{rect, pixels, rgba, near};
 use crate::{Color, Cx, El, Env, Live, Runtime, el};
 
+fn filtered_with(shape: Instance, sigma: f32) -> Vec<Instance> {
+    vec![Instance::begin_layer(shape.rect, NO_CLIP, LayerSpec { blur: sigma, ..Default::default() }), shape, Instance::end_layer()]
+}
+
 fn filtered(bounds: [f32; 4], sigma: f32) -> Vec<Instance> {
     vec![Instance::begin_layer(bounds, NO_CLIP, LayerSpec { blur: sigma, ..Default::default() }),
         rect(bounds, [1.0; 4]), Instance::end_layer()]
@@ -65,6 +69,354 @@ fn a_blur_can_spread_further_on_one_axis() {
             let at = ((y * 64 + x) * 4) as usize;
             near(&out[at..at + 4], rgba([c; 4]));
         } }
+    }
+}
+
+#[test]
+fn a_wide_blur_draws_below_its_size_and_still_spreads_as_a_gaussian() {
+    let Some(gpu) = Gpu::test_headless() else { return };
+    let format = wgpu::TextureFormat::Rgba8Unorm;
+    let mut renderer = Renderer::new(&gpu.device, format);
+    let (w, h) = (128, 128);
+    let target = Offscreen::with_format(&gpu.device, w, h, format);
+    let mut atlas = crate::text::TextSystem::default().atlas;
+    // A blurred background: the window and 36 pixels of support each way, 200 pixels. Its edges
+    // land on whole texels, so its contents hold its exact coverage. A quarter turn
+    // about its centre leaves the same picture.
+    for (sx, sy, turn) in [(12.0, 12.0, false), (12.0, 6.0, false), (12.0, 12.0, true)] {
+        let mut content = filtered([0.0, 0.0, 128.0, 128.0], f32::max(sx, sy));
+        content[0].border[0] = crate::render::blur_squash(sx, sy);
+        if turn { content[0] = content[0].turned(std::f32::consts::FRAC_PI_2, [64.0, 64.0]); }
+        renderer.prepare(&gpu.device, &gpu.queue, &mut atlas, &content, (w, h));
+        let Disposition::Render { rect, texels, .. } = renderer.layers.planner.dispositions[0] else { panic!("the layer draws") };
+        let expected = [sx, sy].map(|s| (200.0 / layer_blur::content_scale(s)).ceil());
+        // A turned layer's support is the window turned back, a pixel wider once rounded out.
+        if !turn { assert_eq!((rect[2], rect[3], texels), (200.0, 200.0, expected), "({sx}, {sy})"); }
+        assert!(texels[0] < rect[2], "the wider axis draws below its size: {texels:?} of {rect:?}");
+        let texture = &renderer.layers.targets[0].as_ref().unwrap().texture;
+        assert!((texture.width() as f32) < rect[2], "a smaller texture: {}", texture.width());
+        let out = pixels(&gpu, &renderer, &target);
+        let mut worst = 0;
+        for y in 0..h as i32 { for x in 0..w as i32 {
+            let c = coverage(x, 0, 128, sx) * coverage(y, 0, 128, sy);
+            worst = worst.max(out[((y * w as i32 + x) * 4 + 3) as usize].abs_diff((c * 255.0).round() as u8));
+        } }
+        assert!(worst <= 3, "({sx}, {sy}, {turn}) max alpha error versus full Gaussian={worst}/255");
+    }
+}
+
+#[test]
+fn a_cached_or_backdrop_shaded_blur_draws_at_its_size() {
+    const INVERT: &str = "@fragment\nfn fs_main(in: RuneShaderIn) -> @location(0) vec4<f32> {\n    let c = rune_sample_srgb(in.uv);\n    return rune_from_srgb(vec4<f32>(1.0 - c.rgb, c.a));\n}\n";
+    fn plain(_: &(), _: &mut Cx<()>) -> El { el().size(64.0, 64.0).fill(Color::WHITE).blur(12.0) }
+    fn cached(_: &(), _: &mut Cx<()>) -> El { el().size(64.0, 64.0).fill(Color::WHITE).blur(12.0).cache() }
+    fn shaded(_: &(), _: &mut Cx<()>) -> El {
+        el().size(64.0, 64.0).fill(Color::WHITE).blur(12.0).shader(crate::ElementShader::new(INVERT))
+    }
+    fn backdrop(_: &(), _: &mut Cx<()>) -> El {
+        el().size(64.0, 64.0).fill(Color::WHITE).blur(12.0).shader(crate::ElementShader::new(INVERT).backdrop(true))
+    }
+    let Some(gpu) = Gpu::test_headless() else { return };
+    let target = Offscreen::new(&gpu.device, 128, 128);
+    let views = [("plain", plain as fn(&(), &mut Cx<()>) -> El, true), ("cached", cached, false), ("shaded", shaded, true), ("backdrop", backdrop, false)];
+    for (name, view, shrinks) in views {
+        let mut renderer = Renderer::new(&gpu.device, OFFSCREEN_FORMAT);
+        let mut rt = Runtime::new((), view, (128.0, 128.0), Env::new(true, 1.0));
+        rt.frame(0.0);
+        renderer.render_runtime_to_offscreen(&gpu.device, &gpu.queue, &target, &mut rt);
+        let drawn: Vec<_> = renderer.layers.planner.dispositions.iter().enumerate().filter_map(|(index, d)| match *d {
+            Disposition::Render { rect, texels, .. } => Some((index, texels != [rect[2], rect[3]])),
+            _ => None,
+        }).collect();
+        assert!(!drawn.is_empty(), "{name}: the blur draws into a target");
+        assert!(drawn.iter().all(|&(_, smaller)| smaller == shrinks), "{name}: {drawn:?}");
+        if name != "plain" {
+            assert!(drawn.iter().any(|&(index, _)| { let l = &renderer.layers.plan[index]; l.cache.is_some() || l.shader.is_some() }));
+        }
+    }
+}
+
+#[test]
+fn a_shaded_wide_blur_draws_below_its_size_and_still_spreads_as_a_gaussian() {
+    // The element's own pixels, then a square a pixel inside the element from `uv`, and from
+    // `pos`, `layer_offset` and `scale`. Each lands where it should only if the shader's pixel
+    // uniforms agree with its smaller target. The inner square's edges fall on whole texels.
+    const SHADERS: [&str; 3] = [
+        "@fragment\nfn fs_main(in: RuneShaderIn) -> @location(0) vec4<f32> {\n    return rune_sample(in.uv);\n}\n",
+        "@fragment\nfn fs_main(in: RuneShaderIn) -> @location(0) vec4<f32> {\n    let on = all(in.uv >= vec2<f32>(1.0 / 64.0)) && all(in.uv <= vec2<f32>(63.0 / 64.0));\n    return select(vec4<f32>(0.0), vec4<f32>(1.0), on);\n}\n",
+        "@fragment\nfn fs_main(in: RuneShaderIn) -> @location(0) vec4<f32> {\n    let p = (in.pos.xy + u_rune.layer_offset) / u_rune.scale;\n    let on = all(p >= vec2<f32>(1.0)) && all(p <= u_rune.size - 1.0);\n    return select(vec4<f32>(0.0), vec4<f32>(1.0), on);\n}\n",
+    ];
+    struct Shown { source: Option<usize> }
+    fn view(state: &Shown, _: &mut Cx<Shown>) -> El {
+        let square = el().size(64.0, 64.0).fill(Color::WHITE).blur(12.0);
+        el().size(128.0, 128.0).padding(32.0).child(match state.source {
+            Some(source) => square.shader(crate::ElementShader::new(SHADERS[source])),
+            None => square,
+        })
+    }
+    let Some(gpu) = Gpu::test_headless() else { return };
+    let target = Offscreen::new(&gpu.device, 128, 128);
+    let draw = |source: Option<usize>| {
+        let mut renderer = Renderer::new(&gpu.device, OFFSCREEN_FORMAT);
+        let mut rt = Runtime::new(Shown { source }, view, (128.0, 128.0), Env::new(true, 1.0));
+        rt.transparent = true;
+        rt.frame(0.0);
+        renderer.render_runtime_to_offscreen(&gpu.device, &gpu.queue, &target, &mut rt);
+        let at = renderer.layers.plan.iter().position(|l| l.blur > 0.0).expect("the blurred layer");
+        let Disposition::Render { rect, texels, .. } = renderer.layers.planner.dispositions[at] else { panic!("the layer draws") };
+        assert_eq!(renderer.layers.plan[at].shader.is_some(), source.is_some());
+        assert_eq!([rect[2] / texels[0], rect[3] / texels[1]], [2.0; 2], "{source:?}: half the texels of {rect:?}");
+        let texture = &renderer.layers.targets[at].as_ref().unwrap().texture;
+        assert!((texture.width() as f32) < rect[2], "{source:?}: a smaller texture: {}", texture.width());
+        target.read(&gpu.device)
+    };
+    let unshaded = draw(None);
+    for source in 0..SHADERS.len() {
+        let out = draw(Some(source));
+        if source == 0 {
+            let same = out.iter().zip(&unshaded).map(|(a, b)| a.abs_diff(*b)).max().unwrap();
+            assert!(same <= 1, "max difference from the unshaded blur={same}/255");
+        }
+        let edges = if source == 0 { (32, 96) } else { (33, 95) };
+        let mut worst = 0;
+        for y in 0..128 { for x in 0..128 {
+            let c = coverage(x, edges.0, edges.1, 12.0) * coverage(y, edges.0, edges.1, 12.0);
+            worst = worst.max(out[((y * 128 + x) * 4 + 3) as usize].abs_diff((c * 255.0).round() as u8));
+        } }
+        assert!(worst <= 3, "shader {source}: max alpha error versus full Gaussian={worst}/255");
+    }
+}
+
+// What the full-size path composites: `source`, one value per window pixel of a `w`-wide row-major
+// picture, blurred by the discrete Gaussian of `coverage`, `sx` across and `sy` down.
+fn blurred(source: &[f32], w: usize, sx: f32, sy: f32) -> Vec<f32> {
+    let h = source.len() / w;
+    let pass = |from: &[f32], step: (usize, usize), sigma: f32| -> Vec<f32> {
+        let radius = (3.0 * sigma).ceil() as i32;
+        let weights: Vec<f32> = (-radius..=radius).map(|d| (-0.5 * (d as f32 / sigma).powi(2)).exp()).collect();
+        let total: f32 = weights.iter().sum();
+        (0..from.len()).map(|at| {
+            let (x, y) = ((at % w) as i32, (at / w) as i32);
+            weights.iter().zip(-radius..=radius).map(|(k, d)| {
+                let (sx, sy) = (x + d * step.0 as i32, y + d * step.1 as i32);
+                if sx < 0 || sy < 0 || sx >= w as i32 || sy >= h as i32 { 0.0 } else { k * from[sy as usize * w + sx as usize] }
+            }).sum::<f32>() / total
+        }).collect()
+    };
+    pass(&pass(source, (1, 0), sx), (0, 1), sy)
+}
+
+#[test]
+fn a_hairline_in_a_blur_drawn_below_its_size_keeps_its_weight_at_every_offset() {
+    // A 1 px stroke, a 1 px wide rect and a 1 px bar of two triangles, thinner than the target's
+    // pixels, moved across two of them in quarter-pixel steps. Each target pixel takes the share of its footprint the line
+    // covers, so the blurred line matches the full-size path wherever it sits and never vanishes
+    // or doubles.
+    let Some(gpu) = Gpu::test_headless() else { return };
+    let format = wgpu::TextureFormat::Rgba8Unorm;
+    let mut renderer = Renderer::new(&gpu.device, format);
+    let (w, h) = (128usize, 128usize);
+    let target = Offscreen::with_format(&gpu.device, w as u32, h as u32, format);
+    let mut atlas = crate::text::TextSystem::default().atlas;
+    for (sigma, shape) in [12.0, 24.0].into_iter().flat_map(|sigma| ["stroke", "rect", "triangles"].map(|shape| (sigma, shape))) {
+        let texel = layer_blur::content_scale(sigma);
+        let mut weights = Vec::new();
+        for step in 0..(8.0 * texel) as i32 {
+            let x0 = 64.0 + step as f32 * 0.25;
+            let bounds = [x0 - 1.0, -64.0, 2.0, 256.0];
+            let (l, r, t, b) = (x0 - 0.5, x0 + 0.5, -64.0, 192.0);
+            let tri = |p: [f32; 2], q: [f32; 2], s: [f32; 2], aa: u32| Instance {
+                rect: [l, t, 1.0, b - t], radii: [p[0], p[1], q[0], q[1]], uv: [s[0], s[1], 0.0, 0.0], fill: [1.0; 4],
+                clip: NO_CLIP, params: [aa as f32, KIND_TRIANGLE, 0.0, 1.0], ..Instance::zeroed()
+            };
+            let lines = match shape {
+                "stroke" => vec![Instance { rect: bounds, radii: [x0, t, x0, b], fill: [1.0; 4], clip: NO_CLIP,
+                    params: [0.5, KIND_SEGMENT, 0.0, 1.0], ..Instance::zeroed() }],
+                "rect" => vec![rect([l, t, 1.0, b - t], [1.0; 4])],
+                _ => vec![tri([l, t], [r, t], [r, b], 0b011), tri([l, t], [r, b], [l, b], 0b110)],
+            };
+            let mut content = vec![Instance::begin_layer(bounds, NO_CLIP, LayerSpec { blur: sigma, ..Default::default() })];
+            content.extend(lines);
+            content.push(Instance::end_layer());
+            renderer.prepare(&gpu.device, &gpu.queue, &mut atlas, &content, (w as u32, h as u32));
+            let Disposition::Render { rect, texels, .. } = renderer.layers.planner.dispositions[0] else { panic!("the layer draws") };
+            assert!((rect[2] / texels[0] - texel).abs() < 0.1, "sigma {sigma}: {texels:?} of {rect:?}");
+            let out = pixels(&gpu, &renderer, &target);
+            let full: Vec<f32> = (0..w * h).map(|at| (1.0 - ((at % w) as f32 + 0.5 - x0).abs()).max(0.0)).collect();
+            let expected = blurred(&full, w, sigma, sigma);
+            let row = h / 2;
+            let mut worst = 0;
+            let mut weight = 0.0;
+            for x in 0..w {
+                let got = out[(row * w + x) * 4 + 3];
+                worst = worst.max(got.abs_diff((expected[row * w + x] * 255.0).round() as u8));
+                weight += f32::from(got) / 255.0;
+            }
+            assert!(worst <= 1, "sigma {sigma}, {shape}, line at {x0}: max alpha error versus the full-size path={worst}/255");
+            weights.push(weight);
+        }
+        let (lo, hi) = weights.iter().fold((f32::MAX, 0.0f32), |(lo, hi), &v| (lo.min(v), hi.max(v)));
+        assert!(lo > 0.85 && hi < 1.15, "sigma {sigma}, {shape}: the line's blurred weight ranges {lo}..{hi} across offsets");
+    }
+}
+
+#[test]
+fn a_hairline_in_an_uneven_blur_keeps_its_weight_both_ways() {
+    // A blur of 24 across and 3 down draws into pixels 4 wide and 1 tall. A horizontal 1 px line
+    // is as thick as those pixels, so it keeps its whole weight; a vertical one is a quarter of
+    // their width, so each takes its share wherever the line sits.
+    let Some(gpu) = Gpu::test_headless() else { return };
+    let format = wgpu::TextureFormat::Rgba8Unorm;
+    let mut renderer = Renderer::new(&gpu.device, format);
+    let (w, h) = (128usize, 128usize);
+    let target = Offscreen::with_format(&gpu.device, w as u32, h as u32, format);
+    let mut atlas = crate::text::TextSystem::default().atlas;
+    let (sx, sy) = (24.0, 3.0);
+    for (step, across) in (0..16).map(|s| (s, true)).chain((0..4).map(|s| (s, false))) {
+        let at = 64.0 + step as f32 * 0.25;
+        let (bounds, ends) = if across {
+            ([at - 1.0, -64.0, 2.0, 256.0], [at, -64.0, at, 192.0])
+        } else {
+            ([-64.0, at - 1.0, 256.0, 2.0], [-64.0, at, 192.0, at])
+        };
+        let line = Instance { rect: bounds, radii: ends, fill: [1.0; 4], clip: NO_CLIP,
+            params: [0.5, KIND_SEGMENT, 0.0, 1.0], ..Instance::zeroed() };
+        let mut content = vec![Instance::begin_layer(bounds, NO_CLIP, LayerSpec { blur: sx, ..Default::default() }), line, Instance::end_layer()];
+        content[0].border[0] = crate::render::blur_squash(sx, sy);
+        renderer.prepare(&gpu.device, &gpu.queue, &mut atlas, &content, (w as u32, h as u32));
+        let Disposition::Render { rect, texels, .. } = renderer.layers.planner.dispositions[0] else { panic!("the layer draws") };
+        assert!(rect[2] / texels[0] > 3.9 && rect[3] == texels[1], "{texels:?} of {rect:?}");
+        let out = pixels(&gpu, &renderer, &target);
+        let full: Vec<f32> = (0..w * h).map(|p| {
+            let centre = if across { (p % w) as f32 } else { (p / w) as f32 } + 0.5;
+            (1.0 - (centre - at).abs()).max(0.0)
+        }).collect();
+        let expected = blurred(&full, w, sx, sy);
+        // Across the line through the middle, far from where it runs out of the window.
+        let worst = (0..w).map(|k| if across { h / 2 * w + k } else { k * w + w / 2 })
+            .map(|p| out[p * 4 + 3].abs_diff((expected[p] * 255.0).round() as u8)).max().unwrap();
+        assert!(worst <= 2, "line across {across} at {at}: max alpha error versus the full-size path={worst}/255");
+    }
+}
+
+#[test]
+fn a_whole_pixel_clip_in_a_blur_drawn_below_its_size_cuts_between_its_pixels() {
+    // A group clipped to whole window pixels draws inline through a scissor elsewhere. Here its
+    // edges fall inside the target's pixels, so it composites with the clip's coverage instead.
+    // Then a rect clipped to its own bounds: the edge it shares with its clip counts once.
+    let Some(gpu) = Gpu::test_headless() else { return };
+    let format = wgpu::TextureFormat::Rgba8Unorm;
+    let mut renderer = Renderer::new(&gpu.device, format);
+    let target = Offscreen::with_format(&gpu.device, 128, 128, format);
+    let mut atlas = crate::text::TextSystem::default().atlas;
+    for sigma in [12.0, 24.0] {
+        for left in 40..44 {
+            let clip = [left as f32, 40.0, 88.0, 88.0];
+            let content = vec![
+                Instance::begin_layer([0.0, 0.0, 128.0, 128.0], NO_CLIP, LayerSpec { blur: sigma, ..Default::default() }),
+                Instance::begin_layer([0.0, 0.0, 128.0, 128.0], clip, LayerSpec::default()),
+                rect([0.0, 0.0, 128.0, 128.0], [1.0; 4]),
+                Instance::end_layer(),
+                Instance::end_layer(),
+            ];
+            renderer.prepare(&gpu.device, &gpu.queue, &mut atlas, &content, (128, 128));
+            let out = pixels(&gpu, &renderer, &target);
+            let mut worst = 0;
+            for y in 0..128 { for x in 0..128 {
+                let c = coverage(x, left, 88, sigma) * coverage(y, 40, 88, sigma);
+                worst = worst.max(out[((y * 128 + x) * 4 + 3) as usize].abs_diff((c * 255.0).round() as u8));
+            } }
+            assert!(worst <= 3, "sigma {sigma}, clip from {left}: max alpha error versus full Gaussian={worst}/255");
+            let mut own = rect([left as f32, 40.0, 88.0 - left as f32, 48.0], [1.0; 4]);
+            own.clip = clip;
+            renderer.prepare(&gpu.device, &gpu.queue, &mut atlas, &filtered_with(own, sigma), (128, 128));
+            let out = pixels(&gpu, &renderer, &target);
+            let mut worst = 0;
+            for y in 0..128 { for x in 0..128 {
+                let c = coverage(x, left, 88, sigma) * coverage(y, 40, 88, sigma);
+                worst = worst.max(out[((y * 128 + x) * 4 + 3) as usize].abs_diff((c * 255.0).round() as u8));
+            } }
+            assert!(worst <= 3, "sigma {sigma}, rect and its own clip from {left}: max alpha error versus full Gaussian={worst}/255");
+        }
+    }
+}
+
+#[test]
+fn an_image_in_a_blur_drawn_below_its_size_matches_the_full_size_path() {
+    // One-pixel stripes are the worst case: a pixel of the smaller target that read one point of
+    // them would land on a stripe or a gap depending on where the image sits.
+    use crate::pixels::{ImageAtlas, Pixels};
+    let Some(gpu) = Gpu::test_headless() else { return };
+    let format = wgpu::TextureFormat::Rgba8Unorm;
+    let mut renderer = Renderer::new(&gpu.device, format);
+    let (w, h) = (128usize, 128usize);
+    let target = Offscreen::with_format(&gpu.device, w as u32, h as u32, format);
+    let mut atlas = crate::text::TextSystem::default().atlas;
+    let n = 64usize;
+    let mut seed = 0x2545_f491_u32;
+    let mut noise = || { seed ^= seed << 13; seed ^= seed >> 17; seed ^= seed << 5; (seed >> 24) as u8 };
+    let pictures: [(&str, Vec<u8>); 3] = [
+        ("stripes", (0..n * n).map(|at| if at % 2 == 0 { 255 } else { 0 }).collect()),
+        ("noise", (0..n * n).map(|_| noise()).collect()),
+        ("ramp", (0..n * n).map(|at| ((at % n) * 255 / (n - 1)) as u8).collect()),
+    ];
+    for (name, alpha) in &pictures {
+        let mut images = ImageAtlas::default();
+        let picture = Pixels::new();
+        picture.set(n as u32, n as u32, alpha.iter().flat_map(|&a| [255, 255, 255, a]).collect());
+        let image = images.place(&picture, [n as f32; 2]).unwrap();
+        for sigma in [12.0, 18.0, 24.0] {
+            for shift in [0.0, 0.5] {
+                let bounds = [32.0 + shift, 32.0, n as f32, n as f32];
+                let drawn = Instance { rect: bounds, fill: [1.0; 4], clip: NO_CLIP, uv: image.rect.map(|v| v as f32),
+                    params: [image.page as f32, KIND_IMAGE, 0.0, 1.0], ..Instance::zeroed() };
+                let content = vec![Instance::begin_layer(bounds, NO_CLIP, LayerSpec { blur: sigma, ..Default::default() }), drawn, Instance::end_layer()];
+                renderer.prepare(&gpu.device, &gpu.queue, &mut atlas, &content, (w as u32, h as u32));
+                renderer.upload_images(&gpu.device, &gpu.queue, &mut images);
+                let out = pixels(&gpu, &renderer, &target);
+                let texel = |x: i32, y: i32| f32::from(alpha[y.clamp(0, n as i32 - 1) as usize * n + x.clamp(0, n as i32 - 1) as usize]) / 255.0;
+                let full: Vec<f32> = (0..w * h).map(|at| {
+                    let p = [(at % w) as f32 + 0.5 - bounds[0], (at / w) as f32 + 0.5 - bounds[1]];
+                    let q = [(p[0] - bounds[2] / 2.0).abs() - bounds[2] / 2.0, (p[1] - bounds[3] / 2.0).abs() - bounds[3] / 2.0];
+                    let d = q[0].max(q[1]).min(0.0) + q[0].max(0.0).hypot(q[1].max(0.0));
+                    let local = [p[0] - 0.5, p[1] - 0.5];
+                    let (bx, by) = (local[0].floor(), local[1].floor());
+                    let (fx, fy) = (local[0] - bx, local[1] - by);
+                    let (bx, by) = (bx as i32, by as i32);
+                    let top = texel(bx, by) * (1.0 - fx) + texel(bx + 1, by) * fx;
+                    let bottom = texel(bx, by + 1) * (1.0 - fx) + texel(bx + 1, by + 1) * fx;
+                    (top * (1.0 - fy) + bottom * fy) * (0.5 - d).clamp(0.0, 1.0)
+                }).collect();
+                let expected = blurred(&full, w, sigma, sigma);
+                let worst = (0..w * h).map(|at| out[at * 4 + 3].abs_diff((expected[at] * 255.0).round() as u8)).max().unwrap();
+                assert!(worst <= 3, "{name}, sigma {sigma}, shifted {shift}: max alpha error versus the full-size path={worst}/255");
+            }
+        }
+    }
+}
+
+#[test]
+fn a_blurred_layer_holding_text_draws_at_its_size() {
+    fn view(_: &(), _: &mut Cx<()>) -> El {
+        el().size(96.0, 32.0).fill(Color::BLACK).child(crate::text("Hairline").color(Color::WHITE)).blur(12.0)
+    }
+    fn without_text(_: &(), _: &mut Cx<()>) -> El {
+        el().size(96.0, 32.0).fill(Color::BLACK).child(el().size(48.0, 16.0).fill(Color::WHITE)).blur(12.0)
+    }
+    let Some(gpu) = Gpu::test_headless() else { return };
+    let target = Offscreen::new(&gpu.device, 128, 128);
+    let mut renderer = Renderer::new(&gpu.device, OFFSCREEN_FORMAT);
+    for (view, text) in [(view as fn(&(), &mut Cx<()>) -> El, true), (without_text, false)] {
+        let mut rt = Runtime::new((), view, (128.0, 128.0), Env::new(true, 1.0));
+        rt.frame(0.0);
+        renderer.render_runtime_to_offscreen(&gpu.device, &gpu.queue, &target, &mut rt);
+        let at = renderer.layers.plan.iter().position(|l| l.blur > 0.0).expect("the blurred layer");
+        let Disposition::Render { rect, texels, .. } = renderer.layers.planner.dispositions[at] else { panic!("the layer draws") };
+        if text {
+            assert_eq!(texels, [rect[2], rect[3]], "a glyph reads one atlas texel per pixel, so the layer keeps its size");
+        } else {
+            assert!(texels[0] < rect[2], "the same layer without text draws below its size: {texels:?} of {rect:?}");
+        }
     }
 }
 
@@ -357,7 +709,7 @@ fn reduced_gaussian_accuracy_and_resolution_boundary_continuity() {
     let target = Offscreen::with_format(&gpu.device, 128, 96, format);
     let mut atlas = crate::text::TextSystem::default().atlas;
     let mut previous: Option<Vec<u8>> = None;
-    for sigma in [2.999, 3.001, 4.0, 8.0, 16.0, 64.0] {
+    for sigma in [2.999, 3.001, 4.0, 8.0, 16.0, 24.0, 64.0] {
         renderer.prepare(&gpu.device, &gpu.queue, &mut atlas, &filtered([24.0, 24.0, 80.0, 48.0], sigma), (128, 96));
         let out = pixels(&gpu, &renderer, &target);
         let mut worst = 0;

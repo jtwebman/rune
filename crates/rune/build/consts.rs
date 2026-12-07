@@ -94,6 +94,8 @@ pub(super) fn parse_shader_consts(src: &WgslSources<'_>) -> ParsedShaderConsts {
     let (_, shadow_inside_lit) = parse_f32(shader_path, "SHADOW_INSIDE", &shadow_inside.raw_value);
     let pinned_kind = parse_decl(shader_path, &shader_code, "const", "PINNED_KIND", "f32");
     let (_, pinned_kind_lit) = parse_f32(shader_path, "PINNED_KIND", &pinned_kind.raw_value);
+    let coarse_decl = parse_decl(shader_path, &shader_code, "const", "COARSE", "bool");
+    assert!(!parse_bool(shader_path, "COARSE", &coarse_decl.raw_value), "{shader_path}: COARSE must be off in the shipped shader");
     assert_eq!(src.shader.matches(FS_ENTRY).count(), 1, "{shader_path}: missing unique fragment entry `{FS_ENTRY}`");
 
     let struct_in = wgsl_block(shader_path, &shader_code, "struct", "In");
@@ -191,7 +193,7 @@ pub(super) fn parse_shader_consts(src: &WgslSources<'_>) -> ParsedShaderConsts {
         shader_path,
         "fs dashed branch",
         &fs,
-        "else if (kind > {}) { let soft = max(i.params.z, {}); let bw = i.params.x; let ring =",
+        "else if (kind > {}) { let soft = max(i.params.z, {} * px); let bw = i.params.x; let ring =",
     );
     let dashed_lo = parse_f32(shader_path, "fs dashed lo", dashed_caps[0]).0;
     let kind_dashed = unique_kind_in(shader_path, "KIND_DASHED", dashed_lo, radial_lo);
@@ -205,7 +207,7 @@ pub(super) fn parse_shader_consts(src: &WgslSources<'_>) -> ParsedShaderConsts {
         parse_f32(shader_path, "segment hi", seg_caps[1]).0,
     );
     assert_eq!(flat_span_lo, f32::from(kind_segment) - 0.5, "{shader_path}: base_vs flat span lower bound does not match KIND_SEGMENT");
-    let tri_caps = capture_once(shader_path, "fs triangle branch", &fs, "else if (kind > {} && kind < {}) { col = i.fill * triangle(");
+    let tri_caps = capture_once(shader_path, "fs triangle branch", &fs, "else if (kind > {} && kind < {}) { let aa = u32(i.params.x + 0.5);");
     let kind_triangle = kind_between(
         shader_path,
         "KIND_TRIANGLE",
@@ -218,7 +220,7 @@ pub(super) fn parse_shader_consts(src: &WgslSources<'_>) -> ParsedShaderConsts {
     assert_eq!(kind_between(shader_path, "fs inset", inset_lo, inset_hi), kind_inset);
     let kind_gradient = unique_kind_in(shader_path, "KIND_GRADIENT", inset_hi, f32::from(kind_segment) - 0.5);
 
-    let (_, soft_min_lit) = parse_f32(shader_path, "SOFT_MIN", capture_unique(shader_path, "soft min", &fs, "let soft = max(i.params.z, {});")[0]);
+    let (_, soft_min_lit) = parse_f32(shader_path, "SOFT_MIN", capture_unique(shader_path, "soft min", &fs, "let soft = max(i.params.z, {} * px);")[0]);
     let radial_open = capture_once(
         shader_path,
         "radial open stop",
@@ -231,7 +233,7 @@ pub(super) fn parse_shader_consts(src: &WgslSources<'_>) -> ParsedShaderConsts {
     let (_, radial_open_off_lit) = parse_f32(shader_path, "RADIAL_OPEN_OFFSET", radial_open[2]);
     let (_, radial_stop_eps_lit) = parse_f32(shader_path, "RADIAL_STOP_EPSILON", capture_once(shader_path, "radial stop epsilon", &fs, "t1 <= t0 + {})")[0]);
     let (_, inset_sharp_lit) = parse_f32(shader_path, "INSET_SHARP_SIGMA", capture_once(shader_path, "inset sharp sigma", &fs, "if (i.params.z < {}) { lit = box_cov")[0]);
-    let (flag_on, flag_on_lit) = parse_f32(shader_path, "FLAG_ON_THRESHOLD", capture_once(shader_path, "segment round-cap flag", &fs, "segment(screen, i.radii.xy, i.radii.zw, i.params.x, i.params.z > {})")[0]);
+    let (flag_on, flag_on_lit) = parse_f32(shader_path, "FLAG_ON_THRESHOLD", capture_once(shader_path, "segment round-cap flag", &fs, "segment(screen, i.radii.xy, i.radii.zw, i.params.x, i.params.z > {}, tx)")[0]);
     let img_texel = wgsl_block(shader_path, &shader_code, "fn", "image_texel");
     assert_eq!(parse_f32(shader_path, "g.flags.x", capture_once(shader_path, "g.flags.x", &img_texel, "if (g.flags.x > {})")[0]).0, flag_on);
     assert_eq!(parse_f32(shader_path, "g.flags.y", capture_once(shader_path, "g.flags.y", &fs, "if (g.flags.y > {} &&")[0]).0, flag_on);
@@ -251,10 +253,11 @@ pub(super) fn parse_shader_consts(src: &WgslSources<'_>) -> ParsedShaderConsts {
         capture_once(shader_path, "image nearest bit", &fs, "let nearest = (flags & {}) != 0u;")[0],
     );
     let wrap_fn = wgsl_block(shader_path, &shader_code, "fn", "wrap_texel");
+    let image_fn = wgsl_block(shader_path, &shader_code, "fn", "image_at");
     let image_wrap_extend = parse_u32(
         shader_path,
         "IMAGE_WRAP_EXTEND",
-        capture_once(shader_path, "image wrap extend", &fs, "if (wrap == {}) {")[0],
+        capture_once(shader_path, "image wrap extend", &image_fn, "if (wrap == {}) {")[0],
     );
     let image_wrap_repeat = parse_u32(
         shader_path,
@@ -270,7 +273,7 @@ pub(super) fn parse_shader_consts(src: &WgslSources<'_>) -> ParsedShaderConsts {
         parse_u32(
             shader_path,
             "fs mirror period",
-            capture_once(shader_path, "fs mirror period", &fs, "select(1.0, 2.0, wrap == {})")[0],
+            capture_once(shader_path, "fs mirror period", &image_fn, "select(1.0, 2.0, wrap == {})")[0],
         ),
         image_wrap_mirror,
     );
@@ -412,6 +415,7 @@ pub(super) fn parse_shader_consts(src: &WgslSources<'_>) -> ParsedShaderConsts {
     writeln!(out, "pub const SHADOW_INSIDE: f32 = {shadow_inside_lit};").unwrap();
     writeln!(out, "pub const PINNED_KIND: f32 = {pinned_kind_lit};").unwrap();
     writeln!(out, "pub const PINNED_KIND_OFF_DECL: &str = {:?};", pinned_kind.line).unwrap();
+    writeln!(out, "pub const COARSE_OFF_DECL: &str = {:?};", coarse_decl.line).unwrap();
     writeln!(out, "pub const FS_ENTRY_DECL: &str = {:?};", FS_ENTRY).unwrap();
 
     writeln!(out, "pub const ATTR_RECT_LOC: u32 = {attr_rect};").unwrap();

@@ -144,6 +144,8 @@ impl Renderer {
             pinned,
             pinned_extra,
             pinned_building,
+            coarse: variant::Coarse::Unbuilt,
+            coarse_wait: false,
             kinds,
             lcd_frame,
             frame_wake,
@@ -255,6 +257,8 @@ impl Renderer {
             max_texture_dim,
             clear_quad,
             damage,
+            coarse: _,
+            coarse_wait: _,
         } = self;
         Some(WarmRenderer {
             effect_warm,

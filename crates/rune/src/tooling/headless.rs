@@ -310,6 +310,7 @@ fn run_headless_pool(
     };
     renderer.attach_gpu(&gpu);
     renderer.set_srgb_blend(srgb_blend);
+    renderer.wait_for_coarse();
     if let Some(cap) = pool.capture {
         renderer.attach_text(&mut pool.windows[cap].app.rt_mut().text.atlas);
     }

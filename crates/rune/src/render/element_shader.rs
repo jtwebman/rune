@@ -253,16 +253,19 @@ impl ElementShaderDraw {
         self
     }
 
-    pub(crate) fn uniform_block(&self, layer_rect: [f32; 4], srgb_blend: bool, backdrop: [f32; 4]) -> UniformBlock {
+    /// `texel` is the window pixels one pixel of the layer's target covers. Every pixel measure,
+    /// `scale` included, is in the target's pixels, so a shader sees a smaller target as the same
+    /// element at a lower scale.
+    pub(crate) fn uniform_block(&self, layer_rect: [f32; 4], texel: [f32; 2], srgb_blend: bool, backdrop: [f32; 4]) -> UniformBlock {
         UniformBlock {
             size: self.logical_size,
-            pixel_size: [self.element_rect[2].max(1.0), self.element_rect[3].max(1.0)],
+            pixel_size: [(self.element_rect[2] / texel[0]).max(1.0), (self.element_rect[3] / texel[1]).max(1.0)],
             layer_offset: [
-                layer_rect[0] - self.element_rect[0],
-                layer_rect[1] - self.element_rect[1],
+                (layer_rect[0] - self.element_rect[0]) / texel[0],
+                (layer_rect[1] - self.element_rect[1]) / texel[1],
             ],
-            layer_size: [layer_rect[2].max(1.0), layer_rect[3].max(1.0)],
-            scale: self.scale,
+            layer_size: [(layer_rect[2] / texel[0]).max(1.0), (layer_rect[3] / texel[1]).max(1.0)],
+            scale: self.scale * 2.0 / (texel[0] + texel[1]),
             time: self.time,
             param_count: self.param_count,
             srgb_blend: u32::from(srgb_blend),
@@ -633,7 +636,7 @@ pub(super) struct Scratch {
     bound: (Option<u64>, Option<wgpu::TextureFormat>),
     pipeline_hash: Option<u64>,
     size: [f32; 2],
-    last_key: Option<(u64, [u32; 4], bool, [u32; 4])>,
+    last_key: Option<(u64, [u32; 4], [u32; 2], bool, [u32; 4])>,
     /// The shader reads its backdrop, so it runs when the layer composites (`copy_backdrop`).
     pub(super) deferred: bool,
     /// What `rune_backdrop` reads: a copy of the pass below, in that pass's format.
@@ -680,8 +683,9 @@ impl Scratch {
         self.last_key = None;
     }
 
-    /// Readies the shader for `draw` over a layer whose drawn area is `layer_rect`, composited
-    /// into `below` (`None` for a turned layer, whose backdrop reads transparent).
+    /// Readies the shader for `draw` over a layer whose drawn area is `layer_rect`, `texel` window
+    /// pixels to a target pixel, composited into `below` (`None` for a turned layer, whose
+    /// backdrop reads transparent). A shader that reads its backdrop has one-pixel texels.
     #[allow(clippy::too_many_arguments)]
     pub(super) fn prepare(
         &mut self,
@@ -690,11 +694,12 @@ impl Scratch {
         cache: &mut Cache,
         draw: &ElementShaderDraw,
         layer_rect: [f32; 4],
+        texel: [f32; 2],
         srgb_blend: bool,
         below: Option<Below>,
     ) {
         self.pipeline_hash = Some(draw.spec.content_hash());
-        self.size = [layer_rect[2], layer_rect[3]];
+        self.size = [layer_rect[2] / texel[0], layer_rect[3] / texel[1]];
         self.deferred = draw.backdrop;
         let below = below.filter(|_| draw.backdrop);
         let backdrop_format = below.map(|(_, _, f)| f);
@@ -720,11 +725,11 @@ impl Scratch {
         }
         self.region = below.and_then(|below| region(layer_rect, below));
         let held = self.region.map_or([0.0; 4], |r| [r.dst[0] as f32, r.dst[1] as f32, (r.dst[0] + r.size[0]) as f32, (r.dst[1] + r.size[1]) as f32]);
-        let key = (draw.state_hash, layer_rect.map(f32::to_bits), srgb_blend, held.map(f32::to_bits));
+        let key = (draw.state_hash, layer_rect.map(f32::to_bits), texel.map(f32::to_bits), srgb_blend, held.map(f32::to_bits));
         if self.last_key == Some(key) {
             return;
         }
-        let block = draw.uniform_block(layer_rect, srgb_blend, held);
+        let block = draw.uniform_block(layer_rect, texel, srgb_blend, held);
         staging.write_buffer(&self.uniforms, 0, bytemuck::bytes_of(&block));
         self.last_key = Some(key);
     }

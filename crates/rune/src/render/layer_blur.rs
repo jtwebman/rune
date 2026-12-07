@@ -10,6 +10,22 @@ pub(crate) const MAX_SIGMA: f32 = 256.0;
 // Not `clamp`: that passes a NaN through, and a NaN blur radius must blur nothing.
 #[allow(clippy::manual_clamp)]
 pub(crate) fn sigma(value: f32) -> f32 { value.max(0.0).min(MAX_SIGMA) }
+/// The resolution a blur of `sigma` runs at, as a fraction of its layer's: 1 up to sigma 3, then
+/// sigma / 3 up to an eighth.
+pub(super) fn reduction(sigma: f32) -> f32 { (sigma / 3.0).clamp(1.0, 8.0) }
+
+/// The window pixels each target pixel of a plain blurred layer covers (`plan::texels`): half the
+/// blur's own reduction. Contents drawn there take the mean over each pixel's footprint
+/// (`shader.wgsl`), so the blur sees what averaging the window pixels would give it.
+pub(super) fn content_scale(sigma: f32) -> f32 { (reduction(sigma) / 2.0).max(1.0) }
+
+/// The sigma a blur over a target of `texel`-pixel texels runs at so its layer composites blurred
+/// by `sigma`: the bilinear scale-up as it composites adds a tent's variance.
+pub(super) fn texel_sigma(sigma: f32, texel: f32) -> f32 {
+    if texel <= 1.0 { return sigma; }
+    (sigma * sigma - (texel * texel - 1.0) / 6.0).max(0.0).sqrt() / texel
+}
+
 const TAPS: usize = shader_consts::LAYER_BLUR_TAPS; // centre + ceil(3 * reduced sigma / 2) pairs; padded for Pod arrays
 
 #[repr(C)]
@@ -223,7 +239,7 @@ impl Scratch {
     pub fn prepare(&mut self, device: &wgpu::Device, pipeline: &Pipeline, staging: &rune_staging::Staging, size: [f32; 2], sigma: [f32; 2], additive: bool) -> bool {
         let sigma = sigma.map(|s| s.clamp(0.001, MAX_SIGMA));
         if !self.stale && self.additive == additive && self.mode.matches(size, sigma) { return false; }
-        let reduced = [0, 1].map(|axis| (size[axis] / (sigma[axis] / 3.0).clamp(1.0, 8.0)).ceil());
+        let reduced = [0, 1].map(|axis| (size[axis] / reduction(sigma[axis])).ceil());
         let next = if reduced != size {
             Mode::Reduced { size, reduced, sigma }
         } else {

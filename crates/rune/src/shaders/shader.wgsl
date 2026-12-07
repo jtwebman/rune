@@ -17,8 +17,27 @@ struct Globals {
 @group(0) @binding(1) var atlas: texture_2d<f32>;
 @group(0) @binding(2) var images: texture_2d<f32>;
 // Zero size selects the window viewport. Layer targets keep all geometry/clip coordinates
-// absolute and change only the final projection, including GPU-spring translations.
-@group(0) @binding(3) var<uniform> projection: vec4<f32>;
+// absolute and change only the final projection, including GPU-spring translations. `texel` is
+// the window pixels one target pixel covers, for a blurred layer drawn below its size; zero is one.
+struct Projection {
+    rect: vec4<f32>,
+    texel: vec4<f32>,
+};
+@group(0) @binding(3) var<uniform> projection: Projection;
+
+// The uber shader for a blurred layer drawn below its size, where each target pixel covers
+// `projection.texel` window pixels (`variant::coarse_wgsl`). Every other target draws with it off,
+// so their code is the one-pixel code with nothing added.
+const COARSE: bool = false;
+
+fn texel_size() -> vec2<f32> {
+    if (!COARSE) { return vec2<f32>(1.0); }
+    return select(vec2<f32>(1.0), projection.texel.xy, projection.texel.x > 0.0);
+}
+
+fn screen_of(pos: vec2<f32>) -> vec2<f32> {
+    return pos * texel_size() + projection.rect.xy;
+}
 
 struct In {
     @builtin(vertex_index) vi: u32,
@@ -65,6 +84,12 @@ fn base_vs(i: In) -> Out {
     } else if (kind > 4.5 && kind < 9.5) {
         grow = 1.0;
     }
+    // A larger pixel's coverage reaches further past the shape (`fs`). Not `texel_size`: a
+    // function both stages call is in both stages' libraries, and they no longer link.
+    if (COARSE) {
+        let texel = select(vec2<f32>(1.0), projection.texel.xy, projection.texel.x > 0.0);
+        grow = grow * max(texel.x, texel.y);
+    }
     var lo = i.rect.xy - vec2<f32>(grow);
     // Effect slots (kind 12) reserve their place in the stream and cover no pixels.
     let size = select(i.rect.zw + vec2<f32>(2.0 * grow), vec2<f32>(0.0), kind > 11.5);
@@ -109,8 +134,8 @@ fn base_vs(i: In) -> Out {
         o.uv = vec4<f32>(h[0] * h[8] - h[2] * h[6], h[2] * h[3] - h[0] * h[5], h[3] * h[7] - h[4] * h[6], h[1] * h[6] - h[0] * h[7]) * k;
         o.params.z = (h[0] * h[4] - h[1] * h[3]) * k;
     }
-    let size_px = select(g.viewport, projection.zw, projection.z > 0.0);
-    let local = screen - projection.xy;
+    let size_px = select(g.viewport, projection.rect.zw, projection.rect.z > 0.0);
+    let local = screen - projection.rect.xy;
     o.pos = vec4<f32>(local.x / size_px.x * 2.0 - 1.0, 1.0 - local.y / size_px.y * 2.0, 0.0, 1.0);
     o.p = p;
     o.rect = i.rect;
@@ -142,6 +167,12 @@ fn shadow_x(x: f32, y: f32, sigma: f32, radii: vec4<f32>, half: vec2<f32>) -> f3
     return integral.y - integral.x;
 }
 
+// A shadow's sigma over a pixel `px` window pixels across: the pixel's box adds its variance, as
+// averaging the window pixels it covers would.
+fn shadow_sigma(sigma: f32, px: f32) -> f32 {
+    return select(sigma, sqrt(sigma * sigma + (px * px - 1.0) / 12.0), px > 1.0);
+}
+
 // What `shadow` sums to well inside the box, where every row it samples is fully covered: the
 // four midpoint weights of the ±3σ window, 3·(g(0.75) + g(2.25)) for a unit Gaussian g.
 const SHADOW_INSIDE: f32 = 0.99863125;
@@ -167,13 +198,22 @@ fn shadow(p: vec2<f32>, half: vec2<f32>, sigma: f32, radii: vec4<f32>) -> f32 {
     return v;
 }
 
-// Coverage of a stroke segment from a to b, `hw` half width, round or butt caps. Strokes
-// thinner than a pixel draw a pixel wide at proportionally lower coverage.
-fn segment(p: vec2<f32>, a: vec2<f32>, b: vec2<f32>, hw: f32, round: bool) -> f32 {
-    let w = max(hw, 0.5);
-    let weight = min(hw * 2.0, 1.0);
+// The width of a pixel `tx` window pixels across, along the direction `n`.
+fn across(n: vec2<f32>, tx: vec2<f32>) -> f32 {
+    if (tx.x == tx.y) { return tx.x; }
+    let a = abs(n);
+    return select(max(tx.x, tx.y), dot(a, tx) / (a.x + a.y), a.x + a.y > 0.0);
+}
+
+// Coverage of a stroke segment from a to b, `hw` half width, round or butt caps, over a pixel
+// `tx` window pixels across. Strokes thinner than a pixel draw a pixel wide at proportionally
+// lower coverage.
+fn segment(p: vec2<f32>, a: vec2<f32>, b: vec2<f32>, hw: f32, round: bool, tx: vec2<f32>) -> f32 {
     let ab = b - a;
     let len = length(ab);
+    let px = across(vec2<f32>(-ab.y, ab.x), tx);
+    let w = max(hw, 0.5 * px);
+    let weight = min(hw * 2.0 / px, 1.0);
     let ap = p - a;
     var d: f32;
     if (len < 1e-4) {
@@ -192,7 +232,7 @@ fn segment(p: vec2<f32>, a: vec2<f32>, b: vec2<f32>, hw: f32, round: bool) -> f3
             d = min(max(q.x, q.y), 0.0) + length(max(q, vec2<f32>(0.0)));
         }
     }
-    return clamp(0.5 - d, 0.0, 1.0) * weight;
+    return clamp(0.5 - d / px, 0.0, 1.0) * weight;
 }
 
 // Signed distance from p to the edge a->b, positive on the side `c` lies on.
@@ -223,33 +263,34 @@ fn owns(p: vec2<f32>, a: vec2<f32>, b: vec2<f32>, c: vec2<f32>) -> bool {
 // Coverage across a polygon edge a->b. Only the edge itself is antialiased: past its ends
 // (where a concave polygon's interior continues along the edge's line) the edge cuts hard, so
 // the neighbouring triangle that owns those pixels is not shaded through.
-fn soft(p: vec2<f32>, a: vec2<f32>, b: vec2<f32>, c: vec2<f32>) -> f32 {
+fn soft(p: vec2<f32>, a: vec2<f32>, b: vec2<f32>, c: vec2<f32>, tx: vec2<f32>) -> f32 {
     let d = edge(p, a, b, c);
     let e = b - a;
+    let px = across(vec2<f32>(-e.y, e.x), tx);
     let t = dot(p - a, e) / max(dot(e, e), 1e-6);
     if (t < 0.0 || t > 1.0) {
         return select(0.0, 1.0, d >= 0.0);
     }
-    return clamp(d + 0.5, 0.0, 1.0);
+    return clamp(d / px + 0.5, 0.0, 1.0);
 }
 
 // Coverage of a filled triangle; `aa` marks the polygon-boundary edges, which are antialiased
 // (bits 0, 1, 2 for a->b, b->c, c->a). Other edges are shared with a neighbouring triangle and
 // cut hard, with exactly one of the two owning each pixel.
-fn triangle(p: vec2<f32>, a: vec2<f32>, b: vec2<f32>, c: vec2<f32>, aa: u32) -> f32 {
+fn triangle(p: vec2<f32>, a: vec2<f32>, b: vec2<f32>, c: vec2<f32>, aa: u32, tx: vec2<f32>) -> f32 {
     var cov = 1.0;
     if ((aa & 1u) == 1u) {
-        cov = cov * soft(p, a, b, c);
+        cov = cov * soft(p, a, b, c, tx);
     } else if (!owns(p, a, b, c)) {
         return 0.0;
     }
     if ((aa & 2u) == 2u) {
-        cov = cov * soft(p, b, c, a);
+        cov = cov * soft(p, b, c, a, tx);
     } else if (!owns(p, b, c, a)) {
         return 0.0;
     }
     if ((aa & 4u) == 4u) {
-        cov = cov * soft(p, c, a, b);
+        cov = cov * soft(p, c, a, b, tx);
     } else if (!owns(p, c, a, b)) {
         return 0.0;
     }
@@ -342,14 +383,14 @@ fn ring_arc(p: vec2<f32>, size: vec2<f32>, radii: vec4<f32>, bw: f32) -> vec2<f3
 
 // Coverage of a dash pattern (dash, gap, phase) at arc length `s`. The period stretches or
 // shrinks so a whole number of periods fills `total`, and the pattern meets itself at the seam.
-fn dash_cov(s: f32, total: f32, d: vec3<f32>) -> f32 {
+fn dash_cov(s: f32, total: f32, d: vec3<f32>, px: f32) -> f32 {
     let nominal = d.x + d.y;
     let k = max(total, 0.001) / (max(floor(total / nominal + 0.5), 1.0) * nominal);
     let period = nominal * k;
     let dash = d.x * k;
     let a = s + d.z * k - dash * 0.5;
     let m = a - period * floor(a / period + 0.5);
-    return clamp(dash * 0.5 - abs(m) + 0.5, 0.0, 1.0);
+    return clamp((dash * 0.5 - abs(m)) / px + 0.5, 0.0, 1.0);
 }
 
 // A border over its own background, as CSS paints one: the background runs under the border to
@@ -366,9 +407,10 @@ fn border_over(fill: vec4<f32>, edge: vec4<f32>, d: f32, inner_d: f32, soft: f32
     return edge * ring + fill * (under * (1.0 - hide * ring));
 }
 
-// How much of the pixel at `p` the box covers. Where the corner is square that's the exact
-// area, as Chromium rasterises a rect; a rounded corner takes the distance estimate.
-fn box_cov(p: vec2<f32>, half: vec2<f32>, radii: vec4<f32>) -> f32 {
+// How much of the pixel at `p`, `px` window pixels across, the box covers. Where the corner is
+// square that's the exact area, as Chromium rasterises a rect; a rounded corner takes the distance
+// estimate.
+fn box_cov(p: vec2<f32>, half: vec2<f32>, radii: vec4<f32>, px: vec2<f32>) -> f32 {
     var r = radii.x;
     if (p.x > 0.0) {
         r = select(radii.y, radii.z, p.y > 0.0);
@@ -376,17 +418,97 @@ fn box_cov(p: vec2<f32>, half: vec2<f32>, radii: vec4<f32>) -> f32 {
         r = select(radii.x, radii.w, p.y > 0.0);
     }
     if (r == 0.0) {
-        let e = clamp(min(half, p + vec2<f32>(0.5)) - max(-half, p - vec2<f32>(0.5)), vec2<f32>(0.0), vec2<f32>(1.0));
+        let h = px * 0.5;
+        let e = clamp(min(half, p + h) - max(-half, p - h), vec2<f32>(0.0), px) / px;
         return e.x * e.y;
     }
-    return clamp(0.5 - sd_rounded(p, half, radii), 0.0, 1.0);
+    return clamp(0.5 - sd_rounded(p, half, radii) / max(px.x, px.y), 0.0, 1.0);
+}
+
+// A filled box's coverage `d` in from its edge, softened over `soft` (at least half the pixel
+// `px`). A box thinner than a coarse pixel (`thin`) takes the share of the pixel it covers
+// instead: the distance sees only the nearest edge, so it would gain or lose weight as it moves.
+// Its rounded corners, too small to place, take their area off evenly.
+fn fill_cov(d: f32, soft: f32, px: f32, q: vec2<f32>, half: vec2<f32>, radii: vec4<f32>, tx: vec2<f32>, thin: bool) -> f32 {
+    if (thin && soft <= 0.5 * px) {
+        let r = min(abs(radii), vec4<f32>(min(half.x, half.y)));
+        let corners = (1.0 - 0.7853982) * dot(r, r) / max(4.0 * half.x * half.y, 1e-6);
+        return box_cov(q, half, vec4<f32>(0.0), tx) * (1.0 - corners);
+    }
+    return clamp(0.5 - d / (soft * 2.0), 0.0, 1.0);
+}
+
+// A layer whose contents fill `uv.zw` texels of its target, bilinear at `p` within its rect.
+fn scaled_layer(i: Out, p: vec2<f32>, additive: bool) -> vec4<f32> {
+    let local = p * i.uv.zw / i.rect.zw - vec2<f32>(0.5);
+    let hi = max(vec2<i32>(i.uv.zw) - vec2<i32>(1), vec2<i32>(0));
+    let base = floor(local);
+    let f = local - base;
+    let t0 = clamp(vec2<i32>(base), vec2<i32>(0), hi);
+    let t1 = clamp(vec2<i32>(base) + vec2<i32>(1, 1), vec2<i32>(0), hi);
+    return mix(mix(layer_load(t0, additive), layer_load(vec2<i32>(t1.x, t0.y), additive), f.x),
+               mix(layer_load(vec2<i32>(t0.x, t1.y), additive), layer_load(t1, additive), f.x), f.y);
 }
 
 // A layer composite's round hole (`El::cutout_circle`): centre `h.xy`, clear within `h.z`, whole
 // from `h.w`, linear between and at least a pixel wide; none when `h.w` is zero.
-fn hole_alpha(p: vec2<f32>, h: vec4<f32>) -> f32 {
+fn hole_alpha(p: vec2<f32>, h: vec4<f32>, px: f32) -> f32 {
     if (h.w <= 0.0) { return 1.0; }
-    return clamp((length(p - h.xy) - (h.z + h.w) * 0.5) / max(h.w - h.z, 1.0) + 0.5, 0.0, 1.0);
+    return clamp((length(p - h.xy) - (h.z + h.w) * 0.5) / max(h.w - h.z, px) + 0.5, 0.0, 1.0);
+}
+
+// What image `i` shows at window position `at`, its texels `lo` to `hi` (`fs`, kind 7).
+fn image_at(i: Out, at: vec2<f32>, lo: vec2<i32>, hi: vec2<i32>, wrap: u32, nearest: bool, premultiplied: bool) -> vec4<f32> {
+    var c: vec4<f32>;
+    if (wrap <= 1u) {
+        let uv_pos = (at - i.rect.xy) * i.uv.zw / i.rect.zw;
+        if (nearest) {
+            let t = clamp(lo + vec2<i32>(floor(uv_pos)), lo, hi);
+            c = image_texel(t, premultiplied);
+        } else {
+            // Bilinear, clamped to the image's own texels so neighbours in the atlas never bleed.
+            let local = uv_pos - vec2<f32>(0.5);
+            let base = floor(local);
+            let f = local - base;
+            let t0 = clamp(lo + vec2<i32>(base), lo, hi);
+            let t1 = clamp(lo + vec2<i32>(base) + vec2<i32>(1, 1), lo, hi);
+            c = mix(mix(image_texel(t0, premultiplied), image_texel(vec2<i32>(t1.x, t0.y), premultiplied), f.x),
+                    mix(image_texel(vec2<i32>(t0.x, t1.y), premultiplied), image_texel(t1, premultiplied), f.x), f.y);
+        }
+    } else if (i.border.z > 0.0 && i.border.w > 0.0) {
+        let dim = hi - lo + vec2<i32>(1);
+        var uv_pos = (at - i.border.xy) * i.uv.zw / i.border.zw;
+        if (wrap == 2u) {
+            uv_pos = clamp(uv_pos, vec2<f32>(-1.0), vec2<f32>(dim) + vec2<f32>(1.0));
+        } else {
+            let period = vec2<f32>(dim) * select(1.0, 2.0, wrap == 4u);
+            if (abs(uv_pos.x) > 1048576.0) {
+                uv_pos.x = uv_pos.x - period.x * floor(uv_pos.x / period.x);
+            }
+            if (abs(uv_pos.y) > 1048576.0) {
+                uv_pos.y = uv_pos.y - period.y * floor(uv_pos.y / period.y);
+            }
+        }
+        if (nearest) {
+            let b = vec2<i32>(floor(uv_pos));
+            let t = lo + vec2<i32>(wrap_texel(b.x, dim.x, wrap), wrap_texel(b.y, dim.y, wrap));
+            c = image_texel(t, premultiplied);
+        } else {
+            let local = uv_pos - vec2<f32>(0.5);
+            let base = floor(local);
+            let f = local - base;
+            let b = vec2<i32>(base);
+            let tx0 = lo.x + wrap_texel(b.x, dim.x, wrap);
+            let ty0 = lo.y + wrap_texel(b.y, dim.y, wrap);
+            let tx1 = lo.x + wrap_texel(b.x + 1, dim.x, wrap);
+            let ty1 = lo.y + wrap_texel(b.y + 1, dim.y, wrap);
+            c = mix(mix(image_texel(vec2<i32>(tx0, ty0), premultiplied), image_texel(vec2<i32>(tx1, ty0), premultiplied), f.x),
+                    mix(image_texel(vec2<i32>(tx0, ty1), premultiplied), image_texel(vec2<i32>(tx1, ty1), premultiplied), f.x), f.y);
+        }
+    } else {
+        c = vec4<f32>(0.0);
+    }
+    return c;
 }
 
 // A texel of a layer, clamped to [0, 1] when `clamp_unit` is set (`Blend::PlusLighter`), so
@@ -418,7 +540,7 @@ fn fs(i: Out) -> @location(0) vec4<f32> {
     if (fragment_kind(i) == 8.0) {
         // Filters consume unmasked source pixels. Decode the same packed clip as primitives
         // only here, on the completed layer, including the radius in word 3.
-        let screen = i.pos.xy + projection.xy;
+        let screen = screen_of(i.pos.xy);
         var p = screen - i.rect.xy;
         // Float intermediates accumulate One/One without saturation. Saturate each texel before
         // bilinear filtering and before applying this scope's opacity so resampling and nesting
@@ -444,40 +566,89 @@ fn fs(i: Out) -> @location(0) vec4<f32> {
             let c = cos(i.border.y);
             let s = sin(i.border.y);
             p = i.border.zw + vec2<f32>(c * q.x + s * q.y, c * q.y - s * q.x) - i.rect.xy;
-            let local = p - vec2<f32>(0.5);
+            // Contents that fill `uv.zw` texels of the target scale up to the rect.
+            let scaled = i.uv.z > 0.0;
+            let size = select(i.rect.zw, i.uv.zw, scaled);
+            let local = select(p, p * i.uv.zw / i.rect.zw, scaled) - vec2<f32>(0.5);
             let base = floor(local);
             let f = local - base;
             let t0 = vec2<i32>(base);
-            color = mix(mix(layer_texel(t0, i.rect.zw, additive), layer_texel(t0 + vec2<i32>(1, 0), i.rect.zw, additive), f.x),
-                        mix(layer_texel(t0 + vec2<i32>(0, 1), i.rect.zw, additive), layer_texel(t0 + vec2<i32>(1, 1), i.rect.zw, additive), f.x), f.y);
-        } else if (any(p < vec2<f32>(0.0)) || any(p >= i.rect.zw)) {
+            color = mix(mix(layer_texel(t0, size, additive), layer_texel(t0 + vec2<i32>(1, 0), size, additive), f.x),
+                        mix(layer_texel(t0 + vec2<i32>(0, 1), size, additive), layer_texel(t0 + vec2<i32>(1, 1), size, additive), f.x), f.y);
+        } else if (COARSE && i.uv.z <= 0.0) {
+            // A pixel of a target drawn below its size covers several of the layer's: the mean of
+            // what each would composite, clipped where it sits, so a clip edge inside the pixel
+            // is not counted twice.
+            let tx = texel_size();
+            let taps = vec2<i32>(ceil(tx - vec2<f32>(0.001)));
+            var sum = vec4<f32>(0.0);
+            for (var y = 0; y < taps.y; y = y + 1) {
+                for (var x = 0; x < taps.x; x = x + 1) {
+                    let offset = ((vec2<f32>(f32(x), f32(y)) + 0.5) / vec2<f32>(taps) - 0.5) * tx;
+                    let at = screen + offset;
+                    sum = sum + layer_texel(vec2<i32>(floor(p + offset)), i.rect.zw, additive)
+                        * clip_alpha_stops(at, i.clip, i.fade, g.flags.zw) * hole_alpha(at, i.radii, 1.0);
+                }
+            }
+            return sum / f32(taps.x * taps.y) * i.fill.a;
+        } else if (!COARSE && (any(p < vec2<f32>(0.0)) || any(p >= i.rect.zw))) {
             discard;
+        } else if (COARSE) {
+            // Contents that fill `uv.zw` texels of their target: the mean of the window pixels a
+            // coarse pixel covers, as the uv.z <= 0 branch above takes, with nothing outside the
+            // layer, so neither its cut edges nor its contents snap to the coarse grid.
+            let tx = texel_size();
+            let taps = vec2<i32>(ceil(tx - vec2<f32>(0.001)));
+            color = vec4<f32>(0.0);
+            for (var y = 0; y < taps.y; y = y + 1) {
+                for (var x = 0; x < taps.x; x = x + 1) {
+                    let at = p + ((vec2<f32>(f32(x), f32(y)) + 0.5) / vec2<f32>(taps) - 0.5) * tx;
+                    if (all(at >= vec2<f32>(0.0)) && all(at < i.rect.zw)) { color = color + scaled_layer(i, at, additive); }
+                }
+            }
+            color = color / f32(taps.x * taps.y);
         } else if (i.uv.z > 0.0) {
-            let local = p * i.uv.zw / i.rect.zw - vec2<f32>(0.5);
-            let hi = max(vec2<i32>(i.uv.zw) - vec2<i32>(1), vec2<i32>(0));
-            let base = floor(local);
-            let f = local - base;
-            let t0 = clamp(vec2<i32>(base), vec2<i32>(0), hi);
-            let t1 = clamp(vec2<i32>(base) + vec2<i32>(1, 1), vec2<i32>(0), hi);
-            color = mix(mix(layer_load(t0, additive), layer_load(vec2<i32>(t1.x, t0.y), additive), f.x),
-                        mix(layer_load(vec2<i32>(t0.x, t1.y), additive), layer_load(t1, additive), f.x), f.y);
+            color = scaled_layer(i, p, additive);
         } else {
             color = layer_load(vec2<i32>(floor(p)), additive);
         }
-        return color * i.fill.a * clip_alpha_stops(screen, i.clip, i.fade, g.flags.zw) * hole_alpha(screen, i.radii);
+        let tx = texel_size();
+        return color * i.fill.a * clip_alpha_px(screen, i.clip, i.fade, g.flags.zw, tx) * hole_alpha(screen, i.radii, max(tx.x, tx.y));
     }
     let kind = fragment_kind(i);
     if (kind > 11.5) { discard; }
     // Fragment position is the rasterizer's exact pixel centre; interpolated `i.p` drifts by
     // subpixel ULPs on D3D12, turning exact 1.0 edge coverage into 1.0 - eps (which drops to
     // 1 - 1/2048 in Rgba16Float layer targets). Only rotated glyphs need interpolated `i.p`.
-    let screen = i.pos.xy + projection.xy;
+    // A pixel of a blurred layer drawn below its size covers `tx` window pixels. Its part inside
+    // the clip's rect stands for it: coverage is the share of that part a shape covers, times the
+    // part's share of the pixel. So a shape thinner than the pixel is neither lost nor doubled,
+    // and an edge the clip shares is counted once.
+    var screen = screen_of(i.pos.xy);
+    var tx = vec2<f32>(1.0);
+    var share = 1.0;
+    if (COARSE) {
+        tx = texel_size();
+        let lo = max(screen - tx * 0.5, i.clip.xy);
+        let hi = min(screen + tx * 0.5, i.clip.zw);
+        let inside = max(hi - lo, vec2<f32>(0.0));
+        share = inside.x * inside.y / (tx.x * tx.y);
+        if (share <= 0.0) { discard; }
+        screen = (lo + hi) * 0.5;
+        tx = inside;
+    }
+    let widest = max(tx.x, tx.y);
     let half = i.rect.zw * 0.5;
     let center = i.rect.xy + half;
+    // The pixel's width across the nearest edge of the instance's box, for coverage that ramps
+    // across that edge.
+    let edge_q = abs(screen - center) - half;
+    let px = select(tx.y, tx.x, edge_q.x > edge_q.y);
+    let thin = COARSE && any(i.rect.zw < tx);
     var col = vec4<f32>(0.0);
     if (kind < 0.5) {
         let d = sd_rounded(screen - center, half, i.radii);
-        let soft = max(i.params.z, 0.5);
+        let soft = max(i.params.z, 0.5 * px);
         let bw = i.params.x;
         if (bw > 0.0) {
             // Per-side widths (top, right, bottom, left) in `uv`, as CSS `border-bottom` and the
@@ -494,17 +665,17 @@ fn fs(i: Out) -> @location(0) vec4<f32> {
             }
             col = border_over(i.fill, i.border, d, inner_d, soft, bw, i.params.w, !sides && any(i.radii != vec4<f32>(0.0)));
         } else {
-            col = i.fill * clamp(0.5 - d / (soft * 2.0), 0.0, 1.0);
+            col = i.fill * fill_cov(d, soft, px, screen - center, half, i.radii, tx, thin);
         }
     } else if (kind < 1.5) {
         let sigma = max(i.params.z, 0.01);
         let radii = min(abs(select(i.radii, i.radii.xxxx, i.uv.z > 0.0)), vec4<f32>(min(half.x, half.y)));
-        col = i.fill * shadow(screen - center, half, sigma, radii);
+        col = i.fill * shadow(screen - center, half, shadow_sigma(sigma, widest), radii);
         // A shadow under a native system material leaves its interior clear: `uv` holds the
         // hole relative to this rect and `radii.w` its corner radius.
         if (i.uv.z > 0.0) {
             let hole = i.uv.zw * 0.5;
-            col = col * clamp(0.5 + sd_rounded(screen - (i.rect.xy + i.uv.xy + hole), hole, vec4<f32>(i.radii.w)), 0.0, 1.0);
+            col = col * clamp(0.5 + sd_rounded(screen - (i.rect.xy + i.uv.xy + hole), hole, vec4<f32>(i.radii.w)) / widest, 0.0, 1.0);
         }
     } else if (kind > 6.5) {
         let d = sd_rounded(screen - center, half, i.radii);
@@ -513,8 +684,8 @@ fn fs(i: Out) -> @location(0) vec4<f32> {
             // stop segment from `fill` at t0 (`params.x`) to `border` at t1 (`params.w`);
             // `+ 2.0` marks an open interior stop boundary so adjacent segments partition the quad
             // without overlap.
-            let soft = max(i.params.z, 0.5);
-            let cov = clamp(0.5 - d / (soft * 2.0), 0.0, 1.0);
+            let soft = max(i.params.z, 0.5 * px);
+            let cov = fill_cov(d, soft, px, screen - center, half, i.radii, tx, thin);
             let t0_raw = i.params.x;
             let t1_raw = i.params.w;
             let lower_open = t0_raw >= 1.5;
@@ -544,12 +715,12 @@ fn fs(i: Out) -> @location(0) vec4<f32> {
         } else if (kind > 9.5) {
             // Dashed border: kind 0's ring, colour running from `fill` (top) to `border`
             // (bottom), masked by the dash pattern in `uv.xyz` along the ring's centre line.
-            let soft = max(i.params.z, 0.5);
+            let soft = max(i.params.z, 0.5 * px);
             let bw = i.params.x;
             let ring = clamp(0.5 - d / (soft * 2.0), 0.0, 1.0) - clamp(0.5 - (d + bw) / (soft * 2.0), 0.0, 1.0);
             let t = clamp((screen.y - i.rect.y) / max(i.rect.w, 1.0), 0.0, 1.0);
             let arc = ring_arc(screen - i.rect.xy, i.rect.zw, i.radii, bw);
-            col = mix(i.fill, i.border, t) * (ring * dash_cov(arc.x, arc.y, i.uv.xyz));
+            col = mix(i.fill, i.border, t) * (ring * dash_cov(arc.x, arc.y, i.uv.xyz, widest));
         } else {
             // Image (kind 7): params.z is a bitmask: bit 0 = premultiplied, bit 1 = alpha tint in
             // fill, bit 2 = nearest-neighbour sampling. params.w selects wrap mode: <= 1.5 uses
@@ -563,55 +734,22 @@ fn fs(i: Out) -> @location(0) vec4<f32> {
             let lo = vec2<i32>(i.uv.xy);
             let hi = max(lo + vec2<i32>(i.uv.zw) - vec2<i32>(1), lo);
             var c: vec4<f32>;
-            if (wrap <= 1u) {
-                let uv_pos = (screen - i.rect.xy) * i.uv.zw / i.rect.zw;
-                if (nearest) {
-                    let t = clamp(lo + vec2<i32>(floor(uv_pos)), lo, hi);
-                    c = image_texel(t, premultiplied);
-                } else {
-                    // Bilinear, clamped to the image's own texels so neighbours in the atlas never bleed.
-                    let local = uv_pos - vec2<f32>(0.5);
-                    let base = floor(local);
-                    let f = local - base;
-                    let t0 = clamp(lo + vec2<i32>(base), lo, hi);
-                    let t1 = clamp(lo + vec2<i32>(base) + vec2<i32>(1, 1), lo, hi);
-                    c = mix(mix(image_texel(t0, premultiplied), image_texel(vec2<i32>(t1.x, t0.y), premultiplied), f.x),
-                            mix(image_texel(vec2<i32>(t0.x, t1.y), premultiplied), image_texel(t1, premultiplied), f.x), f.y);
-                }
-            } else if (i.border.z > 0.0 && i.border.w > 0.0) {
-                let dim = hi - lo + vec2<i32>(1);
-                var uv_pos = (screen - i.border.xy) * i.uv.zw / i.border.zw;
-                if (wrap == 2u) {
-                    uv_pos = clamp(uv_pos, vec2<f32>(-1.0), vec2<f32>(dim) + vec2<f32>(1.0));
-                } else {
-                    let period = vec2<f32>(dim) * select(1.0, 2.0, wrap == 4u);
-                    if (abs(uv_pos.x) > 1048576.0) {
-                        uv_pos.x = uv_pos.x - period.x * floor(uv_pos.x / period.x);
-                    }
-                    if (abs(uv_pos.y) > 1048576.0) {
-                        uv_pos.y = uv_pos.y - period.y * floor(uv_pos.y / period.y);
-                    }
-                }
-                if (nearest) {
-                    let b = vec2<i32>(floor(uv_pos));
-                    let t = lo + vec2<i32>(wrap_texel(b.x, dim.x, wrap), wrap_texel(b.y, dim.y, wrap));
-                    c = image_texel(t, premultiplied);
-                } else {
-                    let local = uv_pos - vec2<f32>(0.5);
-                    let base = floor(local);
-                    let f = local - base;
-                    let b = vec2<i32>(base);
-                    let tx0 = lo.x + wrap_texel(b.x, dim.x, wrap);
-                    let ty0 = lo.y + wrap_texel(b.y, dim.y, wrap);
-                    let tx1 = lo.x + wrap_texel(b.x + 1, dim.x, wrap);
-                    let ty1 = lo.y + wrap_texel(b.y + 1, dim.y, wrap);
-                    c = mix(mix(image_texel(vec2<i32>(tx0, ty0), premultiplied), image_texel(vec2<i32>(tx1, ty0), premultiplied), f.x),
-                            mix(image_texel(vec2<i32>(tx0, ty1), premultiplied), image_texel(vec2<i32>(tx1, ty1), premultiplied), f.x), f.y);
-                }
+            if (all(tx == vec2<f32>(1.0))) {
+                c = image_at(i, screen, lo, hi, wrap, nearest, premultiplied);
             } else {
+                // A pixel of a target drawn below its size covers `tx` window pixels: the mean of
+                // the image across them, one sample a window pixel apart.
+                let taps = vec2<i32>(ceil(tx - vec2<f32>(0.001)));
                 c = vec4<f32>(0.0);
+                for (var row = 0; row < taps.y; row = row + 1) {
+                    for (var column = 0; column < taps.x; column = column + 1) {
+                        let at = screen + ((vec2<f32>(f32(column), f32(row)) + 0.5) / vec2<f32>(taps) - 0.5) * tx;
+                        c = c + image_at(i, at, lo, hi, wrap, nearest, premultiplied);
+                    }
+                }
+                c = c / f32(taps.x * taps.y);
             }
-            let cov = clamp(0.5 - d, 0.0, 1.0);
+            let cov = fill_cov(d, 0.5 * px, px, screen - center, half, i.radii, tx, thin);
             if (tinted) {
                 col = i.fill * (c.a * cov);
             } else {
@@ -619,9 +757,25 @@ fn fs(i: Out) -> @location(0) vec4<f32> {
             }
         }
     } else if (kind > 4.5 && kind < 5.5) {
-        col = i.fill * segment(screen, i.radii.xy, i.radii.zw, i.params.x, i.params.z > 0.5);
+        col = i.fill * segment(screen, i.radii.xy, i.radii.zw, i.params.x, i.params.z > 0.5, tx);
     } else if (kind > 5.5 && kind < 6.5) {
-        col = i.fill * triangle(screen, i.radii.xy, i.radii.zw, i.uv.xy, u32(i.params.x + 0.5));
+        let aa = u32(i.params.x + 0.5);
+        if (COARSE) {
+            // A sliver narrower than a coarse pixel would multiply two partial edge ramps and
+            // lose its weight: the mean over the window pixels the coarse pixel covers.
+            let taps = vec2<i32>(ceil(tx - vec2<f32>(0.001)));
+            let step = tx / vec2<f32>(taps);
+            var cov = 0.0;
+            for (var y = 0; y < taps.y; y = y + 1) {
+                for (var x = 0; x < taps.x; x = x + 1) {
+                    let at = screen + ((vec2<f32>(f32(x), f32(y)) + 0.5) / vec2<f32>(taps) - 0.5) * tx;
+                    cov = cov + triangle(at, i.radii.xy, i.radii.zw, i.uv.xy, aa, step);
+                }
+            }
+            col = i.fill * (cov / f32(taps.x * taps.y));
+        } else {
+            col = i.fill * triangle(screen, i.radii.xy, i.radii.zw, i.uv.xy, aa, tx);
+        }
     } else if (kind > 2.5) {
         if (kind < 3.5) {
             // Inset shadow: the element's shape minus a blurred copy of it shrunk by the spread
@@ -632,22 +786,22 @@ fn fs(i: Out) -> @location(0) vec4<f32> {
             let q = screen - center - i.uv.xy;
             var lit: f32;
             if (i.params.z < 0.3) {
-                lit = box_cov(q, ih, sign(i.radii) * max(abs(i.radii) - vec4<f32>(spread), vec4<f32>(0.0)));
+                lit = box_cov(q, ih, sign(i.radii) * max(abs(i.radii) - vec4<f32>(spread), vec4<f32>(0.0)), tx);
             } else {
                 let radii = max(min(abs(i.radii) - vec4<f32>(spread), vec4<f32>(min(ih.x, ih.y))), vec4<f32>(0.0));
-                lit = shadow(q, ih, i.params.z, radii);
+                lit = shadow(q, ih, shadow_sigma(i.params.z, widest), radii);
             }
-            col = i.fill * box_cov(screen - center, half, i.radii) * (1.0 - clamp(lit, 0.0, 1.0));
+            col = i.fill * box_cov(screen - center, half, i.radii, tx) * (1.0 - clamp(lit, 0.0, 1.0));
         } else {
             // With a border width, kind 0 whose ring runs from `border` (top) to `uv` (bottom).
             let d = sd_rounded(screen - center, half, i.radii);
             let t = clamp((screen.y - i.rect.y) / max(i.rect.w, 1.0), 0.0, 1.0);
-            let soft = max(i.params.z, 0.5);
+            let soft = max(i.params.z, 0.5 * px);
             let bw = i.params.x;
             if (bw > 0.0) {
                 col = border_over(i.fill, mix(i.border, i.uv, t), d, d + bw, soft, bw, i.params.w, any(i.radii != vec4<f32>(0.0)));
             } else {
-                col = mix(i.fill, i.uv, t) * clamp(0.5 - d / (soft * 2.0), 0.0, 1.0);
+                col = mix(i.fill, i.uv, t) * fill_cov(d, soft, px, screen - center, half, i.radii, tx, thin);
             }
         }
     } else {
@@ -676,13 +830,13 @@ fn fs(i: Out) -> @location(0) vec4<f32> {
             col = i.fill * pow(cov, i.params.w);
         }
     }
-    let source = col * clip_alpha_stops(screen, i.clip, i.fade, g.flags.zw);
+    let source = col * (clip_alpha_px(screen, i.clip, i.fade, g.flags.zw, tx) * share);
     // On a direct byte surface cpu_boot::blend converts the source *after* mask gamma,
     // colour, shape coverage and clipping. The mask texel itself isn't the blend source.
     let flat_fill = kind == 0.0 && i.params.x == 0.0 && i.fill.a > 0.0 && i.fill.a < 1.0;
     let gray_mask = kind == 2.0 && i.radii.w == 0.0 && i.radii.x == 0.0 && i.params.x == 0.0 && i.uv.z == 0.0 && i.params.w >= 0.0;
     // Keep float layers, dual-source, outline/filtered glyphs and atlas population unchanged.
-    if (g.flags.y > 0.5 && projection.z == 0.0 && (flat_fill || gray_mask)) {
+    if (g.flags.y > 0.5 && projection.rect.z == 0.0 && (flat_fill || gray_mask)) {
         return round(clamp(source, vec4<f32>(0.0), vec4<f32>(1.0)) * 255.0) / 255.0;
     }
     return source;
