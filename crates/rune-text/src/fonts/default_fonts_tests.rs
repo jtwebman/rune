@@ -648,7 +648,7 @@ mod crate_local_assets {
                 packed_on_disk.as_slice(),
                 "PACKED_NATIVE_INTER[{i}] must match assets/{rel}.deflate byte-for-byte",
             );
-            let mut direct = Vec::new();
+            let mut direct = Vec::with_capacity(super::super::NATIVE_INTER_LENGTHS[i]);
             let consumed = rune_deflate::inflate_raw_stream(packed, 0, &mut direct, 1_048_576)
                 .expect("pre-packed Inter deflate stream must inflate cleanly");
             assert_eq!(
@@ -661,9 +661,9 @@ mod crate_local_assets {
                 on_disk,
                 "directly inflated {rel}.deflate must match raw {rel} byte-for-byte",
             );
+            assert_eq!(direct.capacity(), on_disk.len(), "unexpected buffer growth for {rel}");
             raw_total += on_disk.len();
             packed_total += packed.len();
-
             assert!(
                 packed.len() < on_disk.len() * 2 / 3,
                 "expected significant DEFLATE savings for {rel}: packed {} vs raw {}",

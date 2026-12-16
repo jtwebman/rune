@@ -1,0 +1,1 @@
+- Native apps using bundled Inter reserve the decoded size of each font up front, avoiding a late buffer reallocation during first use.
