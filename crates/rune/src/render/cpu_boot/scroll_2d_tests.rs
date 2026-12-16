@@ -3,7 +3,7 @@ use std::borrow::Cow;
 use bytemuck::Zeroable;
 
 use super::{
-    Prev, ScrollBlit, ScrollScratch, UploadPlan, blit_for, cols_alike, key_x, moved_by, plan,
+    Axis, Prev, ScrollBlit, ScrollScratch, UploadPlan, blit_for, cols_alike, key_for, key_x, moved_by, plan,
     rows_alike,
 };
 use crate::pixels::ImageAtlas;
@@ -130,6 +130,23 @@ fn horizontal_pane_scene(size: (u32, u32), clip: [f32; 4], shift_x: f32) -> Vec<
         }
     }
     out
+}
+
+#[test]
+fn scroll_keys_and_exact_match_ignore_only_the_intended_words() {
+    let old = box_inst([40.0, 48.0, 30.0, 12.0], [0.0; 4], [16.0, 16.0, 280.0, 260.0]);
+    for (dx, dy, axis) in [(0, 16, Axis::Vertical), (-24, 0, Axis::Horizontal), (-24, 16, Axis::Both)] {
+        let mut moved = old;
+        moved.translate(dx as f32, dy as f32);
+        assert_eq!(key_for(&old, axis), key_for(&moved, axis));
+        assert!(moved_by(&moved, &old, dx, dy));
+        // The clip is checked separately. A signed-zero change in another word still matters.
+        moved.clip = old.clip;
+        assert!(moved_by(&moved, &old, dx, dy));
+        moved.fill[0] = -0.0;
+        assert_ne!(key_for(&old, axis), key_for(&moved, axis));
+        assert!(!moved_by(&moved, &old, dx, dy));
+    }
 }
 
 #[test]

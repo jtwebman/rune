@@ -1,0 +1,1 @@
+- The CPU painter spends less time planning scroll reuse by hashing pairs of instance words and comparing translated drawing data in a single pass.

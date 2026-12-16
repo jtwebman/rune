@@ -325,15 +325,17 @@ const MAX_2D_BUCKET: usize = 32;
 
 /// An instance's bytes with coordinates moved along `axis` left out.
 fn key_for(i: &Instance, axis: Axis) -> u64 {
-    let y = (1u32 << word::RECT_Y) | (1u32 << word::CLIP_Y0) | (1u32 << word::CLIP_Y1) | i.points().y_words_mask();
-    let x = (1u32 << word::RECT_X) | (1u32 << word::CLIP_X0) | (1u32 << word::CLIP_X1) | i.points().x_words_mask();
-    let skip = match axis { Axis::Vertical => y, Axis::Horizontal => x, Axis::Both => x | y };
-    let mut h = 0u64;
-    for (k, &w) in words(i).iter().enumerate() {
-        if (skip >> k) & 1 != 0 { continue; }
-        h = (h.rotate_left(5) ^ u64::from(w)).wrapping_mul(0x517c_c1b7_2722_0a95);
+    let points = i.points();
+    let y = (1u32 << word::RECT_Y) | (1u32 << word::CLIP_Y0) | (1u32 << word::CLIP_Y1) | points.y_words_mask();
+    let x = (1u32 << word::RECT_X) | (1u32 << word::CLIP_X0) | (1u32 << word::CLIP_X1) | points.x_words_mask();
+    let mut skip = match axis { Axis::Vertical => y, Axis::Horizontal => x, Axis::Both => x | y };
+    // Mask only the moving coordinates. Each candidate still needs an exact moved_by check.
+    let mut data = *words(i);
+    while skip != 0 {
+        data[skip.trailing_zeros() as usize] = 0;
+        skip &= skip - 1;
     }
-    h
+    super::damage::hash_words(&data)
 }
 
 #[cfg(test)]
@@ -641,11 +643,8 @@ fn clip_same(a: &Instance, b: &Instance, dx: i32, dy: i32, r: [f32; 4], back: [f
 fn moved_by(a: &Instance, b: &Instance, dx: i32, dy: i32) -> bool {
     let mut shifted = *b;
     shifted.translate_geometry(dx as f32, dy as f32);
-    let (wa, ws) = (words(a), words(&shifted));
-    a.rect[0] == b.rect[0] + dx as f32 && a.rect[1] == b.rect[1] + dy as f32
-        && (0..INSTANCE_WORDS).all(|k| {
-            k == word::CLIP_X0 || k == word::CLIP_Y0 || k == word::CLIP_X1 || k == word::CLIP_Y1 || wa[k] == ws[k]
-        })
+    shifted.clip = a.clip;
+    a.rect[0] == b.rect[0] + dx as f32 && a.rect[1] == b.rect[1] + dy as f32 && words(a) == words(&shifted)
 }
 
 /// Whether `i` can emit dithered pixels when `Scene::dither` is enabled at `depth == 0`.

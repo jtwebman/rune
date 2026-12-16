@@ -201,13 +201,21 @@ pub(super) fn rehash(
     tile(scene, bins, each, t, base_hash(scene), flats)
 }
 
+/// Hash the instance in 64-bit pairs, including when scroll voting masks coordinates.
+#[inline]
+pub(super) fn hash_words(words: &[u32; INSTANCE_WORDS]) -> u64 {
+    const { assert!(INSTANCE_WORDS.is_multiple_of(2)); }
+    let mut h = 0;
+    for w in words.as_chunks::<2>().0 { h = mix(h, u64::from(w[0]) | u64::from(w[1]) << 32); }
+    h
+}
+
 /// Common non-image instance inputs: its 128 bytes, clipped bounds, layer plan, or glyph resets.
 #[inline]
 fn instance_base(scene: &Scene<'_>, bins: &Bins, n: usize) -> u64 {
     let i = &scene.instances[n];
     let words: &[u32; INSTANCE_WORDS] = bytemuck::cast_ref(i);
-    let mut h = 0;
-    for w in words.as_chunks::<2>().0 { h = mix(h, u64::from(w[0]) | u64::from(w[1]) << 32); }
+    let mut h = hash_words(words);
     let b = bins.bounds[n];
     h = mix(mix(h, (b[0] as u32 as u64) | (b[1] as u32 as u64) << 32), (b[2] as u32 as u64) | (b[3] as u32 as u64) << 32);
     match i.kind() {
