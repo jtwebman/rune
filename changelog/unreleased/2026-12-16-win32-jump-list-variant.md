@@ -1,0 +1,1 @@
+- **Windows** — Apps building Rune with default features disabled can use jump lists without adding a direct dependency on the `windows` crate to enable `Win32_System_Variant`.
