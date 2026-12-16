@@ -1,0 +1,1 @@
+- **Windows** — Small CPU-rendered windows on high-resolution displays touch fewer bitmap pages at startup while retaining the full backing buffer for resizing.

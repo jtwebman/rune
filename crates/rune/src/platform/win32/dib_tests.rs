@@ -5,6 +5,42 @@ use super::damage::{
 use super::{cpu_dib_capacity, exceeds_dib_limit, layered, validated_dib_spec};
 
 #[test]
+fn prefault_keeps_sequential_walks_for_dense_frames() {
+    use super::prefault_width;
+    assert_eq!(prefault_width(1920 * 4, 680 * 4), 1920 * 4);
+    assert_eq!(prefault_width(2560 * 4, 680 * 4), 2560 * 4);
+    assert_eq!(prefault_width(3840 * 4, 680 * 4), 680 * 4);
+    assert_eq!(prefault_width(3840 * 4, 1280 * 4), 3840 * 4);
+    assert_eq!(prefault_width(3840 * 4, 3840 * 4), 3840 * 4);
+    assert_eq!(prefault_width(3840 * 4, 0), 0);
+}
+
+#[test]
+fn prefault_visits_exactly_the_visible_pages_once() {
+    for base in [0, 4, 2048, 4092] {
+        for (stride, width, rows) in [
+            (4, 4, 0), (4, 0, 1), (4, 4, 2049), (4096, 4096, 3), (4100, 4096, 5),
+            (7680, 2720, 760), (15360, 2720, 760), (15360, 15360, 2160),
+        ] {
+            let mut expected = Vec::new();
+            if width != 0 {
+                for row in 0..rows {
+                    let start = base + row * stride;
+                    expected.extend(start / 4096..=(start + width - 1) / 4096);
+                }
+                expected.dedup();
+            }
+            let mut actual = Vec::new();
+            super::for_visible_page(base, stride, width, rows, |at| {
+                assert!(at < rows * stride && at % stride < width);
+                actual.push((base + at) / 4096);
+            });
+            assert_eq!(actual, expected, "base={base} stride={stride} width={width} rows={rows}");
+        }
+    }
+}
+
+#[test]
 fn dib_dimension_validation_accepts_valid_sizes_and_rejects_above_max_layered_dim() {
     let max = layered::MAX_LAYERED_DIM;
 

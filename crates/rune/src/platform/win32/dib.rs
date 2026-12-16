@@ -466,21 +466,19 @@ impl Dib {
         }
     }
 
-    /// Writes every page of the first `rows` rows once, so the first frame's paint doesn't take a
-    /// fault per 4 KiB. Meant for a worker while the frame is laid out (`Prefault`).
-    fn touch(&self, rows: u32) {
-        let len = self.stride() * rows.min(self.height) as usize;
-        let mut at = 0;
-        while at < len {
-            // SAFETY: inside the section; a volatile write of the byte already there.
+    /// Skip unused pages when the first frame is narrow relative to the monitor-sized buffer.
+    fn touch(&self, size: (u32, u32)) {
+        let width = prefault_width(self.stride(), size.0.min(self.width) as usize * 4);
+        let rows = size.1.min(self.height) as usize;
+        for_visible_page(self.bits.addr(), self.stride(), width, rows, |at| {
+            // SAFETY: width and rows are clamped to this section. The worker owns the DIB.
             unsafe {
                 std::ptr::write_volatile(
                     self.bits.add(at),
                     std::ptr::read_volatile(self.bits.add(at)),
                 )
             };
-            at += 4096;
-        }
+        });
     }
 
     /// Executes a precomputed [`damage::BlitPlan`] onto `hwnd` in at most one atomic `BitBlt`.
@@ -606,6 +604,40 @@ impl Drop for Dib {
 #[cfg(target_os = "windows")]
 unsafe impl Send for Dib {}
 
+/// A sequential walk can fault pages faster than a sparse one. Allow a page for row alignment
+/// and skip the gaps only when the estimated page count falls by at least half. All sizes in bytes.
+#[cfg(any(target_os = "windows", test))]
+fn prefault_width(stride: usize, visible: usize) -> usize {
+    if visible == 0 || visible + 4096 <= stride / 2 { visible } else { stride }
+}
+
+/// Visit one byte per 4 KiB page intersecting the selected pixels. The next row can share the last
+/// page with the previous row, or begin several pages later. Keep the first untouched boundary
+/// relative to the real address, since the section need not start on a page boundary.
+#[cfg(any(target_os = "windows", test))]
+fn for_visible_page(
+    base: usize,
+    stride: usize,
+    width: usize,
+    rows: usize,
+    mut visit: impl FnMut(usize),
+) {
+    const PAGE: usize = 4096;
+    if width == stride && base.is_multiple_of(PAGE) {
+        (0..stride * rows).step_by(PAGE).for_each(visit);
+        return;
+    }
+    let mut next = 0;
+    for row in 0..rows {
+        let start = row * stride;
+        next = next.max(start);
+        while next < start + width {
+            visit(next);
+            next += PAGE - (base + next) % PAGE;
+        }
+    }
+}
+
 /// A new buffer's pages written on a worker while the first frame is laid out: painting into
 /// never-touched memory costs a page fault per 4 KiB (20.7 MB at 2880 x 1800, about 8,000 µs on
 /// one thread). `take` waits for the worker; None if no worker could start, when the caller makes
@@ -615,10 +647,10 @@ pub(crate) struct Prefault(Option<std::thread::JoinHandle<Dib>>);
 
 #[cfg(target_os = "windows")]
 impl Prefault {
-    /// Touches the first `rows` rows, the ones the first frame paints.
-    pub(crate) fn start(dib: Dib, rows: u32) -> Prefault {
+    /// Touches the pages needed for a first frame of `size`.
+    pub(crate) fn start(dib: Dib, size: (u32, u32)) -> Prefault {
         let worker = std::thread::Builder::new().name("rune-dib-touch".into()).spawn(move || {
-            dib.touch(rows);
+            dib.touch(size);
             dib
         });
         if let Err(error) = &worker {
