@@ -141,3 +141,23 @@ fn run_indexed_assigns_distinct_caller_and_worker_slots_without_extra_threads() 
     });
     assert_eq!(solo_mask.load(Ordering::SeqCst), 0b01);
 }
+
+#[test]
+fn changing_job_width_reuses_parked_workers_and_joins_them_at_rest() {
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let pool = Pool::new(6);
+        for extra in [1, 5, 2, 0, 4, 3, 1].into_iter().cycle().take(350) {
+            let calls = [const { AtomicUsize::new(0) }; 6];
+            pool.run_indexed(extra, &|slot| {
+                calls[slot].fetch_add(1, Ordering::Relaxed);
+            });
+            for (slot, count) in calls.iter().enumerate() {
+                assert_eq!(count.load(Ordering::Relaxed), usize::from(slot <= extra));
+            }
+        }
+        drop(pool);
+        tx.send(()).ok();
+    });
+    rx.recv_timeout(Duration::from_secs(30)).expect("all rounds and shutdown finish");
+}

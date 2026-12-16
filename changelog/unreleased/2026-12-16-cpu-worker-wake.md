@@ -1,0 +1,1 @@
+- CPU painting wakes only the workers assigned to a job, keeping the other workers parked until a larger job needs them.

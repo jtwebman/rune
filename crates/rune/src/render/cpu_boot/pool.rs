@@ -19,7 +19,8 @@ type Job = dyn Fn(usize) + Sync;
 
 struct Shared {
     state: Mutex<State>,
-    wake: Condvar,
+    // Worker k waits on wake[k - 1]. A small job can leave the rest of the pool parked.
+    wake: Box<[Condvar]>,
     done: Condvar,
     /// Workers still running the current job.
     running: AtomicUsize,
@@ -68,7 +69,8 @@ impl Pool {
         threads: usize,
         mut spawn: impl FnMut(String, Worker) -> std::io::Result<std::thread::JoinHandle<()>>,
     ) -> Pool {
-        let shared = Arc::new(Shared { state: Mutex::new(State::Idle { round: 0 }), wake: Condvar::new(), done: Condvar::new(), running: AtomicUsize::new(0) });
+        let wake = (1..threads).map(|_| Condvar::new()).collect();
+        let shared = Arc::new(Shared { state: Mutex::new(State::Idle { round: 0 }), wake, done: Condvar::new(), running: AtomicUsize::new(0) });
         let mut workers = Vec::with_capacity(threads.saturating_sub(1));
         for k in 1..threads.max(1) {
             let worker = Worker { shared: shared.clone(), k };
@@ -124,7 +126,7 @@ impl Pool {
         // From here the workers may hold the pointer: however `run_indexed` leaves, panicking
         // included, `Join` waits for them first.
         let _join = Join(&self.shared);
-        self.shared.wake.notify_all();
+        for wake in &self.shared.wake[..extra] { wake.notify_one(); }
         job(0);
     }
 }
@@ -158,7 +160,7 @@ fn work(shared: &Shared, k: usize) {
                     }
                     _ => {}
                 }
-                s = shared.wake.wait(s).unwrap_or_else(|e| e.into_inner());
+                s = shared.wake[k - 1].wait(s).unwrap_or_else(|e| e.into_inner());
             }
         };
         // SAFETY: `run_indexed` keeps the job alive until `running` reaches zero, which this
@@ -175,7 +177,7 @@ fn work(shared: &Shared, k: usize) {
 impl Drop for Pool {
     fn drop(&mut self) {
         *self.shared.state.lock().unwrap_or_else(|e| e.into_inner()) = State::Leaving;
-        self.shared.wake.notify_all();
+        for wake in &self.shared.wake[..self.workers.len()] { wake.notify_one(); }
         for w in self.workers.drain(..) { w.join().ok(); }
     }
 }
