@@ -1,0 +1,1 @@
+- Windows builds keyboard layouts with one scan-code pass and reserves modifier tables according to the mapped keys, reducing memory per cached layout.

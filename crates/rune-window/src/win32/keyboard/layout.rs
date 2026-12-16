@@ -257,6 +257,9 @@ impl LayoutCache {
         };
         let mut key_state = [0u8; 256];
 
+        // The layout fixes these mappings across all modifier states. Keep VK order
+        // for duplicate key codes and for the stateful ToUnicodeEx calls below.
+        let mut mapped = Vec::with_capacity(256);
         for vk in 0..256u32 {
             // SAFETY: valid VK, map type, and HKL handle.
             let scancode = unsafe { MapVirtualKeyExW(vk, MAPVK_VK_TO_VSC_EX, hkl) };
@@ -264,6 +267,7 @@ impl LayoutCache {
                 continue;
             }
             let PhysicalKey::Code(keycode) = from_win32_scancode(scancode) else { continue };
+            mapped.push((vk, scancode, keycode));
             let vkey = vk as u16;
             if !is_numpad_specific(vkey) && numpad_keycodes().contains(&keycode) {
                 let map_vkey = keycode_to_vkey(keycode, locale_id);
@@ -288,17 +292,11 @@ impl LayoutCache {
 
         let mods_end = WindowsModifiers::FLAGS_END.bits();
         for mod_bits in 0..mods_end {
-            let mut keys_for_mod = HashMap::with_capacity(256);
+            let mut keys_for_mod = HashMap::with_capacity(mapped.len());
             let mod_state = WindowsModifiers::from_bits_retain(mod_bits);
             mod_state.apply_to_kbd_state(&mut key_state);
 
-            for vk in 0..256u32 {
-                // SAFETY: valid VK, map type, and HKL handle.
-                let scancode = unsafe { MapVirtualKeyExW(vk, MAPVK_VK_TO_VSC_EX, hkl) };
-                if scancode == 0 {
-                    continue;
-                }
-                let PhysicalKey::Code(key_code) = from_win32_scancode(scancode) else { continue };
+            for &(vk, scancode, key_code) in &mapped {
                 let vkey = vk as u16;
                 let preliminary =
                     vkey_to_non_char_key(vkey, NativeKey::Windows(vkey), locale_id, false);
