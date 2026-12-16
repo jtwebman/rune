@@ -471,7 +471,7 @@ impl RuntimeCore {
                 }
             });
         }
-        if kind == CommitKind::Retained {
+        if commit::retained::SPLICE_ENABLED && kind == CommitKind::Retained {
             return self.with_view_scopes(|this| {
                 let selection = this.selection_by_path();
                 let (m, text) = this.reused_measurement(app, true);

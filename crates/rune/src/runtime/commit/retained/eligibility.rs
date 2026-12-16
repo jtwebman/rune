@@ -365,7 +365,7 @@ impl RuntimeCore {
     /// Checks window-wide preconditions for taking `CommitKind::Retained`, returning the reason
     /// when a full `Rebuild` is required instead.
     pub(in crate::runtime) fn retained_global_blocker(&self, tx: &Tx) -> Option<RetainedFallbackReason> {
-        if self.commit.commits == 0 || self.tree.nodes.is_empty() {
+        if !SPLICE_ENABLED || self.commit.commits == 0 || self.tree.nodes.is_empty() {
             return Some(RetainedFallbackReason::GlobalBlocked);
         }
         if tx.commit.lands()

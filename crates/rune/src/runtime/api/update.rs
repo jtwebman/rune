@@ -95,7 +95,8 @@ impl<S: 'static> Runtime<S> {
     /// Call [`RetainedRegion::invalidate`](crate::RetainedRegion::invalidate) or
     /// [`Tx::invalidate_region`](crate::Tx::invalidate_region) inside `f` so the next frame
     /// splices only the targeted retained region(s) (or automatically falls back to a full rebuild
-    /// if bounds, focus/IME, or environment changed). Returns whether the window became stale.
+    /// if bounds, focus/IME, or environment changed). Builds without the default
+    /// `retained-splice` feature always use that fallback. Returns whether the window became stale.
     #[inline(always)]
     pub fn update_retained(&mut self, f: impl FnOnce(&mut S, &mut Tx)) -> bool {
         let mut ran_ok = false;

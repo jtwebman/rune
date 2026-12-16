@@ -27,6 +27,9 @@ use solve::{
 /// dirty host container.
 const MAX_CHECKED_SIBLINGS: usize = 256;
 
+// Block eligibility and leave no call to splice_retained in lean binaries.
+pub(super) const SPLICE_ENABLED: bool = cfg!(any(test, feature = "retained-splice"));
+
 #[allow(
     clippy::large_enum_variant,
     reason = "built, matched and dropped in one call; boxing would only add an extra allocation"

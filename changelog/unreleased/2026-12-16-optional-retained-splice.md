@@ -1,0 +1,1 @@
+- Native and web builds can omit the default `retained-splice` feature to reduce code size. Retained regions still update through full view rebuilds.
