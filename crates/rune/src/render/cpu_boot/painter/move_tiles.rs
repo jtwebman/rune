@@ -1,5 +1,9 @@
 //! Parallel row-wave and scanline pixel shifting for integer-scrolled CPU tiles.
 
+#[cfg(test)]
+#[path = "move_tiles_tests.rs"]
+mod tests;
+
 use std::sync::Mutex;
 
 use super::super::bin::{TILE_H, TILE_W};
@@ -9,6 +13,21 @@ use super::super::{Target, raster};
 /// Smaller shifts copy sequentially with merged row spans so rows stay hot in cache without
 /// paying per-wave thread-pool barriers.
 const MIN_WAVE_ROWS: u32 = TILE_H * 2;
+
+/// A vertical shift needs a barrier after every wave of disjoint rows. On Windows, keep
+/// small copies on the caller when even a fully clean wave has little work per thread.
+/// Leave large buffers parallel for memory bandwidth. Count visible pixels, not stride
+/// padding, which may belong to an oversized backing bitmap.
+fn parallel_waves(size: (u32, u32), shift: u32, threads: usize) -> bool {
+    if threads <= 1 || shift < MIN_WAVE_ROWS { return false; }
+    if !cfg!(target_os = "windows") { return true; }
+    const LARGE_PIXELS: u64 = 8 * 1024 * 1024 / 4;
+    const PIXELS_PER_THREAD: u64 = 80 * 1024 / 4;
+    let width = u64::from(size.0);
+    let rows = shift.min(size.1.saturating_sub(shift));
+    width * u64::from(size.1) >= LARGE_PIXELS
+        || width * u64::from(rows) / PIXELS_PER_THREAD >= threads as u64
+}
 
 struct MoveGrid<'a> {
     size: (u32, u32),
@@ -195,7 +214,7 @@ impl MoveGrid<'_> {
 /// Moves the tiles the shift left clean by `(dx, dy)` (right/down when positive): each takes what
 /// was `(dx, dy)` pixels back. Pure horizontal shifts (`dy == 0`) parallelize directly across
 /// independent scanlines with direction-safe `copy_within` spans; vertical and 2D shifts (`dy != 0`)
-/// split large vertical moves (`|dy| >= MIN_WAVE_ROWS`) into disjoint `|dy|`-row waves across
+/// can split large vertical moves (`|dy| >= MIN_WAVE_ROWS`) into disjoint `|dy|`-row waves across
 /// `threads`'s workers in non-clobbering row order, or copy sequentially for small shifts.
 pub(in crate::render::cpu_boot) fn move_tiles(threads: &dyn raster::Exec, target: &mut Target<'_>, size: (u32, u32), cols: u32, clean: &[bool], dx: i32, dy: i32) {
     let (sx, sy) = (dx.unsigned_abs(), dy.unsigned_abs());
@@ -205,7 +224,7 @@ pub(in crate::render::cpu_boot) fn move_tiles(threads: &dyn raster::Exec, target
         grid.move_horizontal(threads, target.pixels, dx);
         return;
     }
-    if threads.threads() <= 1 || sy < MIN_WAVE_ROWS {
+    if !parallel_waves(size, sy, threads.threads()) {
         grid.move_sequential(target.pixels, dx, dy);
         return;
     }

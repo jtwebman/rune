@@ -1,0 +1,1 @@
+- On Windows the CPU renderer copies small vertical scroll regions on the calling thread when there are too few bytes per worker to amortize repeated synchronization.
