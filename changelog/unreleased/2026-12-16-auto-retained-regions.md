@@ -1,0 +1,1 @@
+- Full LTO can now remove retained-region expansion and splicing from apps that never construct a `RetainedRegion`. Apps that create their first region after launch still get isolated updates without a new feature flag.

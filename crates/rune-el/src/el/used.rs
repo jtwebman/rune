@@ -26,6 +26,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 /// Set by `El::native_surface` (and `El::video`).
 #[cfg(feature = "media")]
 #[doc(hidden)] pub static USED_VIDEO: AtomicBool = AtomicBool::new(false);
+/// Set by the sole constructor of a retained region, including its Default path.
+#[doc(hidden)] pub static USED_RETAINED_REGION: AtomicBool = AtomicBool::new(false);
 /// Set by `El::virtual_rows` and `El::virtualize` / `items`.
 #[doc(hidden)] pub static USED_VIRTUAL: AtomicBool = AtomicBool::new(false);
 /// Set by clipboard `El`/`Tx` builders (`El::on_paste*`, `El::selectable`, `Tx::copy*`, etc.).
@@ -109,6 +111,13 @@ use std::sync::atomic::{AtomicBool, Ordering};
 #[inline(always)]
 #[doc(hidden)] pub fn mark_video() {
     USED_VIDEO.store(true, Ordering::Relaxed);
+}
+
+/// Keep layer isolation separate from the narrower retained-region signal.
+#[inline(always)]
+#[doc(hidden)] pub fn mark_retained_region() {
+    USED_RETAINED_REGION.store(true, Ordering::Relaxed);
+    rune_core::render_used::mark_layer_isolation();
 }
 
 /// Marks the virtual-list/items subsystem used and preserves immediate `LAYER_EFFECTS_HOOK`

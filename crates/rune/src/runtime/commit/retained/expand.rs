@@ -24,7 +24,7 @@ impl Measurement<'_> {
         if before_window {
             self.retained.begin_staging();
         }
-        if !root.flags.has(ElFlags::HAS_RETAINED) {
+        if !Self::may_have_retained_in(root) {
             return;
         }
         self.expand_retained_node(root, "", 0, cx_out, 0, true, before_window);
@@ -35,7 +35,7 @@ impl Measurement<'_> {
     /// those finalize).
     #[inline]
     pub(in crate::runtime::commit) fn may_have_retained_in(el: &El) -> bool {
-        el.flags.has(ElFlags::HAS_RETAINED)
+        el.flags.has(ElFlags::HAS_RETAINED) && super::regions_used()
     }
 
     /// Expands any [`El::retained`](crate::El::retained) containers under `el` using `parent` and

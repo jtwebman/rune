@@ -319,7 +319,9 @@ impl RuntimeCore {
         self.commit
             .memo_reuse
             .commit_parked(kind == relayout::CommitKind::Rebuild, park_now_s);
-        if self.commit.retained.is_active() || kind == relayout::CommitKind::Retained {
+        if (self.commit.retained.is_active() || kind == relayout::CommitKind::Retained)
+            && commit::retained::regions_used()
+        {
             let env_stamp = self.retained_env_stamp();
             let present_nodes = &self.tree.nodes[..present_len];
             let node_flags = || retained_node_flags(present_nodes);

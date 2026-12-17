@@ -27,6 +27,13 @@ use solve::{
 /// dirty host container.
 const MAX_CHECKED_SIBLINGS: usize = 256;
 
+// LTO can discard the region paths when the application never constructs one.
+// Read each time: the first region can be created after launch or in a virtual row.
+#[inline(always)]
+pub(super) fn regions_used() -> bool {
+    crate::el::used::USED_RETAINED_REGION.load(std::sync::atomic::Ordering::Relaxed)
+}
+
 #[allow(
     clippy::large_enum_variant,
     reason = "built, matched and dropped in one call; boxing would only add an extra allocation"

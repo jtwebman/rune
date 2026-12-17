@@ -334,7 +334,7 @@ impl fmt::Debug for RetainedRegion {
 impl RetainedRegion {
     /// Creates a new unmounted [`RetainedRegion`] handle with a unique monotonic id.
     pub fn new() -> Self {
-        rune_core::render_used::mark_layer_isolation();
+        crate::el::used::mark_retained_region();
         Self { hub: Arc::new(RegionHub::new()) }
     }
 
