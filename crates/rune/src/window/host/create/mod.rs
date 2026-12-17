@@ -319,9 +319,6 @@ impl Host {
         }
         #[cfg(target_os = "windows")]
         if cpu_first { return self.open_on_cpu(event_loop, window, a11y, a11y_start, frame, cloak, focus, open_as, built); }
-        if cfg!(all(target_os = "windows", feature = "windows-software-only")) {
-            return Err("windows-software-only requires a window that can open on the CPU".into());
-        }
         // Linux: its first frame on the CPU renderer too, sent before any GPU is made
         // (`linux::cpu_frame`); a display that takes no CPU frames gives the window back.
         #[cfg(x11)]

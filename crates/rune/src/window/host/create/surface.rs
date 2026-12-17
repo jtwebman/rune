@@ -136,6 +136,9 @@ impl Host {
 
     #[allow(unsafe_code)]
     pub(in crate::window) fn reattach(&mut self, mode: crate::gpu::fallback::GpuMode) -> Result<(), ReattachError> {
+        if cfg!(all(target_os = "windows", feature = "windows-software-only")) {
+            return Err(ReattachError::other("GPU reattachment disabled by windows-software-only"));
+        }
         #[cfg(target_os = "macos")]
         self.revoke_metal_pose_lease();
         self.assert_no_live_frame_texture();

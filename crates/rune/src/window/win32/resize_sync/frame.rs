@@ -420,6 +420,9 @@ impl Host {
         phase: DragFramePhase,
     ) -> Result<DragFrameOutcome, String> {
         let now = crate::time::now();
+        if cfg!(feature = "windows-software-only") {
+            return Err("DXGI drag frames disabled by windows-software-only".into());
+        }
         self.open_trace_if_needed(now);
         self.ensure_observed_gpu_telemetry();
         let trace_frames = self.has_trace_frames();
