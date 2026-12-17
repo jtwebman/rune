@@ -24,6 +24,9 @@ json = ["dep:serde", "dep:serde_json", "rune-core/json", "rune-edit?/json", "run
 # windows directly on the GPU. `CpuFirst` stays intact as a public type and acts as GPU-first
 # when this feature is off.
 cpu-boot = []
+# Experimental Windows size probe for opaque, visible CPU windows. Require CpuFirst::Only
+# and use the existing GPU-unavailable path for content the CPU cannot render.
+windows-software-only = ["cpu-boot"]
 # Cross-frame retained paint reuse (`PaintKeep`, `plan_layout_shift`, `paint::keep_scan`,
 # `paint::shift`, `paint::reclip`, `paint::slide`, `paint::cycle` loop-only `loop_step` /
 # `paint_cycle_tick` / quiet-loop patching, and `upload_prefix` certified GPU instance prefix

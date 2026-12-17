@@ -102,6 +102,10 @@ impl Host {
         #[cfg(target_os = "windows")]
         {
             self.look();
+            if cfg!(feature = "windows-software-only") {
+                if self.win.is_some() { self.draw_cpu(resizing); }
+                return;
+            }
             self.hand_over_if_done();
             if self.win.as_ref().is_some_and(|w| w.native.mode.cpu_draws()) {
                 return self.draw_cpu(resizing);

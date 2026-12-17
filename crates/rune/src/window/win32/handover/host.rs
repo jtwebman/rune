@@ -12,6 +12,7 @@ impl Host {
     /// unless suppressed (`CpuFirst::Only`) or deferred on a software-only machine under
     /// `CpuFirst::Auto` + `Policy::Automatic`.
     pub(in crate::window) fn cpu_idle(&mut self) {
+        if cfg!(feature = "windows-software-only") { return; }
         if self.poll_gpu_loss() { return; }
         let now = crate::time::now();
         let due = self.win.as_ref().is_some_and(|w| matches!(w.native.mode, SurfaceMode::Cpu { job: GpuJob::Waiting { retry_at, .. }, .. } if retry_at.is_none_or(|at| at <= now)) && w.first_frame.ready());
@@ -132,6 +133,7 @@ impl Host {
     /// after the first frame; a frame that needs the GPU makes it at normal priority with
     /// `urgent = true` and `defer_software = false`).
     fn start_gpu_with(&mut self, below: bool, urgent: bool, defer_software: bool, direct_warp_hwnd: bool) {
+        if cfg!(feature = "windows-software-only") { return; }
         if self.poll_gpu_loss() { return; }
         let Some(w) = self.win.as_mut() else { return };
         let SurfaceMode::Cpu { job, .. } = &mut w.native.mode else { return };
@@ -170,6 +172,7 @@ impl Host {
     /// or stay on the CPU if it failed or deferred a software GPU. While handing over: the GPU
     /// finished a frame.
     pub(in crate::window) fn gpu_ready(&mut self) {
+        if cfg!(feature = "windows-software-only") { return; }
         if self.poll_gpu_loss() { return; }
         if self.win.as_ref().is_some_and(|w| matches!(w.native.mode, SurfaceMode::HandingOver { .. })) { return self.hand_over_if_done(); }
         let Some(w) = self.win.as_mut() else { return };

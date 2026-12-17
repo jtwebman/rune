@@ -1,0 +1,1 @@
+- Experimental `windows-software-only` builds require `CpuFirst::Only` and visible, opaque Windows CPU windows. They skip GPU handover and use the existing GPU-unavailable behavior when a frame needs unsupported content.

@@ -586,9 +586,11 @@ impl Host {
                     last_frame: CpuLastFrame::None,
                     needs_gpu_log: NeedsGpuLogGate::default(),
                 },
-                job: GpuJob::Waiting {
-                    tries: 0,
-                    retry_at: None,
+                // A hard blocker follows the permanent GPU-unavailable policy immediately.
+                job: if cfg!(feature = "windows-software-only") {
+                    GpuJob::Failed
+                } else {
+                    GpuJob::Waiting { tries: 0, retry_at: None }
                 },
             };
             let aspect_ratio = self

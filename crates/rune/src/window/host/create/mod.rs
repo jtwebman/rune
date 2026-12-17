@@ -180,6 +180,12 @@ impl Host {
         #[cfg(target_os = "windows")]
         let cpu_first = cfg!(feature = "cpu-boot") && visible && !launcher && !self.is_terminal_gpu_policy() && cpu_frame::opens_on_cpu(self);
         #[cfg(target_os = "windows")]
+        if cfg!(feature = "windows-software-only")
+            && (!cpu_first || self.effective_cpu_first() != crate::CpuFirst::Only)
+        {
+            return Err("windows-software-only requires a visible CPU window and CpuFirst::Only".into());
+        }
+        #[cfg(target_os = "windows")]
         if visible && !cpu_first {
             // Unfocused (`App::open_inactive` or `WindowsWindowOptions::no_activate`), it never activates.
             let until = crate::time::now() + win::READY_FALLBACK;
@@ -313,6 +319,9 @@ impl Host {
         }
         #[cfg(target_os = "windows")]
         if cpu_first { return self.open_on_cpu(event_loop, window, a11y, a11y_start, frame, cloak, focus, open_as, built); }
+        if cfg!(all(target_os = "windows", feature = "windows-software-only")) {
+            return Err("windows-software-only requires a window that can open on the CPU".into());
+        }
         // Linux: its first frame on the CPU renderer too, sent before any GPU is made
         // (`linux::cpu_frame`); a display that takes no CPU frames gives the window back.
         #[cfg(x11)]
