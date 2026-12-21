@@ -733,6 +733,7 @@ fn rune_new_android_scaffolds_shared_desktop_and_android_project() {
     assert!(manifest_xml.contains("@android:style/Theme.DeviceDefault.NoActionBar"));
     assert!(manifest_xml.contains("androidx.window.extensions"));
     assert!(manifest_xml.contains("android:windowSoftInputMode=\"adjustNothing\""));
+    assert!(manifest_xml.contains("android:hardwareAccelerated=\"false\""));
     assert!(manifest_xml.contains("android:name=\"dev.rune.lib_name\""));
     assert!(manifest_xml.contains("android:value=\"my_mobile_app\""));
     assert!(manifest_xml.contains("android:name=\"dev.rune.RuneClipboardProvider\""));

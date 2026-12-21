@@ -122,6 +122,7 @@ pub fn render_android_manifest(pkg_name: &str) -> Result<String, CliError> {
             android:name="dev.rune.RuneActivity"
             android:exported="true"
             android:windowSoftInputMode="adjustNothing"
+            android:hardwareAccelerated="false"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode|keyboard|keyboardHidden|navigation|density|fontScale|locale|layoutDirection">
             <meta-data
                 android:name="dev.rune.lib_name"

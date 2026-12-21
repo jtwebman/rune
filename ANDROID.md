@@ -170,7 +170,7 @@ pub fn start() {
 rune::android_main!(start);
 ```
 
-Include `crates/rune/android/src/main/java` in your Android project and declare `dev.rune.RuneActivity` with `android:theme="@android:style/Theme.DeviceDefault.NoActionBar"` (avoiding a title bar on the starting window; `RuneActivity` also requests `Window.FEATURE_NO_TITLE`), `<meta-data android:name="dev.rune.lib_name" android:value="your_crate" />`, and `android:windowSoftInputMode="adjustNothing"`.
+Include `crates/rune/android/src/main/java` in your Android project and declare `dev.rune.RuneActivity` with `android:theme="@android:style/Theme.DeviceDefault.NoActionBar"` (avoiding a title bar on the starting window; `RuneActivity` also requests `Window.FEATURE_NO_TITLE`), `<meta-data android:name="dev.rune.lib_name" android:value="your_crate" />`, `android:windowSoftInputMode="adjustNothing"`, and `android:hardwareAccelerated="false"`. Rune draws into `RuneView`'s own surface, so the activity window only draws the splash and error text, and its child windows (selection handles, dialogs) are drawn in software too. A hardware-accelerated window renders a frame on every soft-keyboard animation step to sync the IME leash, which grows its buffer queue to three full-screen buffers that stay allocated after the keyboard closes (about 20 MB at 1080x2400). Omit the attribute if the activity also hosts a `WebView`, `TextureView`, map or video view, or other content that needs hardware drawing, or turn hardware drawing back on for just that dialog's window with `FLAG_HARDWARE_ACCELERATED`.
 
 `RuneActivity` automatically retains the live Rust runtime across Activity configuration-change recreations (rotation, locale, `fontScale`, dark mode, or multi-window resize) without re-running `AppSpec::init`, preserving open pages, scroll offsets, focus, and text input while releasing the destroyed `Activity` and `RuneView`, and syncs Android 13+ per-app `LocaleManager.getApplicationLocales()` merged ahead of `Configuration.locales` into `rune::system_languages()`, `rune_i18n::system_languages()`, and `Cx::locale()`. Adding `android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode|keyboard|keyboardHidden|navigation|density|fontScale|locale|layoutDirection"` to your `<activity>` declaration is still recommended as an optimization to avoid Activity recreation overhead on common changes.
 
@@ -183,7 +183,8 @@ Register `App::on_open_url` in Rust and add an `ACTION_VIEW` `<intent-filter>` t
     android:name="dev.rune.RuneActivity"
     android:exported="true"
     android:launchMode="singleTask"
-    android:windowSoftInputMode="adjustNothing">
+    android:windowSoftInputMode="adjustNothing"
+    android:hardwareAccelerated="false">
     <meta-data
         android:name="dev.rune.lib_name"
         android:value="your_crate" />
@@ -424,7 +425,8 @@ Rune forwards hardware D-pad and TV remote keys from `RuneView` into its focus s
     <activity
         android:name="dev.rune.RuneActivity"
         android:exported="true"
-        android:windowSoftInputMode="adjustNothing">
+        android:windowSoftInputMode="adjustNothing"
+        android:hardwareAccelerated="false">
         <meta-data android:name="dev.rune.lib_name" android:value="your_crate" />
         <intent-filter>
             <action android:name="android.intent.action.MAIN" />
