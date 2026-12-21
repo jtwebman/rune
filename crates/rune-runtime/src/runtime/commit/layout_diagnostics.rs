@@ -24,6 +24,23 @@ fn mark_warned(key: String) -> bool {
     crate::sync::lock_unpoisoned(&WARNED).insert(key)
 }
 
+/// A virtual list in a build without Rune's `virtual-list` feature is not windowed:
+/// `El::virtualize` mounts every row and `El::virtual_rows` / `El::virtual_grid` /
+/// `El::virtual_items` build none.
+/// Warns once per list.
+#[cfg(not(any(feature = "virtual-list", test, feature = "test-helpers")))]
+#[doc(hidden)] pub fn virtual_list_without_feature(n: &Node) {
+    if mark_warned(format!("virtual-list:{}", n.path)) {
+        eprintln!(
+            "rune: virtual list {:?} is not windowed because Rune was built without its \
+             `virtual-list` feature: `virtualize` mounts every row and `virtual_rows` / \
+             `virtual_grid` / `virtual_items` build none. Add `virtual-list` to the `rune` \
+             dependency's features. (debug builds only)",
+            n.path,
+        );
+    }
+}
+
 #[doc(hidden)] pub fn collapsed_scrolls(taffy: &LayoutEngine, nodes: &[Node]) {
     let height = |i: usize| taffy.box_layout(nodes[i].taffy).h;
     let bottom = |i: usize| {

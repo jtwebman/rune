@@ -156,6 +156,10 @@ impl TreeScanSummary {
         if instant_anim { self.instant_animated.push(i); }
         if is_revealed_node(n) { self.revealed.push(i); }
         if n.text().is_some_and(|t| t.reveal >= 0.0) { self.reveal_text.push(i); }
+        #[cfg(all(debug_assertions, not(any(feature = "virtual-list", test, feature = "test-helpers"))))]
+        if n.virtual_list() || n.virtual_items() {
+            crate::runtime::commit::layout_diagnostics::virtual_list_without_feature(n);
+        }
         if n.virtual_list() { self.virtual_list.push(i); }
         if !n.in_flow() && n.key.is_none() { self.unkeyed_out_of_flow.push(i); }
         self.flags.record_node(i, n);

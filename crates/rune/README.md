@@ -26,6 +26,34 @@ rune = { git = "https://github.com/anomalyco/rune", rev = "<rev>" }
 
 All GPU backends (`crates/rune-gpu`), accessibility bridges (`crates/rune-a11y`), windowing (`crates/rune-window`), text (`crates/rune-text`), and SVG (`crates/rune-svg`) live in first-party workspace crates with zero vendored forks.
 
+### Lean builds (`default-features = false`)
+
+With default features off, every public API still compiles, but some then do less instead of
+failing to build. Turn on the ones your app uses:
+
+| Feature | Without it |
+| --- | --- |
+| `virtual-list` | `El::virtualize` and `El::virtual_cols` mount every row; `El::virtual_rows`, `El::virtual_grid` and `El::virtual_items` build none. Debug builds warn once per virtualized list. |
+| `retained-paint` | Each frame that draws repaints the whole tree; a caret blink or a loop tick repaints instead of patching in place. |
+| `partial-damage` | Every frame redraws the whole swap-chain image. |
+| `text-edit` | Text fields take no input. |
+| `text-selection` (also on with `text-edit`) | Text cannot be selected or copied, and there are no selection handles or context menus. |
+| `accessibility` | No OS accessibility adapter is built, so screen readers see nothing. |
+| `icons` (also on with `svg` and `web-browser`) | `icon(..)` draws nothing. |
+| `animated-icons` | Animated SVG icons stay still. |
+| `animated` | GIF, WebP and APNG show frame 0. |
+| `css-grid` (also on with `desktop-shell`) | `Display::Grid` lays out at zero size (debug builds panic). |
+| `app-drag` (also on with `desktop-shell`) | `El::drag_preview*` previews do not paint and `Cx::active_app_drag` reports no pointer. |
+| `desktop-shell` | Native menus, file dialogs, tray, share sheets, popups and the other shell services are no-ops. |
+| `layer-effects`, `uber-shaders` | No backdrop or layer blur; the renderer boots its smallest shader set and draws shadows as feathered rects. |
+| `wgsl-compiler`, `metal-wgsl-compiler` (macOS, iOS) | Only precompiled shaders run; custom WGSL (`El::shader`) does not. |
+| `metal-backend` (macOS, iOS) | Apple builds get the no-op GPU backend and draw nothing. |
+| `spellcheck` | `El::spellcheck` does nothing on Linux and the web. |
+| `aat` | Fonts with only AAT tables, such as Apple Color Emoji, do not join ZWJ sequences, skin tones or flags. |
+| `autohint`, `tt-hinting` | Glyphs that Rune would hint draw unhinted. |
+
+The comments above each feature in [`Cargo.toml`](Cargo.toml) have the details.
+
 ### From a mirror or without network
 
 Cargo treats every distinct `(git URL, rev)` pair as a separate source. Every Rune dependency and
