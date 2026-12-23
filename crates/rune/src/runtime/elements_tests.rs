@@ -853,3 +853,26 @@ fn presented_focus_key_and_elements_track_text_input_links_deletion_and_exit() {
     assert!(rt.elements().iter().any(|e| e.key.as_deref() == Some("f") && e.exiting && e.focused));
     assert_agrees(&rt, None, "exiting focused text_input pinned to exiting path");
 }
+
+#[test]
+fn raised_siblings_stack_in_tree_order_when_the_earlier_one_mounts_later() {
+    #[derive(Default)]
+    struct S {
+        first: bool,
+        hits: Vec<&'static str>,
+    }
+    fn view(s: &S, _: &mut Cx<S>) -> crate::El {
+        let layer = |key: &'static str| {
+            el().key(key).absolute(0.0, 0.0).size(200.0, 200.0).raise().on_press(move |s: &mut S| s.hits.push(key))
+        };
+        col().size(200.0, 200.0).children(s.first.then(|| layer("first"))).child(layer("second"))
+    }
+    let mut rt = Runtime::new(S::default(), view, (200.0, 200.0), Env::new(true, 1.0));
+    rt.frame(1.0 / 60.0);
+    rt.update(|s, _| s.first = true);
+    rt.frame(1.0 / 60.0);
+    let top = rt.element_at(100.0, 100.0).expect("a hit");
+    assert_eq!(top.key.as_deref(), Some("second"), "the later raised sibling paints on top");
+    rt.click("second");
+    assert_eq!(rt.state.hits, ["second"]);
+}
