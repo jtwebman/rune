@@ -990,3 +990,48 @@ fn tx_focus_cache_reuses_rc_and_updates_on_change_link_and_blur() {
     rt.frame(1.0 / 60.0);
     assert_eq!(snap(&mut rt), (None, None, None));
 }
+
+#[test]
+fn a_modal_marked_autofocus_focuses_itself_not_its_first_field() {
+    struct S {
+        open: bool,
+        field: TextEdit,
+        cancel: bool,
+    }
+
+    fn view(s: &S, _: &mut Cx<S>) -> El {
+        let mut root = col().w_full().h_full();
+        if s.open {
+            let mut dialog = col()
+                .key("dialog")
+                .size(200.0, 100.0)
+                .role("dialog")
+                .label("Sheet")
+                .modal(true, |s: &mut S| s.open = false)
+                .autofocus()
+                .child(
+                    text_input(&s.field, TextStyle::new(14.0, 400.0))
+                        .key("field")
+                        .size(100.0, 28.0)
+                        .on_edit(|s: &mut S| &mut s.field),
+                );
+            let cancel = el().key("cancel").size(100.0, 28.0).role("button").label("Cancel").focusable(true);
+            dialog = dialog.child(if s.cancel { cancel.autofocus() } else { cancel });
+            root = root.child(dialog);
+        }
+        root
+    }
+
+    let mut rt = Runtime::new(S { open: false, field: TextEdit::default(), cancel: false }, view, (320.0, 200.0), Env::new(true, 1.0));
+    rt.frame(0.0);
+    rt.update(|s, _| s.open = true);
+    rt.frame(1.0 / 60.0);
+    assert!(!rt.state.field.focused, "no field takes focus");
+    assert_eq!(rt.elements().into_iter().find(|e| e.focused).and_then(|e| e.key).as_deref(), Some("dialog"));
+
+    rt.update(|s, _| { s.open = false; s.cancel = true; });
+    rt.frame(1.0 / 60.0);
+    rt.update(|s, _| s.open = true);
+    rt.frame(1.0 / 60.0);
+    assert_eq!(rt.elements().into_iter().find(|e| e.focused).and_then(|e| e.key).as_deref(), Some("cancel"), "an autofocus control inside still wins");
+}
