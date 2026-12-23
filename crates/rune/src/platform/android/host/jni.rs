@@ -62,7 +62,7 @@ pub unsafe fn jni_on_load(vm: *mut c_void, entry: fn()) -> i32 {
             jni_method(c"nativeDisplayFeatures", c"([IF)V", native_display_features as *const () as *mut c_void),
             jni_method(c"nativeDarkMode", c"(Z)V", native_dark_mode as *const () as *mut c_void),
             jni_method(c"nativeSystemAppearance", c"(ZIZIZZ)V", native_system_appearance as *const () as *mut c_void),
-            jni_method(c"nativeSystemAccessibility", c"(ZFZZZZF)V", native_system_accessibility as *const () as *mut c_void),
+            jni_method(c"nativeSystemAccessibility", c"(ZFZZZZFZ)V", native_system_accessibility as *const () as *mut c_void),
             jni_method(c"nativeTextScale", c"(F)V", native_text_scale as *const () as *mut c_void),
             jni_method(c"nativeSetLocales", c"(Ljava/lang/String;)V", native_set_locales as *const () as *mut c_void),
             jni_method(c"nativeNetworkStatus", c"(ZZZI)V", super::emit::native_network_status as *const () as *mut c_void),
@@ -444,6 +444,7 @@ unsafe extern "system" fn native_system_accessibility(
     high_text_contrast: jboolean,
     has_ui_contrast: jboolean,
     ui_contrast: jfloat,
+    screen_reader: jboolean,
 ) {
     jni_guard((), || {
         let scale = (has_animator_scale != JNI_FALSE).then_some(animator_scale);
@@ -460,6 +461,7 @@ unsafe extern "system" fn native_system_accessibility(
         let effective_contrast = crate::platform::preferences::increased_contrast_with(false);
         dispatch(env, this, Event::ReducedMotionChanged(effective_motion), ptr::null_mut());
         dispatch(env, this, Event::IncreasedContrastChanged(effective_contrast), ptr::null_mut());
+        dispatch(env, this, Event::ScreenReaderChanged(screen_reader != JNI_FALSE), ptr::null_mut());
     })
 }
 

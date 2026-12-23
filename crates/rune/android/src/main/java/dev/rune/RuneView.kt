@@ -156,6 +156,7 @@ open class RuneView @JvmOverloads constructor(
     private var lastNetworkStatusKey: Int = -1
     private var lastNetworkPathKey: String? = null
     private var contrastChangeListener: Any? = null
+    private var touchExplorationListener: AccessibilityManager.TouchExplorationStateChangeListener? = null
     private val activeImeAnimations: MutableSet<Any> =
         Collections.newSetFromMap(IdentityHashMap())
     private var imeAnimationPrepared = false
@@ -1237,6 +1238,7 @@ open class RuneView @JvmOverloads constructor(
             highTextContrast,
             uiContrast != null,
             uiContrast ?: 0.0f,
+            accessibilityManager?.isTouchExplorationEnabled == true,
         )
     }
 
@@ -1408,6 +1410,12 @@ open class RuneView @JvmOverloads constructor(
                 }
             }
         }
+        if (touchExplorationListener == null && accessibilityManager != null) {
+            val listener = AccessibilityManager.TouchExplorationStateChangeListener { syncSystemAccessibility() }
+            if (accessibilityManager.addTouchExplorationStateChangeListener(listener)) {
+                touchExplorationListener = listener
+            }
+        }
         if (Build.VERSION.SDK_INT >= 34 && contrastChangeListener == null) {
             val um = context.getSystemService(UiModeManager::class.java)
             if (um != null) {
@@ -1434,6 +1442,8 @@ open class RuneView @JvmOverloads constructor(
                 // Ignore teardown races.
             }
         }
+        touchExplorationListener?.let { accessibilityManager?.removeTouchExplorationStateChangeListener(it) }
+        touchExplorationListener = null
         val contrastListener = contrastChangeListener
         contrastChangeListener = null
         if (contrastListener != null && Build.VERSION.SDK_INT >= 34) {
@@ -3298,6 +3308,7 @@ open class RuneView @JvmOverloads constructor(
         highTextContrast: Boolean,
         hasUiContrast: Boolean,
         uiContrast: Float,
+        screenReader: Boolean,
     )
     private external fun nativeTextScale(fontScale: Float)
     private external fun nativeSetLocales(languageTags: String)
