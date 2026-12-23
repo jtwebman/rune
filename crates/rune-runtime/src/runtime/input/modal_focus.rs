@@ -485,7 +485,8 @@ impl RuntimeCore {
         cb_dirty
     }
 
-    /// What modal `modal_path` focuses: its `El::autofocus` control, else under `Cx::web_focus`
+    /// What modal `modal_path` focuses: its `El::autofocus` control, else the modal itself when
+    /// it is marked `El::autofocus` (HTML's dialog focusing steps), else under `Cx::web_focus`
     /// its first text field and otherwise its first Tab stop inside the modal, else the modal
     /// itself, as a web dialog focuses its content (Kobalte's `onOpenAutoFocus` in OpenCode's
     /// `Dialog`).
@@ -499,7 +500,7 @@ impl RuntimeCore {
                 ControlFlow::Continue(())
             }
         });
-        let first = if autofocus.is_some() {
+        let first = if autofocus.is_some() || self.tree.node(i).focus.autofocus {
             None
         } else if self.commit.defaults.web_focus {
             self.for_each_modal_own_present(i, |j| {
