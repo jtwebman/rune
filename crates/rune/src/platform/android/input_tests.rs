@@ -354,11 +354,18 @@ fn end_to_end_input_connection_flow_and_ime_sync_on_host() {
     rt.frame(0.016);
     assert_eq!(rt.state.first.text, "he ");
 
-    // 6. Editor action DONE submits the single-line field.
-    let done = map_editor_action(IME_ACTION_DONE).unwrap();
-    assert!(apply_text_input(rt.core_mut(), TextInputAction::key_down(done, false)));
+    // 6. Editor action DONE with a word still composing commits it, then submits the
+    //    single-line field, and restarts the keyboard so it drops its own copy.
+    assert!(apply_text_input(
+        rt.core_mut(),
+        TextInputAction::Ime(composing_text_event("ok".into(), 1)),
+    ));
     rt.frame(0.016);
-    assert_eq!(rt.state.submitted, ["he "]);
+    let done = map_editor_action(IME_ACTION_DONE).unwrap();
+    assert!(apply_text_input(rt.core_mut(), TextInputAction::EditorAction(done)));
+    rt.frame(0.016);
+    assert_eq!(rt.state.submitted, ["heok "]);
+    assert!(sample_editor(rt.core_mut()).reset);
 
     // 7. Editor action NEXT tabs focus to the second field, where commitText lands.
     let next = map_editor_action(IME_ACTION_NEXT).unwrap();
