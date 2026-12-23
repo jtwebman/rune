@@ -22,6 +22,10 @@ pub(crate) const MAX_DELETE_SURROUNDING: usize = 4096;
 pub(crate) enum TextInputAction {
     Ime(Ime),
     FinishCompositionFromIme,
+    /// `InputConnection.performEditorAction`, mapped to its key: the field's composition becomes
+    /// text first, as `EditText`'s `getText()` already holds it when its editor action listener
+    /// runs, so the submit sees the word the keyboard was still composing.
+    EditorAction(KeyEvent),
     DeleteSurrounding { before: usize, after: usize },
     KeyDown {
         event: KeyEvent,
@@ -81,6 +85,12 @@ fn apply_text_input_inner(rt: &mut RuntimeCore, app: Option<&mut dyn AppDriver>,
             }
             rt.finish_composition_from_ime();
             true
+        }
+        TextInputAction::EditorAction(event) => {
+            if rt.has_active_or_queued_ime_composition() {
+                rt.finish_composition();
+            }
+            apply_text_input_inner(rt, app, TextInputAction::key_down(event, false))
         }
         TextInputAction::DeleteSurrounding { before, after } => {
             if before == 0 && after == 0 {
@@ -449,7 +459,7 @@ pub(super) mod jni {
             let Some(event) = map_editor_action(action_code) else {
                 return JNI_FALSE;
             };
-            if host::deliver_text_input(env, TextInputAction::key_down(event, false)) {
+            if host::deliver_text_input(env, TextInputAction::EditorAction(event)) {
                 JNI_TRUE
             } else {
                 JNI_FALSE
