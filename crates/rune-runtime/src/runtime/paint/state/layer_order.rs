@@ -209,21 +209,9 @@ impl PaintState {
         }
         rune_core::sort::sort_u32(&mut self.order_lifted);
         self.order_lifted.dedup();
-        self.lifted_anchors.clear();
-        self.order_lifted_pos.clear();
-        if !self.order_lifted.is_empty() || tree.has_above || tree.has_portal {
-            self.order_lifted_pos.resize(n, 0);
-        }
-        let mut next_pass = 1u32;
-        for &r in &self.order_lifted {
-            self.order_lifted_pos[r as usize] = next_pass;
-            next_pass += 1;
-        }
-        if tree.has_above || tree.has_portal {
-            // An anchored overlay whose anchor paints after it (either mounted later in tree order,
-            // such as a select portal built before its dialog, or inside a `.raise()`/flying
-            // subtree) must paint after its anchor so `drawn[anchor]` is populated and the overlay
-            // draws and hit-tests above it.
+        if self.order_lifted.len() > 1 || tree.has_above || tree.has_portal {
+            // Each slot's base paint rank: tree order with `paint_order`, sticky and exiting slots
+            // already placed. Slot IDs are recycled, so lifted passes follow it, not `SlotId`.
             self.order_base_rank.clear();
             self.order_base_rank.resize(n, 0);
             let mut rank_pos = 0u32;
@@ -251,6 +239,28 @@ impl PaintState {
                     }
                 }
             }
+        }
+        if self.order_lifted.len() > 1 {
+            let rank = &self.order_base_rank;
+            rune_core::sort::small_sort_unstable_by(&mut self.order_lifted, |&a, &b| {
+                rank[a as usize] < rank[b as usize]
+            });
+        }
+        self.lifted_anchors.clear();
+        self.order_lifted_pos.clear();
+        if !self.order_lifted.is_empty() || tree.has_above || tree.has_portal {
+            self.order_lifted_pos.resize(n, 0);
+        }
+        let mut next_pass = 1u32;
+        for &r in &self.order_lifted {
+            self.order_lifted_pos[r as usize] = next_pass;
+            next_pass += 1;
+        }
+        if tree.has_above || tree.has_portal {
+            // An anchored overlay whose anchor paints after it (either mounted later in tree order,
+            // such as a select portal built before its dialog, or inside a `.raise()`/flying
+            // subtree) must paint after its anchor so `drawn[anchor]` is populated and the overlay
+            // draws and hit-tests above it.
             self.order_above.clear();
             self.order_above.extend(
                 tree.walk_nodes()

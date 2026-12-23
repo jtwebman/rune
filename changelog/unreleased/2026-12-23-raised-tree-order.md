@@ -1,0 +1,1 @@
+- Raised elements (`El::raise`) stack in tree order again, as documented, for painting and pointer input. Since slot IDs are recycled they stacked by slot, so a raised element earlier in the tree that mounted after a later one painted over it and took its taps.
