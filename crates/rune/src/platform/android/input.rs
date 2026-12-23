@@ -108,6 +108,11 @@ fn apply_text_input_inner(rt: &mut RuntimeCore, app: Option<&mut dyn AppDriver>,
             if matches!(event.key, Key::Media(_)) && !rt.media_keys() {
                 return false;
             }
+            // A hardware Enter goes to the field, not the soft keyboard composing in it, and
+            // `EditText` already holds the composing word: it becomes text before the key.
+            if matches!(event.key, Key::Enter) && rt.has_active_or_queued_ime_composition() {
+                rt.finish_composition();
+            }
             if let (Some(app), Some(key)) = (app, physical) {
                 let text = match &event.key { Key::Text(t) => Some(t.clone()), _ => None };
                 let base_str = base.map(String::from);
