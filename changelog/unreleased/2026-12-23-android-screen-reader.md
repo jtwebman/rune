@@ -1,0 +1,1 @@
+- Android now reports a running screen reader: `RuneView` passes `AccessibilityManager.isTouchExplorationEnabled` with its accessibility preferences and again on each `TouchExplorationStateChangeListener` change, so `Cx::system_screen_reader` and `Tx::system_screen_reader` follow TalkBack on Android as they do on desktop.

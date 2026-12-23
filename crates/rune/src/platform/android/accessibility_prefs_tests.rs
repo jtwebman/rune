@@ -43,6 +43,7 @@ fn drive(machine: &mut State, stack: &mut PageStack, event: Event) -> Vec<Effect
             Effect::SetDark(dark) => stack.set_dark(dark),
             Effect::SetReducedMotion(reduced) => stack.set_reduced_motion(reduced),
             Effect::SetIncreasedContrast(increased) => stack.set_increased_contrast(increased),
+            Effect::SetScreenReader(on) => stack.set_screen_reader(on),
             Effect::SetVisible(visible) => stack.set_host_visible(visible),
             Effect::SetActive(active) => stack.set_host_focused(active),
             _ => {}
@@ -342,11 +343,55 @@ fn kotlin_and_jni_wire_android_reduced_motion_and_increased_contrast_without_lea
 
     // JNI registration, native_init seeding, and event dispatch match the Kotlin external signature.
     assert!(
-        jni_src.contains("c\"nativeSystemAccessibility\", c\"(ZFZZZZF)V\"")
+        jni_src.contains("c\"nativeSystemAccessibility\", c\"(ZFZZZZFZ)V\"")
             && jni_src.contains("set_android_reduced_motion")
             && jni_src.contains("set_android_increased_contrast")
             && jni_src.contains("Event::ReducedMotionChanged")
-            && jni_src.contains("Event::IncreasedContrastChanged"),
+            && jni_src.contains("Event::IncreasedContrastChanged")
+            && jni_src.contains("Event::ScreenReaderChanged"),
         "host/jni.rs must register nativeSystemAccessibility and sync both preferences",
     );
+}
+
+#[test]
+fn android_screen_reader_replays_on_surface_and_reaches_cx_live() {
+    drop(crate::windows::take_opened());
+    let seen = Rc::new(Cell::new(false));
+    let init_seen = Rc::clone(&seen);
+    let app = App::new(AppSpec::new(
+        "ScreenReader",
+        (360.0, 800.0),
+        || Rc::new(Cell::new(false)),
+        |s: &Rc<Cell<bool>>, cx: &mut Cx<Rc<Cell<bool>>>| -> El {
+            s.set(cx.system_screen_reader());
+            el().size(120.0, 40.0)
+        },
+    ))
+    .init(move || init_seen);
+
+    let mut machine = State::default();
+    let mut stack = PageStack::new(Arc::new(|| {}));
+    stack.set_initial(vec![WindowSpec::from_app("main", app).into()]);
+    assert!(drive(&mut machine, &mut stack, Event::ScreenReaderChanged(false)).is_empty());
+    assert_eq!(drive(&mut machine, &mut stack, Event::ScreenReaderChanged(true)), [Effect::SetScreenReader(true)]);
+    assert!(drive(&mut machine, &mut stack, Event::ScreenReaderChanged(true)).is_empty());
+    drop(drive(&mut machine, &mut stack, Event::Started));
+    drop(drive(&mut machine, &mut stack, Event::Resumed));
+    let created = drive(&mut machine, &mut stack, Event::SurfaceCreated { width_px: 1080, height_px: 2400, scale: 3.0, dark: true });
+    assert!(has(&created, Effect::SetScreenReader(true)));
+    drop(drive(&mut machine, &mut stack, Event::Frame));
+    stack.step_top_frame(0.0);
+    drop(drive(&mut machine, &mut stack, frame_done()));
+    assert!(stack.top_runtime_core().expect("root runtime").host.system_screen_reader);
+    assert!(seen.get());
+
+    assert_eq!(
+        drive(&mut machine, &mut stack, Event::ScreenReaderChanged(false)),
+        [Effect::SetScreenReader(false), Effect::ScheduleFrame],
+    );
+    drop(drive(&mut machine, &mut stack, Event::Frame));
+    stack.step_top_frame(1.0 / 60.0);
+    drop(drive(&mut machine, &mut stack, frame_done()));
+    assert!(!stack.top_runtime_core().expect("root runtime").host.system_screen_reader);
+    assert!(!seen.get());
 }
