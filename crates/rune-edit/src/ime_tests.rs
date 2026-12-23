@@ -513,3 +513,24 @@ fn ime_select_while_composing_updates_replacement_range_and_invalidates_display_
     assert_eq!(edit.text, "可是新的話的位置跟我原本有問題啊");
     assert_eq!(edit.range(), (15, 15));
 }
+
+#[test]
+fn text_with_preedit_holds_the_composing_word_where_it_shows() {
+    let mut edit = TextEdit::new("");
+    let _ = edit.ime(&Ime::Preedit("hel".into(), Some((3, 3)), Vec::new()));
+    assert_eq!(edit.text, "");
+    assert_eq!(edit.text_with_preedit(), "hel");
+
+    let _ = edit.ime(&Ime::Commit("hello".into()));
+    assert_eq!(edit.text_with_preedit(), "hello");
+
+    edit.replace_text("say there");
+    edit.set_selection(4, 9);
+    let _ = edit.ime(&Ime::Preedit("wor".into(), Some((3, 3)), Vec::new()));
+    assert_eq!(edit.text, "say there");
+    assert_eq!(edit.text_with_preedit(), "say wor");
+
+    assert!(edit.finish_composition());
+    assert_eq!(edit.text, "say wor");
+    assert_eq!(edit.text_with_preedit(), "say wor");
+}
