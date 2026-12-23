@@ -672,3 +672,23 @@ fn ctrl_shift_punctuation_through_driver_does_not_match_unshifted_bindings() {
         vec![(Key::Command('<'), Some(PhysicalKeyCode::Comma), Some(','))],
     );
 }
+
+#[test]
+fn a_hardware_enter_with_a_word_composing_submits_the_word() {
+    let mut rt = make_form_runtime();
+    rt.pointer_down(20.0, 18.0);
+    rt.pointer_up(20.0, 18.0);
+    rt.frame(0.016);
+    let _ = sample_editor(rt.core_mut());
+    assert!(apply_text_input(
+        rt.core_mut(),
+        TextInputAction::Ime(composing_text_event("adele".into(), 1)),
+    ));
+    rt.frame(0.016);
+    assert_eq!(rt.state.first.text, "");
+
+    assert!(apply_text_input(rt.core_mut(), TextInputAction::key_down(KeyEvent::from(Key::Enter), false)));
+    rt.frame(0.016);
+    assert_eq!(rt.state.submitted, ["adele"]);
+    assert!(sample_editor(rt.core_mut()).reset, "the keyboard drops its own copy");
+}

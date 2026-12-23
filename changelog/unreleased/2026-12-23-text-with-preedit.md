@@ -1,2 +1,3 @@
 - `TextEdit::text_with_preedit` gives the field's text as it shows, with the input method's composition in place of the selection, as Android's `EditText.getText()` and UIKit's `text` report it while a word is still composing; an app showing a Send or clear button, live results or a count from the field reads it instead of waiting for the word to commit.
 - A screen reader's activate on a button or link (TalkBack double-tap) now finishes the focused field's composition before the press runs, as a touch tap does.
+- On Android a hardware keyboard's Enter now finishes the field's composition before the key, so the field's submit gets the word still composing.
