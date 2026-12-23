@@ -381,6 +381,25 @@ impl crate::TextEdit {
         self.composition.preedit()
     }
 
+    /// The text as the field shows it: `text` with the input method's composition in place of
+    /// the selection, as Android's `EditText.getText()` and UIKit's `UITextField.text` report it
+    /// while a word is still composing. Read this for what an app shows from the field as the
+    /// user types (a Send or clear button, live results, a character count); `text` holds only
+    /// what is committed. A secure field never composes, so it is always `text`.
+    pub fn text_with_preedit(&self) -> Cow<'_, str> {
+        match self.preedit() {
+            Some((p, _)) if !self.secure => {
+                let (a, b) = self.range();
+                let mut s = String::with_capacity(self.text.len() - (b - a) + p.len());
+                s.push_str(&self.text[..a]);
+                s.push_str(p);
+                s.push_str(&self.text[b..]);
+                Cow::Owned(s)
+            }
+            _ => Cow::Borrowed(&self.text),
+        }
+    }
+
     /// An input method is composing in this field.
     pub fn is_composing(&self) -> bool {
         self.composition != Composition::Idle
