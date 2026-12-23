@@ -1,0 +1,1 @@
+- A touch tap outside the focused text field (a button, empty space) now finishes the field's input method composition before the tap's press handler runs, as Android's `EditText` and a mouse press already did, so a handler that reads the field's text sees the word still being composed.

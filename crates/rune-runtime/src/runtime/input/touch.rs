@@ -734,7 +734,12 @@ impl RuntimeCore {
         self.move_pointer(app, x, y, false, false);
         if self.pointer.press.held().is_some_and(|h| !h.inside() || h.modified_press.is_some()) { return; }
         let target = self.primary_target(x, y);
-        if target.and_then(|t| self.textbox_input(t)).is_none() { self.edit.clear_input_click(); }
+        if target.and_then(|t| self.textbox_input(t)).is_none() {
+            self.edit.clear_input_click();
+            // As Android's EditText: a tap outside the field ends its composition before any
+            // press handler reads the text, even when the field keeps focus.
+            self.queue_press_finish_ime();
+        }
         self.press_selection(target, x, y);
         if target.is_some_and(|t| {
             let h = &self.tree.node(t).handlers;
