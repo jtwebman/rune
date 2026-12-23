@@ -862,3 +862,38 @@ fn a_touch_tap_on_a_button_finishes_the_field_composition_before_its_press_reads
     assert_eq!(rt.state.sent, ["hello", "helloworld"]);
     assert_eq!(rt.state.field.text, "helloworld");
 }
+
+#[test]
+fn a_screen_reader_activate_on_a_button_finishes_the_field_composition_before_its_press_reads_the_text() {
+    use rune_a11y::Action as Ak;
+
+    #[derive(Default)]
+    struct Form {
+        field: TextEdit,
+        sent: Vec<String>,
+    }
+    fn form_view(s: &Form, _: &mut Cx<Form>) -> El {
+        col().size(320.0, 200.0).children([
+            text_input(&s.field, TextStyle::new(14.0, 400.0)).key("field").size(200.0, 36.0).on_edit(|s: &mut Form| &mut s.field),
+            el().key("send").role("button").label("Send").size(120.0, 36.0).on_press(|s: &mut Form| s.sent.push(s.field.text.clone())),
+        ])
+    }
+    let mut rt = Runtime::new(Form::default(), form_view, (320.0, 200.0), Env::new(true, 1.0));
+    rt.frame(0.0);
+    let (x, y) = rt.find("field").unwrap();
+    rt.touch(1, TouchPhase::Started, x, y, 0.0);
+    rt.frame(0.0);
+    rt.touch(1, TouchPhase::Ended, x, y, 0.04);
+    rt.frame(0.0);
+    assert!(rt.state.field.focused);
+    rt.ime(Ime::Preedit("hello".into(), Some((5, 5)), Vec::new()));
+    rt.frame(0.0);
+    assert_eq!(rt.state.field.text_with_preedit(), "hello");
+    rt.core_mut().edit.ime_reset = false;
+
+    assert!(rt.accessibility_action("send", Ak::Click, None));
+    rt.frame(0.0);
+    assert_eq!(rt.state.sent, ["hello"]);
+    assert_eq!(rt.state.field.preedit(), None);
+    assert!(rt.core().edit.ime_reset, "the input method drops its own copy");
+}
