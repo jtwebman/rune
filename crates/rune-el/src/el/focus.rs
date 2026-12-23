@@ -676,8 +676,10 @@ impl El {
         /// callback leaves this layer mounted or opens a new modal, the reposted wheel is dropped.
         [focus_bool(wheel_dismiss)] wheel_dismiss_below(enabled: bool);
         /// The control a [`El::modal`] focuses when it opens, as HTML's `autofocus` attribute in a
-        /// dialog: a Cancel button, say. Without one the modal focuses its first text field, else
-        /// its first Tab stop, or itself under [`Cx::web_focus`](crate::Cx::web_focus).
+        /// dialog: a Cancel button, say. On the modal itself, the modal takes focus when it has no
+        /// such control, as a dialog with `autofocus` does, so a sheet opens with no field focused
+        /// and no keyboard. Without either the modal focuses its first text field, else its first
+        /// Tab stop, or itself under [`Cx::web_focus`](crate::Cx::web_focus).
         [focus(autofocus)] autofocus() => true;
         /// Preferred initial control when `F6` / `Shift+F6` cycles into this element's enclosing
         /// landmark (`banner`, `navigation`, `main`, `complementary`, `form`, `search`, or a
