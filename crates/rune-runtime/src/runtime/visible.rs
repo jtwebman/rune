@@ -439,6 +439,18 @@ impl RuntimeCore {
             if prev.visible != on {
                 queue_vis = Some(on);
             }
+            match (on, h.on_visible.as_ref()) {
+                (true, Some(f)) => match self.commit.visible_on.get_mut(&n.id) {
+                    Some(slot) if Rc::ptr_eq(&slot.1, f) => {}
+                    Some(slot) => slot.1 = f.clone(),
+                    None => {
+                        self.commit.visible_on.insert(n.id, (n.path.clone(), f.clone()));
+                    }
+                },
+                _ => {
+                    self.commit.visible_on.remove(&n.id);
+                }
+            }
         }
         let mut queue_int = None;
         if let Some(obs) = h.on_intersection.as_deref() {
@@ -477,6 +489,39 @@ impl RuntimeCore {
             *queued = true;
         }
         Some(next)
+    }
+
+    /// Keeps each on-screen element's latest `on_visible` after a commit that moved nothing.
+    fn refresh_visible_on(&mut self, observers: &[usize]) {
+        if self.commit.visible_on.is_empty() {
+            return;
+        }
+        for &i in observers {
+            let n = self.tree.node(i);
+            if let Some(slot) = self.commit.visible_on.get_mut(&n.id)
+                && let Some(f) = n.handlers.get().and_then(|h| h.on_visible.clone())
+            {
+                slot.1 = f;
+            }
+        }
+    }
+
+    /// Queues `on_visible(false)` for elements last reported on screen that no longer report:
+    /// removed, exiting, undrawn, or without their handler. Their latest handler hears it, as a
+    /// web page's `IntersectionObserver` reports a removed target as no longer intersecting. The
+    /// reports go ahead of the pass's own from `at`, so an element that took the same path hears
+    /// its `true` after them, oldest element first.
+    fn queue_visible_gone(&mut self, at: usize, mut gone: Vec<NodeId>) -> bool {
+        gone.sort_unstable();
+        let mut n = 0;
+        for id in gone {
+            if let Some((path, f)) = self.commit.visible_on.remove(&id) {
+                self.frame.queue.push(Action::VisibleGone(path, f));
+                n += 1;
+            }
+        }
+        self.frame.queue.move_tail_to(at, n);
+        n > 0
     }
 
     /// Queues `on_visible` and `on_intersection` for elements whose visibility state or crossed
@@ -581,6 +626,9 @@ impl RuntimeCore {
                 self.tree.report_gates.visible.meta_rebuilds += 1;
             }
             if changed.is_empty() {
+                if retained_hit || same_topo_hit {
+                    self.refresh_visible_on(&observers.on_visible);
+                }
                 let gate = &mut self.tree.report_gates.visible;
                 if retained_hit || same_topo_hit {
                     gate.commit_gen = commit_gen;
@@ -604,12 +652,14 @@ impl RuntimeCore {
                     ObserverScope::Visible,
                 );
                 let mut queued = false;
+                let at = self.frame.queue.len();
+                let mut gone = Vec::new();
                 for &k in &changed {
                     let k = k as usize;
                     let i = observers.on_visible[k];
                     let id = self.tree.node(i).id;
                     let prev = self.commit.visible_fired_get(id).unwrap_or_default();
-                    match self.eval_visible_observer(
+                    let shown = match self.eval_visible_observer(
                         i,
                         entries[k],
                         top,
@@ -618,11 +668,21 @@ impl RuntimeCore {
                         prev,
                         &mut queued,
                     ) {
-                        Some(next) => self.commit.visible_fired_insert(id, next),
-                        None => self.commit.visible_fired_remove(id),
+                        Some(next) => {
+                            self.commit.visible_fired_insert(id, next);
+                            next.visible
+                        }
+                        None => {
+                            self.commit.visible_fired_remove(id);
+                            false
+                        }
+                    };
+                    if !shown && self.commit.visible_on.contains_key(&id) {
+                        gone.push(id);
                     }
                 }
                 batch.finish(&mut self.frame.queue);
+                queued |= self.queue_visible_gone(at, gone);
                 changed.clear();
                 let gate = &mut self.tree.report_gates.visible;
                 gate.meta_nodes_gen = nodes_gen;
@@ -653,6 +713,7 @@ impl RuntimeCore {
         #[cfg(any(test, feature = "test-helpers"))]
         { self.tree.report_gates.visible_passes += 1; }
         let (last, mut seen) = self.commit.take_visible_fired();
+        let at = self.frame.queue.len();
         let batch = ObserverBatch::begin(
             &self.frame.queue,
             self.tree.node_index.is_synced_len(self.tree.live_len()),
@@ -669,6 +730,16 @@ impl RuntimeCore {
             }
         }
         batch.finish(&mut self.frame.queue);
+        if !self.commit.visible_on.is_empty() {
+            let gone: Vec<NodeId> = self
+                .commit
+                .visible_on
+                .keys()
+                .filter(|id| !seen.get(id).is_some_and(|v| v.visible))
+                .copied()
+                .collect();
+            queued |= self.queue_visible_gone(at, gone);
+        }
         self.commit.set_visible_fired(seen, last);
         let observer_sig = cached_sig.unwrap_or_else(|| {
             layout_read::reports::observer_nodes_sig(&observers.on_visible, &self.tree, self.geom(), false)

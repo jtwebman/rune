@@ -81,6 +81,7 @@ impl RuntimeCore {
             | Action::ScreenLayout(p, _)
             | Action::DrawnLayout(p, ..)
             | Action::Visible(p, _)
+            | Action::VisibleGone(p, _)
             | Action::Intersection(p, _)
             | Action::Hover(p)
             | Action::HoverChange(p, _)
@@ -180,6 +181,7 @@ impl Action {
             | Action::ScreenLayout(..)
             | Action::DrawnLayout(..)
             | Action::Visible(..)
+            | Action::VisibleGone(..)
             | Action::Intersection(..)
             | Action::VisibleRows(..)
             | Action::FullyVisibleRows(..)
@@ -408,6 +410,12 @@ impl ActionQueue {
     #[doc(hidden)] pub fn has_input(&self) -> bool {
         self.items.iter().any(|q| q.input)
     }
+    /// Moves the last `n` entries to index `at`, ahead of everything queued since.
+    #[doc(hidden)] pub fn move_tail_to(&mut self, at: usize, n: usize) {
+        let at = at.clamp(self.paste_resolved_len, self.items.len());
+        let n = n.min(self.items.len() - at);
+        self.items[at..].rotate_right(n);
+    }
     #[doc(hidden)] pub fn len(&self) -> usize {
         self.items.len()
     }
@@ -517,7 +525,7 @@ impl IntoIterator for ActionQueue {
         Action::WindowFocus(_) => "on_window_focus",
         Action::AnimComplete { .. } => "on_anim_complete",
         Action::DrawnLayout(..) => "on_drawn_layout_tx",
-        Action::Visible(..) => "on_visible",
+        Action::Visible(..) | Action::VisibleGone(..) => "on_visible",
         Action::Intersection(..) => "on_intersection",
         Action::Layout(..) => "on_layout_tx",
         Action::ScreenLayout(..) => "on_screen_layout",
@@ -589,6 +597,7 @@ impl IntoIterator for ActionQueue {
         | Action::LinkHover(path, ..)
         | Action::TextHoverOffset(path, ..)
         | Action::Visible(path, _)
+        | Action::VisibleGone(path, _)
         | Action::Intersection(path, _)
         | Action::PressingChange(path, ..)
         | Action::Drag(path, ..)
@@ -675,6 +684,7 @@ impl IntoIterator for ActionQueue {
         Action::WindowFocus(_)
         | Action::DrawnLayout(..)
         | Action::Visible(..)
+        | Action::VisibleGone(..)
         | Action::Intersection(..)
         | Action::Layout(..)
         | Action::ScreenLayout(..)
