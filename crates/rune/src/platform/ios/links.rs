@@ -11,7 +11,7 @@ use crate::open_url::incoming::Inbox;
 pub(crate) use crate::open_url::incoming::MAX_INCOMING_URL_LEN;
 pub(crate) use crate::open_url::incoming::sanitize_incoming_url;
 
-/// Validates an outgoing link (`http:`, `https:`, or `mailto:`) and percent-encodes non-ASCII
+/// Validates an outgoing link (`http:`, `https:`, `mailto:`, `sms:` or `tel:`) and percent-encodes non-ASCII
 /// bytes outside an `http(s)` host so Foundation's `NSURL` / `NSURLComponents` IDNA-encodes the
 /// host without mangling existing `%XX` escapes.
 #[cfg_attr(not(any(target_os = "ios", test)), allow(dead_code))]

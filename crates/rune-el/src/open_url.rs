@@ -8,7 +8,7 @@ pub enum OpenUrlError {
     Empty,
     /// Not a link: too long, has whitespace or control characters, or lacks a scheme or host.
     Invalid,
-    /// A scheme other than `http`, `https` or `mailto` (lowercased).
+    /// A scheme other than `http`, `https`, `mailto`, `sms` or `tel` (lowercased).
     UnsupportedScheme(String),
     /// The system couldn't open it, or this platform has no way to.
     Failed(String),
@@ -280,30 +280,31 @@ fn opened_erased(on_result: impl FnOnce(crate::states::StateAccess<'_>, Result<(
 #[doc(hidden)] pub fn check_same_tab(url: &str) -> Result<String, OpenUrlError> { check_link(url, cfg!(target_arch = "wasm32")) }
 
 /// `check` for a web `<a href>` (the accessibility mirror and `--html` export): `http:`,
-/// `https:`, `mailto:`, or a relative path/query/fragment that isn't scheme-relative (`//`).
+/// `https:`, `mailto:`, `sms:`, `tel:`, or a relative path/query/fragment that isn't
+/// scheme-relative (`//`).
 #[doc(hidden)] pub fn check_href(url: &str) -> Result<String, OpenUrlError> { check_link(url, true) }
 
 /// `check` for a display-only web `<img src>` (`El::web_image`): `http:`, `https:`, or a
-/// relative path/query/fragment that isn't scheme-relative (`//`). Rejects `mailto:` and
-/// non-HTTP schemes.
+/// relative path/query/fragment that isn't scheme-relative (`//`). Rejects `mailto:`, `sms:`,
+/// `tel:` and non-HTTP schemes.
 #[doc(hidden)] pub fn check_image_url(url: &str) -> Result<String, OpenUrlError> {
-    let checked = check_link(url, true)?;
-    if checked.starts_with("mailto:") {
-        return Err(OpenUrlError::UnsupportedScheme("mailto".into()));
-    }
-    Ok(checked)
+    web_only(check_link(url, true)?)
 }
 
 /// `check` for browser history mutations (`Tx::push_url`, `Tx::replace_url`, `rune::web::push_url`,
 /// `rune::web::replace_url`): accepts `http:`, `https:`, or a relative path/query/fragment that
 /// isn't scheme-relative (`//`), on every target so cross-platform apps and headless tests validate
-/// identically. Rejects `mailto:` and non-HTTP schemes.
+/// identically. Rejects `mailto:`, `sms:`, `tel:` and non-HTTP schemes.
 #[doc(hidden)] pub fn check_history_url(url: &str) -> Result<String, OpenUrlError> {
-    let checked = check_link(url, true)?;
-    if checked.starts_with("mailto:") {
-        return Err(OpenUrlError::UnsupportedScheme("mailto".into()));
+    web_only(check_link(url, true)?)
+}
+
+/// Refuses the schemes that name no page (`mailto:`, `sms:`, `tel:`).
+fn web_only(checked: String) -> Result<String, OpenUrlError> {
+    match checked.split_once(':').map(|(scheme, _)| scheme) {
+        Some(scheme @ ("mailto" | "sms" | "tel")) => Err(OpenUrlError::UnsupportedScheme(scheme.into())),
+        _ => Ok(checked),
     }
-    Ok(checked)
 }
 
 #[doc(hidden)] pub fn check_link(url: &str, relative: bool) -> Result<String, OpenUrlError> {
@@ -330,6 +331,10 @@ fn opened_erased(on_result: impl FnOnce(crate::states::StateAccess<'_>, Result<(
         "https"
     } else if scheme.eq_ignore_ascii_case("mailto") {
         "mailto"
+    } else if scheme.eq_ignore_ascii_case("sms") {
+        "sms"
+    } else if scheme.eq_ignore_ascii_case("tel") {
+        "tel"
     } else {
         return Err(OpenUrlError::UnsupportedScheme(scheme.to_ascii_lowercase()));
     };
@@ -342,7 +347,7 @@ fn opened_erased(on_result: impl FnOnce(crate::states::StateAccess<'_>, Result<(
                 return Err(OpenUrlError::Invalid);
             }
         }
-        "mailto" => {
+        "mailto" | "sms" | "tel" => {
             if rest.is_empty() || rest.starts_with("//") || rest.contains(['[', ']']) {
                 return Err(OpenUrlError::Invalid);
             }

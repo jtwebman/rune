@@ -594,7 +594,7 @@ pub(super) unsafe fn init_clipboard(env: *mut JNIEnv, view: jobject, get_clipboa
     }
 }
 
-/// Opens a validated `http:`, `https:`, or `mailto:` link via `RuneView.openUrl`.
+/// Opens a validated `http:`, `https:`, `mailto:`, `sms:` or `tel:` link via `RuneView.openUrl`.
 pub(crate) fn open_url(url: &str) -> Result<(), String> {
     with_jni_env(|env| {
         // SAFETY: `env` is attached to the current thread. Promote the cached view global ref to a
