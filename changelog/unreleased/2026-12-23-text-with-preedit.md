@@ -1,0 +1,1 @@
+- `TextEdit::text_with_preedit` gives the field's text as it shows, with the input method's composition in place of the selection, as Android's `EditText.getText()` and UIKit's `text` report it while a word is still composing; an app showing a Send or clear button, live results or a count from the field reads it instead of waiting for the word to commit.
