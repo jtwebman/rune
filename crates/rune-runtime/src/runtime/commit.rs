@@ -180,6 +180,9 @@ macro_rules! measurement {
     drawn_fired: Fired<([f32; 4], [f32; 4], u32)>,
     /// Whether each element with `El::on_visible` was last on screen.
     visible_fired: Fired<visible::VisibleState>,
+    /// The latest `El::on_visible` of each element last reported on screen, so it still hears
+    /// `false` when it leaves the tree, starts exiting, or stops being drawn.
+    #[doc(hidden)] pub visible_on: HashMap<NodeId, (types::NodePath, crate::el::WindowFocusFn)>,
     /// Owners of custom focus rings for [`RuntimeCore::forced_default_ring`], rebuilt per commit.
     #[doc(hidden)] pub ring_owners: std::cell::RefCell<RingOwners>,
     /// Live (non-exiting, non-unmounted) elements whose `El::on_mount` has already fired.
@@ -258,6 +261,7 @@ impl CommitState {
             screen_fired: Fired::default(),
             drawn_fired: Fired::default(),
             visible_fired: Fired::default(),
+            visible_on: HashMap::default(),
             ring_owners: std::cell::RefCell::default(),
             mounted_seen: HashSet::default(),
             mounted_seen_spare: HashSet::default(),
