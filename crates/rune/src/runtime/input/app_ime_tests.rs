@@ -819,3 +819,47 @@ fn app_ime_folds_retained_only_across_clear_preedit_and_keyboard_closed() {
         assert_eq!(res.ran, !want_ret);
     }
 }
+
+#[test]
+fn a_touch_tap_on_a_button_finishes_the_field_composition_before_its_press_reads_the_text() {
+    #[derive(Default)]
+    struct Form {
+        field: TextEdit,
+        sent: Vec<String>,
+    }
+    fn form_view(s: &Form, _: &mut Cx<Form>) -> El {
+        col().size(320.0, 200.0).children([
+            text_input(&s.field, TextStyle::new(14.0, 400.0)).key("field").size(200.0, 36.0).on_edit(|s: &mut Form| &mut s.field),
+            el().key("send").size(120.0, 36.0).on_press(|s: &mut Form| s.sent.push(s.field.text.clone())),
+            el().key("keep").size(120.0, 36.0).preserve_focus_on_press(true).on_press(|s: &mut Form| s.sent.push(s.field.text.clone())),
+        ])
+    }
+    fn tap(rt: &mut Runtime<Form>, id: u64, (x, y): (f32, f32), t: f64) {
+        rt.touch(id, TouchPhase::Started, x, y, t);
+        rt.frame(0.0);
+        rt.touch(id, TouchPhase::Ended, x, y, t + 0.04);
+        rt.frame(0.0);
+    }
+    let mut rt = Runtime::new(Form::default(), form_view, (320.0, 200.0), Env::new(true, 1.0));
+    rt.frame(0.0);
+    let field = rt.find("field").unwrap();
+    let send = rt.find("send").unwrap();
+    let keep = rt.find("keep").unwrap();
+
+    tap(&mut rt, 1, field, 0.0);
+    assert!(rt.state.field.focused);
+    rt.ime(Ime::Preedit("hello".into(), Some((5, 5)), Vec::new()));
+    rt.frame(0.0);
+    rt.core_mut().edit.ime_reset = false;
+    tap(&mut rt, 2, keep, 1.0);
+    assert_eq!(rt.state.sent, ["hello"]);
+    assert_eq!(rt.state.field.preedit(), None);
+    assert!(rt.state.field.focused);
+    assert!(rt.core().edit.ime_reset, "the input method drops its own copy");
+
+    rt.ime(Ime::Preedit("world".into(), Some((5, 5)), Vec::new()));
+    rt.frame(0.0);
+    tap(&mut rt, 3, send, 2.0);
+    assert_eq!(rt.state.sent, ["hello", "helloworld"]);
+    assert_eq!(rt.state.field.text, "helloworld");
+}
