@@ -1,0 +1,1 @@
+- `Tx::open_url` (and link spans, the web `<a href>` mirror) opens `sms:` and `tel:` links like `mailto:`: the messages app and the phone. Image and history URLs still refuse them, and failure logs redact them whole.

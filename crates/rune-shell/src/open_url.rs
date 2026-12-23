@@ -1,6 +1,7 @@
 //! Open a link in the system's default handler: [`Tx::open_url`](crate::Tx::open_url).
 //!
-//! Only `http:`, `https:` and `mailto:` links open, the same set the web build allows. Anything
+//! Only `http:`, `https:`, `mailto:`, `sms:` and `tel:` links open, the same set the web build
+//! allows. Anything
 //! else (`file:`, custom app schemes, `javascript:`) is refused with
 //! [`OpenUrlError::UnsupportedScheme`] before anything runs, as are empty links and links with
 //! spaces or control characters. The check runs when the handler calls `open_url`; the open

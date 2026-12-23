@@ -5110,10 +5110,10 @@ function disarmMenu(h) {
 }
 
 function webLink(url) {
-    return url.startsWith('https://') || url.startsWith('http://') || url.startsWith('mailto:');
+    return url.startsWith('https://') || url.startsWith('http://') || /^(mailto|sms|tel):/.test(url);
 }
 
-// Matches Rust's `open_url::check_href`: allows http:, https:, mailto:, or a relative
+// Matches Rust's `open_url::check_href`: allows http:, https:, mailto:, sms:, tel:, or a relative
 // path/query/fragment that isn't scheme-relative (`//`).
 function safeHref(url) {
     if (typeof url !== 'string') return null;
@@ -5139,7 +5139,7 @@ function safeHref(url) {
         if (!hp || hp.startsWith('.') || hp.includes('..')) return null;
         return `${scheme}:${rest}`;
     }
-    if (scheme === 'mailto') {
+    if (scheme === 'mailto' || scheme === 'sms' || scheme === 'tel') {
         if (!rest || rest.startsWith('//') || /[\[\]]/.test(rest)) return null;
         return `${scheme}:${rest}`;
     }
