@@ -332,9 +332,10 @@ impl Tx {
     }
 
     /// Open `url` in the system's default handler once this handler's frame is done: a browser
-    /// for `http:` and `https:`, the mail app for `mailto:`. Other schemes (`file:`, an app's
-    /// own) and malformed links are refused here with the reason and nothing opens. Headless
-    /// runs and tests open nothing; read the requests with `Runtime::take_url_requests`.
+    /// for `http:` and `https:`, the mail app for `mailto:`, the messages app for `sms:`, the
+    /// phone for `tel:`. Other schemes (`file:`, an app's own) and malformed links are refused
+    /// here with the reason and nothing opens. Headless runs and tests open nothing; read the
+    /// requests with `Runtime::take_url_requests`.
     /// [`Tx::open_url_then`] also says whether the open worked; failure logs strip userinfo,
     /// non-root paths, queries, fragments, and `mailto:` recipients, and
     /// [`Tx::open_url_redacted`] / [`Tx::open_url_redacted_then`] omit the URL completely.

@@ -2265,7 +2265,7 @@ open class RuneView @JvmOverloads constructor(
     }
 
     /**
-     * Called by Rust (via JNI) to open an `http:`, `https:`, or `mailto:` link using
+     * Called by Rust (via JNI) to open an `http:`, `https:`, `mailto:`, `sms:` or `tel:` link using
      * `Intent.ACTION_VIEW`. Returns `null` on success, or an error string when no app handles
      * the link or the launch fails.
      */
