@@ -722,15 +722,18 @@ fn append_label_part(node: &NodeRef<'_>, out: &mut String, need_space: bool) -> 
     if need_space {
         out.push(' ');
     }
+    let body_len = out.len();
     let wrote = if node.label_comes_from_value() {
         node.write_value(&mut *out)?
     } else {
         node.write_label_direct(out)
     };
-    if !wrote {
+    // An empty part (text whose content `a11y_exclude` removed) adds no separator.
+    if !wrote || out.len() == body_len {
         out.truncate(start_len);
+        return Ok(false);
     }
-    Ok(wrote)
+    Ok(true)
 }
 
 fn descendant_label_filter(node: &NodeRef<'_>) -> FilterResult {
@@ -778,5 +781,42 @@ mod tests {
         assert_eq!(fwd, vec![NodeId(1), NodeId(2)]);
         assert_eq!(rev, vec![NodeId(2), NodeId(1)]);
         assert_eq!(tree.node_by_id(NodeId(1)).unwrap().children().count(), 0);
+    }
+
+    #[test]
+    fn a_name_from_contents_skips_empty_parts_without_a_separator() {
+        let mut root = Node::new(Role::Window);
+        root.set_children([NodeId(1)]);
+        let mut button = Node::new(Role::Button);
+        button.set_children([NodeId(2), NodeId(3), NodeId(4), NodeId(5)]);
+        let mut excluded = Node::new(Role::Label);
+        excluded.set_value("");
+        let mut name = Node::new(Role::Label);
+        name.set_value("lovervoid888");
+        let mut blank = Node::new(Role::Image);
+        blank.set_label("");
+        let mut count = Node::new(Role::Label);
+        count.set_value("3 Drops");
+        let tree = A11yTree::new(
+            TreeUpdate {
+                nodes: vec![
+                    (NodeId(0), root),
+                    (NodeId(1), button),
+                    (NodeId(2), excluded),
+                    (NodeId(3), name),
+                    (NodeId(4), blank),
+                    (NodeId(5), count),
+                ],
+                tree: Some(TreeInfo::new(NodeId(0))),
+                tree_id: TreeId::ROOT,
+                focus: NodeId(0),
+                kind: UpdateKind::Full,
+            },
+            true,
+        );
+        assert_eq!(
+            tree.node_by_id(NodeId(1)).unwrap().label().as_deref(),
+            Some("lovervoid888 3 Drops")
+        );
     }
 }
