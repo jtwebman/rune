@@ -743,7 +743,56 @@ fn intersection_coexists_with_on_visible_and_supports_live_only_and_remount() {
     rt.update(|st, _| st.show = true);
     rt.frame(1.0 / 60.0);
     rt.frame(1.0 / 60.0);
-    assert_eq!((rt.state.vis_log.as_slice(), rt.state.int_log.as_slice()), (&[true, true][..], &[0.25, 1.0, 1.0][..]));
+    assert_eq!((rt.state.vis_log.as_slice(), rt.state.int_log.as_slice()), (&[true, false, true][..], &[0.25, 1.0, 1.0][..]));
+}
+
+#[test]
+fn a_removed_or_exiting_element_hears_it_left_with_its_latest_handler() {
+    struct State { rows: Vec<&'static str>, tag: u32, fade: bool, log: Vec<(&'static str, u32, bool)> }
+
+    fn view(s: &State, _: &mut Cx<State>) -> El {
+        let tag = s.tag;
+        s.rows.iter().fold(crate::col().size(200.0, 300.0), |col, &row| {
+            let mut child = crate::el().key(row).size(200.0, 40.0)
+                .on_visible(move |st: &mut State, on, _| st.log.push((row, tag, on)));
+            if s.fade {
+                child = child.transition(crate::Transition::opacity());
+            }
+            col.child(child)
+        })
+    }
+
+    for fade in [false, true] {
+        let mut rt = Runtime::new(
+            State { rows: vec!["a", "b", "c"], tag: 0, fade, log: Vec::new() },
+            view,
+            (200.0, 300.0),
+            Env::new(true, 1.0),
+        );
+        rt.frame(0.0);
+        rt.frame(1.0 / 60.0);
+        rt.state.log.sort_unstable();
+        assert_eq!(rt.state.log, [("a", 0, true), ("b", 0, true), ("c", 0, true)], "fade={fade}");
+        rt.state.log.clear();
+
+        rt.update(|st, _| st.tag = 1);
+        rt.frame(1.0 / 60.0);
+        rt.frame(1.0 / 60.0);
+        assert!(rt.state.log.is_empty(), "fade={fade}: a rebuild alone says nothing");
+
+        rt.update(|st, _| st.rows.retain(|&row| row != "b"));
+        rt.frame(1.0 / 60.0);
+        rt.frame(1.0 / 60.0);
+        assert_eq!(rt.state.log, [("b", 1, false)], "fade={fade}: the removed row, by its latest handler");
+        rt.state.log.clear();
+
+        rt.update(|st, _| st.rows.clear());
+        for _ in 0..60 {
+            rt.frame(1.0 / 60.0);
+        }
+        rt.state.log.sort_unstable();
+        assert_eq!(rt.state.log, [("a", 1, false), ("c", 1, false)], "fade={fade}: the last ones too, once each");
+    }
 }
 
 #[test]
