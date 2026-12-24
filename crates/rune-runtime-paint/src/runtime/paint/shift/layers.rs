@@ -159,6 +159,19 @@ rune_core::tls::thread_local! {
     }
 }
 
+/// Moves a shifted descendant's `InhCold::rounded` mask: along with the outer paint clip and the
+/// shift when the subtree's inherited mask rides with it (`ShiftPlan::round_rides`), otherwise
+/// by the shift alone (a mask from inside the subtree).
+#[inline(always)]
+#[doc(hidden)] pub fn move_rounded_mask(rounded: &mut Option<([f32; 4], [f32; 4])>, plan: &ShiftPlan) {
+    match rounded.as_mut() {
+        Some((mask, _)) if plan.round_rides => {
+            *mask = super::plan_helpers::ride_round_mask(*mask, (plan.old_outer_paint_clip, plan.outer_paint_clip), plan.shift_x, plan.shift_y);
+        }
+        _ => shift_rounded_mask(rounded, plan.shift_x, plan.shift_y),
+    }
+}
+
 /// Updates a visible shifted descendant's stored `clip` and `paint_clip`. When `in_layer` is true
 /// (at or inside a node that opened an isolated `KIND_LAYER` within this shifted subtree),
 /// `paint_clip` was reset to `NO_CLIP` on layer open and never references the outer paint clip,
@@ -256,7 +269,8 @@ rune_core::tls::thread_local! {
 }
 
 /// Debug check: verifies subtree-internal `InhCold::rounded` masks shifted bit-for-bit while
-/// stationary ancestor rounded masks outside inner `clip_radius` / `clip_corners` scopes stayed put.
+/// stationary ancestor rounded masks outside inner `clip_radius` / `clip_corners` scopes stayed put
+/// (or, when the inherited mask rides along, every mask moved as `move_rounded_mask` moves it).
 #[cfg(debug_assertions)]
 #[allow(clippy::too_many_arguments)]
 #[doc(hidden)] pub fn visible_rounded_differ(
@@ -268,8 +282,7 @@ rune_core::tls::thread_local! {
     prev_cold: &[InhCold],
     prev_recs: &[PaintRec],
     _o: usize,
-    shift_x: f32,
-    shift_y: f32,
+    plan: &ShiftPlan,
 ) -> bool {
     let get = |h: &Inh, table: &[InhCold]| {
         h.cold.checked_sub(1).and_then(|c| table.get(c as usize)).and_then(|c| c.rounded)
@@ -281,8 +294,8 @@ rune_core::tls::thread_local! {
             round_end = round_end.max(d + prev_recs[d].subtree_len as usize);
         }
         let mut expected = get(was, prev_cold);
-        if d < round_end {
-            shift_rounded_mask(&mut expected, shift_x, shift_y);
+        if d < round_end || plan.round_rides {
+            move_rounded_mask(&mut expected, plan);
         }
         let differs = match (get(cur, now_cold), expected) {
             (None, None) => false,
@@ -381,7 +394,9 @@ rune_core::tls::thread_local! {
         }
         if check_off_round {
             let rbits = |rd: Option<([f32; 4], [f32; 4])>| rd.map(|(m, rad)| (m.map(f32::to_bits), rad.map(f32::to_bits)));
-            if rbits(cc.rounded) != rbits(wc.rounded) {
+            let mut exp = wc.rounded;
+            if plan.round_rides { move_rounded_mask(&mut exp, plan); }
+            if rbits(cc.rounded) != rbits(exp) {
                 return true;
             }
         }

@@ -199,7 +199,7 @@ fn visible_safe_bounds_xy(
     slack_text::check_slack_text_leaf(rt, i, r, sr, p0, rects[0], rects[1], rects[2], rects[3], pinh, pcold, old_ent_sp, vis_clip, s)
 }
 #[cold] #[inline(never)] fn blocked_by_mask_or_fade_cold(pcold: &InhCold, clips: (([f32; 4], [f32; 4]), ([f32; 4], [f32; 4])), fades: ([f32; 4], [f32; 4]), sr_flags: u16, clip_changed: bool) -> bool {
-    reclip::blocked_by_mask_or_fade(pcold, clips.0, clips.1, fades, (sr_flags & (shift::INNER_CLIP | shift::HAS_LAYER)) == 0)
+    reclip::blocked_by_mask_or_fade(pcold, false, clips.0, clips.1, fades, (sr_flags & (shift::INNER_CLIP | shift::HAS_LAYER)) == 0)
         || (clip_changed && (sr_flags & (shift::HAS_LAYER | shift::INNER_ROUND)) != 0 && clips.1.0.iter().any(|e| e.abs() >= reclip::OPEN_EDGE))
 }
 
@@ -443,6 +443,7 @@ fn plan_layout_shift(
         outer_fade_origin: pcold.fade_origin, outer_paint_fade_origin: pcold.paint_fade_origin, fade_origin_changed: fade_changed, inh_base, inh_full, flags: sr.flags,
         contain: sr.contain, contain_x_shifted, outer_snap_steady_x: contain_plan.outer_snap_steady_x, outer_snap_contain_x: contain_plan.outer_snap_contain_x, snap_layer: 0, edge_clipped: false,
         origin_rebase_y: 0.0, snap_shift_int_delta: 0, outer_growth_bottom: None, growth_bottom_changed: false, growth_bottom_base_xor: 0, eff_opacity_base_xor: 0,
+        round_rides: false, anchors_ride: false,
     };
     Some(LayoutShiftPlan { sp, entering_snap_parent: pcold.snap_parent, entering_steps: pinh.snap_steps(), entering_dx: pinh.dx, entering_rigid_x: pinh.rigid[0], entering_in_scroll: pcold.in_scroll, any_gliding, recompute_drawn, slack_text, outline_x_rebase: common_outline_rebase })
 }

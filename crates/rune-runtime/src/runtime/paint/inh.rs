@@ -718,7 +718,7 @@ mod keys;
 #[doc(hidden)] pub use keys::inh_key;
 #[doc(hidden)] pub use keys::{
     inh_base_key, inh_key_from_base, inh_keys, mix_eff_opacity, mix_growth_bottom,
-    mix_rigid_glide, rigid_glide_mask,
+    mix_rigid_glide, mix_round_mask, mix_scale_anchors, scale_anchors_mix, rigid_glide_mask,
 };
 #[doc(hidden)] pub use super::state::StickyFrameTable;
 

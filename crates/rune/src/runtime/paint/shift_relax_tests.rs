@@ -850,16 +850,16 @@ fn reclip_fade_origin_gate_and_shift_rec_invariants() {
     };
 
     // Matching clip[e] == origin[e] on both frames without inner clip/layer is allowed.
-    assert!(!super::super::reclip::blocked_by_mask_or_fade(&pcold, (old_c, new_c), (old_c, new_c), (old_c, old_c), true));
+    assert!(!super::super::reclip::blocked_by_mask_or_fade(&pcold, false, (old_c, new_c), (old_c, new_c), (old_c, old_c), true));
     // Inner clip or layer still blocks moving fade origins.
-    assert!(super::super::reclip::blocked_by_mask_or_fade(&pcold, (old_c, new_c), (old_c, new_c), (old_c, old_c), false));
+    assert!(super::super::reclip::blocked_by_mask_or_fade(&pcold, false, (old_c, new_c), (old_c, new_c), (old_c, old_c), false));
     // Non-zero distance (clip clipped past origin) blocks.
     let clipped_new = [0.0, 0.0, 300.0, 270.0];
-    assert!(super::super::reclip::blocked_by_mask_or_fade(&pcold, (old_c, clipped_new), (old_c, clipped_new), (old_c, old_c), true));
+    assert!(super::super::reclip::blocked_by_mask_or_fade(&pcold, false, (old_c, clipped_new), (old_c, clipped_new), (old_c, old_c), true));
     // Orthogonal non-faded edge (X) moving with inner clip stays allowed when fade origin is stationary.
     let old_x = [0.0, 0.0, 280.0, 280.0];
-    assert!(!super::super::reclip::blocked_by_mask_or_fade(&pcold, (old_x, new_c), (old_x, new_c), (new_c, new_c), false));
+    assert!(!super::super::reclip::blocked_by_mask_or_fade(&pcold, false, (old_x, new_c), (old_x, new_c), (new_c, new_c), false));
     // Inherited rounded mask always blocks.
     pcold.rounded = Some((new_c, [8.0; 4]));
-    assert!(super::super::reclip::blocked_by_mask_or_fade(&pcold, (old_c, new_c), (old_c, new_c), (old_c, old_c), true));
+    assert!(super::super::reclip::blocked_by_mask_or_fade(&pcold, false, (old_c, new_c), (old_c, new_c), (old_c, old_c), true));
 }

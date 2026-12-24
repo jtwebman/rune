@@ -19,8 +19,8 @@ pub(super) struct VisibleRigidPx {
 }
 
 #[inline(always)]
-pub(super) fn pinh_can_shift(pmod: &inh::InhMod, pinh: &Inh, pcold: &InhCold) -> bool {
-    !(pmod.scale != 1.0
+pub(super) fn pinh_can_shift(pmod: &inh::InhMod, pinh: &Inh, pcold: &InhCold, still_in_layer: bool) -> bool {
+    !((pmod.scale != 1.0 && !still_in_layer)
         || pcold.anchor != pcold.anchor_to
         || pmod.turn != 0
         || pinh.in_cache()
@@ -206,4 +206,67 @@ pub(super) fn plan_rigid_glide_changed(rt: &RuntimeCore, i: usize, plan: &ShiftP
         && f32_same(old_cold.rigid_corr[1], old_entering_cold.rigid_corr[1])
         && rigid_corr_quantized_pair(pcold.rigid_corr)
         && rigid_corr_quantized_pair(old_cold.rigid_corr)
+}
+
+/// XOR that unmasks a moved `InhCold::rounded` rect from `inh_base` (`inh::mix_round_mask`):
+/// non-zero only when both frames carry a mask with the same radii at different rects.
+#[inline(always)]
+pub(super) fn round_mask_xor(old: Option<([f32; 4], [f32; 4])>, new: Option<([f32; 4], [f32; 4])>) -> u64 {
+    match (old, new) {
+        (Some((om, orad)), Some((nm, nrad)))
+            if om.map(f32::to_bits) != nm.map(f32::to_bits) && orad.map(f32::to_bits) == nrad.map(f32::to_bits) =>
+        {
+            inh::mix_round_mask(old) ^ inh::mix_round_mask(new)
+        }
+        _ => 0,
+    }
+}
+
+/// Where a rounded mask inherited from above a shifted subtree lands this frame: an edge that sat
+/// on the old outer paint clip follows it to the new one, every other edge moves with the shift.
+#[inline(always)]
+#[doc(hidden)] pub fn ride_round_mask(mask: [f32; 4], (old_outer, new_outer): ([f32; 4], [f32; 4]), shift_x: f32, shift_y: f32) -> [f32; 4] {
+    std::array::from_fn(|e| {
+        let sh = if e % 2 == 0 { shift_x } else { shift_y };
+        if mask[e].to_bits() == old_outer[e].to_bits() { new_outer[e] } else if sh != 0.0 { mask[e] + sh } else { mask[e] }
+    })
+}
+
+/// True when the subtree's inherited rounded mask moved exactly as [`ride_round_mask`] moves it,
+/// with radii no instance clip under it clamps on either frame.
+#[cold]
+#[inline(never)]
+pub(super) fn round_mask_rides(
+    old: Option<([f32; 4], [f32; 4])>,
+    new: Option<([f32; 4], [f32; 4])>,
+    (old_outer, new_outer): ([f32; 4], [f32; 4]),
+    shift_x: f32,
+    shift_y: f32,
+) -> bool {
+    let (Some((om, radii)), Some((nm, _))) = (old, new) else { return false };
+    if shift_x == 0.0 && shift_y == 0.0 {
+        return false;
+    }
+    let reach = 2.0 * radii.iter().fold(0.0f32, |m, r| m.max(r.abs()));
+    let roomy = |c: [f32; 4]| c[2] - c[0] >= reach && c[3] - c[1] >= reach;
+    roomy(old_outer) && roomy(new_outer)
+        && ride_round_mask(om, (old_outer, new_outer), shift_x, shift_y).map(f32::to_bits) == nm.map(f32::to_bits)
+}
+
+/// The pivots of the scales above a shifted subtree moved exactly by its scroll delta
+/// (`ddx`/`ddy` pt; `exact_anchor_y` pairs in device px), so its paint under them only moved.
+#[cold]
+pub(super) fn scale_anchors_ride(old: &InhCold, new: &InhCold, ddx: f32, ddy: f32, s: f32) -> bool {
+    let moved = |o: [f32; 2], n: [f32; 2]| (o[0] + ddx).to_bits() == n[0].to_bits() && (o[1] + ddy).to_bits() == n[1].to_bits();
+    let dy_px = f64::from(ddy) * f64::from(s);
+    let moved_px = |o: f64, n: f64| (o == 0.0 && n == 0.0) || (o + dy_px).to_bits() == n.to_bits();
+    old.has_exact_anchor == new.has_exact_anchor
+        && moved(old.anchor, new.anchor)
+        && moved(old.anchor_to, new.anchor_to)
+        && moved(old.still.1, new.still.1)
+        && moved(old.still.2, new.still.2)
+        && moved(old.held.1, new.held.1)
+        && moved(old.held.2, new.held.2)
+        && moved_px(old.exact_anchor_y, new.exact_anchor_y)
+        && moved_px(old.exact_anchor_to_y, new.exact_anchor_to_y)
 }

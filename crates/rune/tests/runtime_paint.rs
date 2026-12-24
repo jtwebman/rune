@@ -514,6 +514,8 @@ pub mod runtime {
                 mod fling_virtual_tests;
                 #[path = "paint/shift/hidden_hover_tests.rs"]
                 mod hidden_hover_tests;
+                #[path = "paint/shift/moving_clip_tests.rs"]
+                mod moving_clip_tests;
                 #[path = "paint/shift_reach_tests.rs"]
                 mod reach_tests;
                 #[path = "paint/shift_relax_tests.rs"]

@@ -208,8 +208,8 @@ fn remap_kept_inh_cold_with_parent(
     let (s, pow2) = (rt.env.scale, is_pow2_scale(rt.env.scale));
     let has_clip = (plan.flags & INNER_CLIP) != 0;
     let has_layer = (plan.flags & HAS_LAYER) != 0;
-    let has_round = (plan.flags & INNER_ROUND) != 0;
-    let shift_round = has_round && plan.mode == ShiftMode::Visible && (plan.shift_x != 0.0 || plan.shift_y != 0.0);
+    let has_round = (plan.flags & INNER_ROUND) != 0 || plan.round_rides;
+    let shift_round = has_round && (plan.mode == ShiftMode::Visible || plan.round_rides) && (plan.shift_x != 0.0 || plan.shift_y != 0.0);
     let has_hover = (plan.flags & INNER_HOVER) != 0;
     let has_self_contain = (plan.contain & contain::CONTAIN_SELF) != 0;
     let has_sticky = rt.tree.has_sticky;
@@ -245,7 +245,7 @@ fn remap_kept_inh_cold_with_parent(
         (ph.opacity, ph.mod_id)
     } else { (1.0, 0) };
     let use_shifted_cold_cache = plan.has_scroll_err && (plan.flags & HAS_NON_UNIFORM_SCROLL_CHILD) == 0
-        && row_dy_empty && !has_hover && !shift_round && !plan.group_rect_moved && !plan.fade_origin_changed
+        && row_dy_empty && !has_hover && !shift_round && !plan.anchors_ride && !plan.group_rect_moved && !plan.fade_origin_changed
         && !plan.growth_bottom_changed && !rigid_glide_changed && !has_self_contain && !(plan.ddx != 0.0 && plan.contain_x_shifted);
     let shift_cold_key = if use_shifted_cold_cache { shifted_cold_cache_key(plan) } else { [0; 6] };
     let fast_clean_child_key = !has_clip && !has_layer && !has_hover && !has_round
@@ -272,7 +272,7 @@ fn remap_kept_inh_cold_with_parent(
     let dense = multi_sib || k.subtrees_dense_preorder(i, o, len);
     let same_topo = k.last_same_topo;
     let mut sub = (!dense).then(|| crate::runtime::paint::helpers::SameBandSubtree::new(tree, i));
-    let (mut layer_end, mut round_end, mut self_contain_end, mut next_sib, mut cur_sib_root) = (0usize, 0usize, 0usize, i, i);
+    let (mut layer_end, mut round_end, mut self_contain_end, mut next_sib, mut cur_sib_root) = (0usize, if plan.round_rides { len } else { 0 }, 0usize, i, i);
     let update_clips = (has_clip || has_layer || plan.clip_changed)
         && !(plan.mode == ShiftMode::Visible && !plan.clip_changed && plan.shift_x == 0.0 && plan.shift_y == 0.0);
     let can_plain_subtree = dense && len > 1 && !plan.has_scroll_err && !has_sticky && !prev_inh_mods_mutated
@@ -314,7 +314,7 @@ fn remap_kept_inh_cold_with_parent(
         };
         debug_assert_eq!(parent_idx, tree.node(idx).parent());
 
-        if can_plain_subtree && !is_sib_root && d >= layer_end && !(shift_round && d < round_end)
+        if can_plain_subtree && !is_sib_root && d >= layer_end && !(shift_round && d < round_end) && !plan.anchors_ride
             && (ps.extra_flags & HAS_OWN_INH_HANDLE) == 0
             && (ps.flags & (INNER_CLIP | INNER_HOVER | HAS_LAYER | INNER_ROUND)) == 0
             && p.has_children()
@@ -390,6 +390,7 @@ fn remap_kept_inh_cold_with_parent(
             let hover_only = (has_hover || plan.group_rect_moved)
                 && !plan.has_scroll_err
                 && !shift_node_round
+                && !plan.anchors_ride
                 && !plan.fade_origin_changed
                 && !plan.growth_bottom_changed
                 && !rigid_glide_changed
@@ -397,7 +398,7 @@ fn remap_kept_inh_cold_with_parent(
             let remap_cold = if hover_only {
                 let ctx = cold::ColdMut { tree, inh_scratch: &paint.inh_scratch, inh_cold: &mut paint.inh_cold, prev_inh: &k.inh, prev_cold: &k.inh_cold, plan };
                 cold::apply_hover_only(ctx, &mut h, (old_h.clip_id, old_cold, ps.flags), idx, parent_idx, old_parent_idx, is_sib_root)
-            } else if shift_node_round || plan.fade_origin_changed || plan.growth_bottom_changed || rigid_glide_changed || shift_contain_x || plan.has_scroll_err {
+            } else if shift_node_round || plan.anchors_ride || plan.fade_origin_changed || plan.growth_bottom_changed || rigid_glide_changed || shift_contain_x || plan.has_scroll_err {
                 let ctx = cold::ColdMut { tree, inh_scratch: &paint.inh_scratch, inh_cold: &mut paint.inh_cold, prev_inh: &k.inh, prev_cold: &k.inh_cold, plan };
                 let mf = cold::MutColdFlags { is_sib_root, has_hover, shift_contain_x, shift_node_round, rigid_glide_changed, new_rigid: (new_rigid_gliding, new_rigid_corr), s, pow2 };
                 cold::apply_mut_cold(ctx, &mut h, (old_h.clip_id, old_cold, ps.flags), idx, parent_idx, old_parent_idx, mf, &mut last_mut_cold);

@@ -109,7 +109,15 @@ fn mutate_shifted_cold(ctx: &mut ColdMut<'_>, h: &mut Inh, old_cold: u32, (idx, 
         cold.snap_steady[0] = shift_offset(cold.snap_steady[0], ctx.plan.ddx, f.s, f.pow2);
         cold.snap_contain[0] = shift_offset(cold.snap_contain[0], ctx.plan.ddx, f.s, f.pow2);
     }
-    if f.shift_node_round { layers::shift_rounded_mask(&mut cold.rounded, ctx.plan.shift_x, ctx.plan.shift_y); }
+    if f.shift_node_round { layers::move_rounded_mask(&mut cold.rounded, ctx.plan); }
+    if ctx.plan.anchors_ride && let Some(pr) = parent_idx {
+        // A kept subtree opens no scale of its own (`keep_painted`), so every node in it pivots
+        // where its parent does.
+        let pc = ctx.inh_scratch[pr].cold;
+        let parent = if pc == 0 { &InhCold::DEFAULT } else { &ctx.inh_cold[pc as usize - 1] };
+        (cold.anchor, cold.anchor_to, cold.still, cold.held) = (parent.anchor, parent.anchor_to, parent.still, parent.held);
+        (cold.exact_anchor_y, cold.exact_anchor_to_y, cold.has_exact_anchor) = (parent.exact_anchor_y, parent.exact_anchor_to_y, parent.has_exact_anchor);
+    }
     intern_inh_cold_with_parent(parent_idx, ctx.inh_scratch, ctx.inh_cold, &cold, true)
 }
 
@@ -145,11 +153,11 @@ pub(super) fn apply_hover_only(ctx: ColdMut<'_>, h: &mut Inh, (old_cid, old_cold
 #[cold]
 #[inline(never)]
 pub(super) fn apply_mut_cold(mut ctx: ColdMut<'_>, h: &mut Inh, (old_cid, old_cold, ps_flags): (u16, u32, u16), idx: usize, parent_idx: Option<usize>, old_parent_idx: Option<usize>, f: MutColdFlags, last_mut_cold: &mut (u32, u32)) {
-    let mut_cold_uniform = !f.has_hover && !ctx.plan.group_rect_moved && !f.shift_contain_x && !f.shift_node_round && !ctx.plan.has_scroll_err;
+    let mut_cold_uniform = !f.has_hover && !ctx.plan.group_rect_moved && !f.shift_contain_x && !f.shift_node_round && !ctx.plan.anchors_ride && !ctx.plan.has_scroll_err;
     if mut_cold_uniform && old_cold == last_mut_cold.0 {
         h.cold = last_mut_cold.1;
         #[cfg(debug_assertions)] debug_assert_mut_cold_eq(&ctx, h.cold, old_cold, (f.rigid_glide_changed, f.new_rigid), None);
-    } else if !mut_cold_uniform && !f.shift_contain_x && !f.shift_node_round && !ctx.plan.has_scroll_err && !f.is_sib_root
+    } else if !mut_cold_uniform && !f.shift_contain_x && !f.shift_node_round && !ctx.plan.anchors_ride && !ctx.plan.has_scroll_err && !f.is_sib_root
         && !plain::is_hover_owner(ctx.tree, idx, ps_flags) && old_cid != inh::CLIP_OVERFLOW && let (Some(pr), Some(opr)) = (parent_idx, old_parent_idx)
         && ctx.prev_inh[opr].cold == old_cold && ctx.prev_inh[opr].clip_id != inh::CLIP_OVERFLOW && ctx.inh_scratch[pr].clip_id != inh::CLIP_OVERFLOW
     {

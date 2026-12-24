@@ -546,6 +546,25 @@ fn rigid_quant_x_shift_ok(old_x: f32, new_x: f32, ddx_px: f32, s: f32) -> bool {
         });
     }
 
+    // A vertical scroll that carries the scaled layer this subtree sits in: the layer settled on
+    // both frames and moved by the subtree's own shift.
+    if sr.contain == 0 && !contain_x_shifted && !in_contained_x && ddx == 0.0 && shift_x == 0.0 && (ddy != 0.0 || shift_y != 0.0) {
+        let ok = pcold.snap_layer != 0
+            && pcold.snap_layer == old_entering_cold.snap_layer
+            && pinh.scale_motion == ScaleMotion::Still
+            && !pcold.rigid_gliding[1]
+            && !old_entering_cold.rigid_gliding[1]
+            && pcold.rigid_corr[1] == 0.0
+            && old_entering_cold.rigid_corr[1] == 0.0
+            && rt.paint.pixel_snap.or_init().layer_moved_y_ok(pcold.snap_layer, ddy_px, shift_y);
+        return ok.then_some(ContainPlan {
+            contain_x_shifted: false,
+            outer_snap_steady_x: pcold.snap_steady[0],
+            outer_snap_contain_x: pcold.snap_contain[0],
+            snap_layer: pcold.snap_layer,
+        });
+    }
+
     // Strict horizontal integer physical-pixel rigid shift only: no vertical motion, no
     // fractional pixel phase shift, no rigid glide, and no compensated vertical scroll error.
     if ddy != 0.0
@@ -597,6 +616,7 @@ fn rigid_quant_x_shift_ok(old_x: f32, new_x: f32, ddx_px: f32, s: f32) -> bool {
         && (pcold.snap_layer != old_entering_cold.snap_layer
             || pinh.scale_motion != ScaleMotion::Still
             || (sr.contain & CONTAIN_SELF) != 0
+            || rt.paint.inh_mod_of(pinh).scale != 1.0
             || !rt.paint.pixel_snap.or_init().layer_horizontal_shift_ok(pcold.snap_layer, ddx_px))
     {
         return None;
@@ -618,6 +638,7 @@ fn rigid_quant_x_shift_ok(old_x: f32, new_x: f32, ddx_px: f32, s: f32) -> bool {
 #[doc(hidden)] pub fn visible_safe_bounds(
     sr: ShiftRec,
     pcold: &InhCold,
+    old_rounded: Option<([f32; 4], [f32; 4])>,
     (prev_vp, cur_vp): ([f32; 4], [f32; 4]),
     (old_outer_clip, old_outer_paint_clip): ([f32; 4], [f32; 4]),
     (pinh_clip, vis_clip): ([f32; 4], [f32; 4]),
@@ -650,9 +671,9 @@ fn rigid_quant_x_shift_ok(old_x: f32, new_x: f32, ddx_px: f32, s: f32) -> bool {
     };
     old_safe = inset_fade_safe(old_safe, pcold.paint_fade, old_pfo);
     old_safe = inset_fade_safe(old_safe, pcold.fade, old_fo);
-    if let Some((mask, radii)) = pcold.rounded {
-        let e = radii.map(crate::render::corner_extent);
-        for safe in [&mut old_safe, &mut new_safe] {
+    for (safe, rounded) in [(&mut old_safe, old_rounded), (&mut new_safe, pcold.rounded)] {
+        if let Some((mask, radii)) = rounded {
+            let e = radii.map(crate::render::corner_extent);
             if ddx != 0.0 || (check_edges & 0b0101) != 0 {
                 safe[0] = safe[0].max(mask[0] + e[0].max(e[3]));
                 safe[2] = safe[2].min(mask[2] - e[1].max(e[2]));
