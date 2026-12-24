@@ -167,7 +167,7 @@ pub(super) fn is_paragraph_base_clean(layout: &BrokenParagraph, words: &str, pri
             return false;
         }
         let mut routes = Vec::new();
-        crate::fonts::fallback::routes_into(words, &mut routes);
+        crate::fonts::fallback::routes_into(words, true, &mut routes);
         if !routes.is_empty() {
             return false;
         }
