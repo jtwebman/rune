@@ -181,7 +181,7 @@ fn wgpu_blend_state_presets_match_exact_math_and_webgpu_rules() {
         ([0.9, 0.8, 0.7, 1.0], [0.0, 0.0, 0.0, 0.0]),
     ];
 
-    for &mode in &BlendMode::ALL {
+    for &mode in BlendMode::ALL.iter().filter(|m| !m.reads_backdrop()) {
         let state = blend_mode_state(mode);
         // Premultiplied alpha must never square src alpha via BlendFactor::SrcAlpha.
         assert_ne!(
@@ -422,10 +422,16 @@ fn gpu_offscreen_and_cpu_boot_parity_across_all_blend_modes() {
         bg: Color,
         fg: Color,
     }
+    // In a layer, so the blend runs in its parent's layer pass, which a mode reading the
+    // backdrop can split (the offscreen frame pass is borrowed).
     fn parity_view(st: &ParitySt, _: &mut Cx<ParitySt>) -> El {
-        el().size(32.0, 32.0)
-            .child(el().absolute(0.0, 0.0).size(32.0, 32.0).fill(st.bg))
-            .child(el().absolute(8.0, 8.0).size(16.0, 16.0).fill(st.fg).blend_mode(st.mode))
+        el().size(32.0, 32.0).child(
+            el().absolute(0.0, 0.0)
+                .size(32.0, 32.0)
+                .layer_opacity(254.0 / 255.0)
+                .child(el().absolute(0.0, 0.0).size(32.0, 32.0).fill(st.bg))
+                .child(el().absolute(8.0, 8.0).size(16.0, 16.0).fill(st.fg).blend_mode(st.mode)),
+        )
     }
 
     let bg = srgb_rgba(0.25, 0.5, 0.75, 0.8);
@@ -725,5 +731,48 @@ fn integer_aligned_outer_layer_isolates_porter_duff_masking_on_cpu_and_gpu() {
             assert_rgba_near(gpu_masked, cpu_masked, 1, &format!("gpu vs cpu {mode:?} masked"));
             assert_rgba_near(gpu_empty, cpu_empty, 1, &format!("gpu vs cpu {mode:?} empty"));
         }
+    }
+}
+#[test]
+fn gpu_difference_inverts_under_white_and_keeps_the_rest() {
+    let Some(gpu) = Gpu::test_headless() else { return };
+
+    struct St;
+    fn view(_: &St, _: &mut Cx<St>) -> El {
+        let source = el()
+            .absolute(0.0, 0.0)
+            .size(32.0, 32.0)
+            .blend_mode(BlendMode::Difference)
+            .child(el().absolute(4.0, 8.0).size(24.0, 16.0).fill(srgb_rgba(1.0, 1.0, 1.0, 1.0)))
+            .child(el().absolute(4.0, 24.0).size(24.0, 4.0).fill(srgb_rgba(0.6, 0.6, 0.6, 1.0)));
+        el().size(32.0, 32.0).child(
+            el().absolute(0.0, 0.0)
+                .size(32.0, 32.0)
+                .layer_opacity(254.0 / 255.0)
+                .child(el().absolute(0.0, 0.0).size(16.0, 32.0).fill(srgb_rgba(0.2, 0.6, 0.9, 1.0)))
+                .child(el().absolute(16.0, 0.0).size(16.0, 32.0).fill(srgb_rgba(1.0, 0.0, 0.4, 1.0)))
+                .child(source),
+        )
+    }
+
+    let mut renderer = Renderer::new(&gpu.device, OFFSCREEN_FORMAT);
+    let target = Offscreen::new(&gpu.device, 32, 32);
+    let mut rt = Runtime::new(St, view, (32.0, 32.0), Env::new(true, 1.0));
+    rt.set_srgb_blend(true);
+    rt.frame(0.0);
+    renderer.render_runtime_to_offscreen(&gpu.device, &gpu.queue, &target, &mut rt);
+    let gpu_rgba = target.read(&gpu.device);
+    let cpu_bgra = render_cpu(&rt, 32, 32, [0.0, 0.0, 0.0, 1.0]);
+
+    let px = |v: f32| (v * 255.0).round() as u8;
+    for (x, y, want, label) in [
+        (8, 12, [px(0.8), px(0.4), px(0.1), 255], "white over blue inverts"),
+        (24, 12, [0, 255, px(0.6), 255], "white over pink inverts"),
+        (8, 26, [px(0.4), 0, px(0.3), 255], "grey over blue"),
+        (24, 26, [px(0.4), px(0.6), px(0.2), 255], "grey over pink"),
+        (8, 2, [px(0.2), px(0.6), px(0.9), 255], "outside the source"),
+    ] {
+        assert_rgba_near(rgba_at(&gpu_rgba, 32, x, y), want, 2, &format!("GPU {label}"));
+        assert_rgba_near(rgba_from_bgra(&cpu_bgra, 32, x, y), want, 2, &format!("CPU {label}"));
     }
 }
