@@ -994,3 +994,41 @@ fn short_unhinted_and_distinct_model_strings_bypass_incremental_cache() {
     drop(ts.layout_rich(&u1, &[], style, 1.0, Some(360.0)));
     assert_eq!(take_incremental_hits().0, 0);
 }
+
+/// A family list naming `emoji` (text emoji such as ♥ ☺ the face lacks go to the colour emoji font,
+/// as Skia) keeps the incremental path for © ™ the face has, typed or already in the text, and
+/// matches a cold layout, as the face alone does.
+#[test]
+fn text_emoji_the_face_has_keep_incremental_edits() {
+    use crate::fonts_tests::system_fonts::tests::{glyph_signature, register_test_font};
+    use rune_core::tok::Family;
+    const EMOJI: &[u8] = include_bytes!("../skia_emoji_data/NotoColorEmoji-Subset.ttf");
+    const SYMBOLS: &[u8] = include_bytes!("../skia_emoji_data/NotoSansSymbols2-Subset.ttf");
+    fn system() -> TextSystem {
+        let mut ts = isolated_inter_no_gsub();
+        register_test_font(&mut ts, SYMBOLS.to_vec());
+        register_test_font(&mut ts, EMOJI.to_vec());
+        ts.font_state.push_symbol_family_for_test("Noto Sans Symbols", false);
+        ts.font_state.push_symbol_family_for_test("Noto Color Emoji", true);
+        ts.font_state.fallbacks.asked.insert('\u{FE0F}');
+        ts
+    }
+    for (family, typed) in [("Inter", "x"), ("Inter, emoji", "x"), ("Inter", "©"), ("Inter, emoji", "©")] {
+        let style = TextStyle::new(14.0, 400.0).family(Family::Named(family));
+        let mut ts = system();
+        let mut text = format!("Menu © 2026 ™ {CLEAN_GAP}{CLEAN_GAP}");
+        let model = next_test_model_id();
+        note_test_hint(&text, model, 1);
+        let _ = glyph_signature(&mut ts, &text, &[], style);
+        ts.end_commit();
+        let _ = take_incremental_hits();
+        for step in 0..12 {
+            text.push_str(typed);
+            note_test_hint(&text, model, step + 2);
+            let ours = glyph_signature(&mut ts, &text, &[], style);
+            ts.end_commit();
+            assert_eq!(ours, glyph_signature(&mut system(), &text, &[], style), "{family:?} after {} {typed:?}", step + 1);
+        }
+        assert_eq!(take_incremental_hits().0, 12, "{family:?} typing {typed:?}");
+    }
+}

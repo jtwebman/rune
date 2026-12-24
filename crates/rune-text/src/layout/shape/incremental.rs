@@ -537,8 +537,22 @@ impl TextSystem {
                 {
                     return None;
                 }
+                // Text emoji route only under a family list naming `emoji`, and not when the face maps
+                // them (the cold shape leaves those unrouted too).
                 let mut routes = Vec::new();
-                fallback::routes_into(inserted, true, &mut routes);
+                match spec.style.family {
+                    Family::Named(list) if crate::named_list_uses_emoji(list) => {
+                        fallback::routes_into(inserted, true, &mut routes);
+                        let families = crate::named_list(list, &[]);
+                        let before = families.iter().position(|f| matches!(f, crate::fonts::css::FontFamilyName::Generic(crate::fonts::locale::GenericFamily::Emoji)));
+                        let face = self.text_emoji_face(&families[..before.unwrap_or(0)]);
+                        routes.retain(|(r, route)| {
+                            *route != fallback::Route::TextEmoji
+                                || !face.is_some_and(|id| self.family_maps_all(id, &inserted[r.clone()]))
+                        });
+                    }
+                    _ => fallback::routes_into(inserted, false, &mut routes),
+                }
                 if !routes.is_empty() { return None; }
             }
             let (ins_ascii, ins_bidi, ins_brack) = scan_text_flags(inserted);

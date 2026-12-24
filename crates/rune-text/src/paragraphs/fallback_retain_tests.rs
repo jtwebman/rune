@@ -997,3 +997,33 @@ fn edit_after_fallback_retains_boot_ascii_bold_span_and_skips_double_shape() {
     let l27_after = pl1.resolved_paragraphs().find(|p| p.start_byte() == l27_s && p.end_byte() == l27_e && p.is_shaped()).expect("l27 after");
     assert!(Rc::ptr_eq(&l27_after.layout, &line27_rc), "boot-ASCII bold span must keep identical Rc<BrokenParagraph>");
 }
+
+/// A note in a family list naming `emoji` whose face has © ™ ↔ ♥ keeps its paragraphs across a
+/// fallback arrival, as the same note in the face alone does.
+#[test]
+fn text_emoji_the_face_has_keep_paragraphs_across_fallback_arrivals() {
+    for family in ["Inter", "Inter, emoji"] {
+        let mut ts = isolated_inter_ts(false);
+        let style = TextStyle::new(14.0, 400.0).family(rune_core::tok::Family::Named(family));
+        let doc: String = (0..40)
+            .map(|i| format!("Line {i:03}: © 2026 ™ ↔ ♥ words enough to wrap across more than one visual line"))
+            .collect::<Vec<_>>()
+            .join("\n");
+        let w = Some(220.0);
+        let first = ts.layout_text_owned(&editor_input(&doc, &[], style), true, 1.0, w, Alignment::Start, None);
+        let pl = settle_pl(&mut ts, first);
+        let ptrs = layout_ptrs(&pl);
+        register_synthetic_emoji(&mut ts);
+        let shaped = ts.shaped;
+        let again = ts.layout_text_owned(
+            &editor_input(&doc, &[], style),
+            true,
+            1.0,
+            w,
+            Alignment::Start,
+            Some(TextLayout::Paragraphs(Rc::clone(&pl))),
+        );
+        assert_eq!(ts.shaped, shaped, "{family:?}: no paragraph reshaped");
+        assert_eq!(layout_ptrs(as_paragraphs(&again)), ptrs, "{family:?}");
+    }
+}
