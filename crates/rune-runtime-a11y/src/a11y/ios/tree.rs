@@ -18,7 +18,7 @@ use crate::runtime::HashMap;
 use delta::{ElementCtx, IosDelta, IosStats, read_announcer};
 
 use super::{
-    IosElement, IosFrame, IosNotification, IosUpdateOutcome, clean_announcement, non_blank,
+    IosElement, IosFrame, IosGroup, IosNotification, IosUpdateOutcome, clean_announcement, non_blank,
     scroll_direction_to_action,
 };
 
@@ -38,6 +38,7 @@ struct WalkAcc {
     interactive_desc: FxHashMap<u64, Option<bool>>,
     seen: FxHashSet<u64>,
     #[doc(hidden)] pub elements: Vec<IosElement>,
+    groups: Vec<IosGroup>,
     element_ctx: Vec<ElementCtx>,
     live_now: HashMap<u64, String>,
     labelled_by_fwd: FxHashMap<u64, Vec<NodeId>>,
@@ -53,6 +54,7 @@ impl WalkAcc {
         self.interactive_desc.clear();
         self.seen.clear();
         self.elements.clear();
+        self.groups.clear();
         self.element_ctx.clear();
         self.live_now.clear();
         self.labelled_by_fwd.clear();
@@ -300,6 +302,7 @@ fn sanitize_zoom(zoom: f32) -> f64 {
     #[doc(hidden)] pub shared: Option<SharedA11yTree>,
     last_zoom: Option<f64>,
     #[doc(hidden)] pub elements: Vec<IosElement>,
+    groups: Vec<IosGroup>,
     element_ctx: Vec<ElementCtx>,
     index_by_node: FxHashMap<u64, usize>,
     last_reachable: FxHashSet<u64>,
@@ -327,6 +330,7 @@ impl IosTreeState {
         self.last_zoom = None;
         self.elements.clear();
         self.elements.shrink_to(0);
+        self.groups = Vec::new();
         self.element_ctx = Vec::new();
         self.index_by_node = FxHashMap::default();
         self.last_reachable = FxHashSet::default();
@@ -348,6 +352,11 @@ impl IosTreeState {
     #[inline]
     #[doc(hidden)] pub fn elements(&self) -> &[IosElement] {
         &self.elements
+    }
+
+    #[inline]
+    #[doc(hidden)] pub fn groups(&self) -> &[IosGroup] {
+        &self.groups
     }
 
     #[inline]
@@ -471,8 +480,9 @@ impl IosTreeState {
         let mut notifications = Vec::new();
         self.collect_announcements(raw_announcer, &mut acc.live_now, &mut notifications);
 
-        let changed = self.elements != acc.elements;
+        let changed = self.elements != acc.elements || self.groups != acc.groups;
         std::mem::swap(&mut self.elements, &mut acc.elements);
+        std::mem::swap(&mut self.groups, &mut acc.groups);
         std::mem::swap(&mut self.element_ctx, &mut acc.element_ctx);
         std::mem::swap(&mut self.last_reachable, &mut acc.reachable);
         std::mem::swap(&mut self.labelled_by_fwd, &mut acc.labelled_by_fwd);

@@ -15,7 +15,7 @@ use rune_objc::{
     ivar_ptr_mut, lookup_class, msg_send, msg_send_super, objc_bool, sel,
 };
 
-use crate::a11y::ios::{IosElement, IosFrame, IosTraits};
+use crate::a11y::ios::{IosElement, IosFrame, IosGroup, IosTraits};
 use crate::platform::ios::host::objc::{
     add_boxed_ivars_slot, add_method, alloc_init_with_ivars, dealloc_boxed_ivars, is_kind_of,
     read_boxed_ivars, responds_to, rune_subclass,
@@ -530,13 +530,50 @@ pub(super) unsafe fn allocate_element(
     Some(element)
 }
 
+/// A plain `UIAccessibilityElement` under `container`, used as a named group's container.
+pub(super) unsafe fn allocate_group(container: &AnyObject) -> Option<Retained<AnyObject>> {
+    let cls = lookup_class(c"UIAccessibilityElement")?;
+    // SAFETY: `initWithAccessibilityContainer:` returns a +1 owned `UIAccessibilityElement`.
+    unsafe {
+        let allocated: *mut AnyObject = msg_send![cls, alloc];
+        let raw: *mut AnyObject =
+            msg_send![allocated, initWithAccessibilityContainer: ptr::from_ref(container)];
+        Retained::from_retained(raw)
+    }
+}
+
+/// Makes `group` a named `UIAccessibilityContainerTypeSemanticGroup` (not an element itself, so
+/// VoiceOver steps into its children and reads its name on the way in).
+pub(super) unsafe fn configure_group(
+    group: &AnyObject,
+    container: &AnyObject,
+    desc: &IosGroup,
+    frame: IosFrame,
+) {
+    const SEMANTIC_GROUP: isize = 4;
+    // SAFETY: `group` is a live `UIAccessibilityElement` on the UIKit main thread.
+    unsafe {
+        let _: () = msg_send![group, setAccessibilityContainer: ptr::from_ref(container)];
+        let _: () = msg_send![group, setIsAccessibilityElement: NO];
+        set_opt_str!(group, setAccessibilityLabel, Some(desc.label.as_str()));
+        set_opt_str!(group, setAccessibilityIdentifier, desc.identifier.as_deref());
+        let _: () = msg_send![group, setAccessibilityFrameInContainerSpace: cg_rect(frame)];
+        if responds_to(ptr::from_ref(group), sel!(setAccessibilityContainerType:)) {
+            let _: () = msg_send![group, setAccessibilityContainerType: SEMANTIC_GROUP];
+        }
+    }
+}
+
 pub(super) unsafe fn configure_element(
     element: &AnyObject,
     slot: &Arc<WakeSlot>,
     desc: &IosElement,
+    container: &AnyObject,
+    frame: IosFrame,
 ) {
     // SAFETY: `element` is a live `RuneAccessibilityElement` on the UIKit main thread.
     unsafe {
+        let _: () = msg_send![element, setAccessibilityContainer: ptr::from_ref(container)];
         let _: () = msg_send![element, setIsAccessibilityElement: YES];
         set_opt_str!(element, setAccessibilityLabel, desc.label.as_deref());
         set_opt_str!(element, setAccessibilityValue, desc.value.as_deref());
@@ -544,8 +581,7 @@ pub(super) unsafe fn configure_element(
         set_opt_str!(element, setAccessibilityIdentifier, desc.identifier.as_deref());
         let traits = uikit_traits(desc.traits);
         let _: () = msg_send![element, setAccessibilityTraits: traits];
-        let frame = cg_rect(desc.frame);
-        let _: () = msg_send![element, setAccessibilityFrameInContainerSpace: frame];
+        let _: () = msg_send![element, setAccessibilityFrameInContainerSpace: cg_rect(frame)];
 
         if responds_to(ptr::from_ref(element), sel!(setAccessibilityUserInputLabels:)) {
             if desc.user_input_labels.is_empty() {
