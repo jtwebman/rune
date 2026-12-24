@@ -173,6 +173,21 @@ impl IosFrame {
     #[doc(hidden)] pub focused: bool,
 }
 
+/// A named container (a labelled scroller or group) holding `elements[start..end]`, exposed to
+/// UIKit as a `UIAccessibilityContainerTypeSemanticGroup` so VoiceOver reads its name on entry
+/// and UI tests can find and swipe it by name. Groups nest: an inner group's range lies inside
+/// its parent's and comes after it in the list.
+#[derive(Clone, Debug, PartialEq)]
+#[doc(hidden)] pub struct IosGroup {
+    #[doc(hidden)] pub node_id: NodeId,
+    #[doc(hidden)] pub label: String,
+    #[doc(hidden)] pub identifier: Option<String>,
+    /// Logical point frame relative to `RuneView`, clipped like an element's.
+    #[doc(hidden)] pub frame: IosFrame,
+    #[doc(hidden)] pub start: usize,
+    #[doc(hidden)] pub end: usize,
+}
+
 /// UIKit `UIAccessibilityPostNotification` event emitted after applying an AccessKit tree update.
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[doc(hidden)] pub enum IosNotification {
@@ -404,6 +419,11 @@ impl IosAdapter {
     #[inline]
     #[doc(hidden)] pub fn elements(&self) -> &[IosElement] {
         self.tree.elements()
+    }
+
+    #[inline]
+    #[doc(hidden)] pub fn groups(&self) -> &[IosGroup] {
+        self.tree.groups()
     }
 
     #[inline]

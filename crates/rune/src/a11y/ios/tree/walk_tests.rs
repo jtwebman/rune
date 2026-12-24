@@ -642,3 +642,53 @@ fn non_positive_or_non_finite_zoom_falls_back_to_unit_scale() {
     tree.clear();
     assert_eq!(tree.resync_zoom(1.5), None);
 }
+
+#[test]
+fn named_scrollers_and_groups_become_nested_groups_over_their_elements() {
+    fn button(key: &str, label: &str) -> El {
+        el().key(key)
+            .role("button")
+            .label(label)
+            .size(80.0, 40.0)
+            .focusable(true)
+            .on_press(|_: &mut ()| {})
+    }
+    fn view(_: &(), _cx: &mut Cx<()>) -> El {
+        col()
+            .size(400.0, 800.0)
+            .child(button("before", "Before"))
+            .child(
+                col()
+                    .key("pager")
+                    .label("Feed")
+                    .size(400.0, 600.0)
+                    .scroll(ScrollSpec::default())
+                    .child(button("one", "One"))
+                    .child(
+                        col()
+                            .key("actions")
+                            .role("group")
+                            .label("Actions")
+                            .size(400.0, 100.0)
+                            .child(button("like", "Like")),
+                    )
+                    .child(col().key("quiet").label("Nothing").size(10.0, 10.0).child(el().a11y_hidden())),
+            )
+            .child(col().key("plain").size(400.0, 100.0).scroll(ScrollSpec::default()).child(button("after", "After")))
+    }
+    let mut rt = Runtime::new((), view, (400.0, 800.0), Env::new(true, 3.0));
+    settle(&mut rt);
+    let mut adapter = IosAdapter::new(noop_waker());
+    let _ = adapter.sync_immediate(rt.core_mut(), "Groups");
+
+    let names: Vec<_> = adapter.elements().iter().map(|e| e.label.as_deref().unwrap_or("")).collect();
+    // "Nothing" has no elements inside, so it stays a leaf, not a group.
+    assert_eq!(names, ["Before", "One", "Like", "Nothing", "After"]);
+    let groups: Vec<_> = adapter
+        .groups()
+        .iter()
+        .map(|g| (g.label.as_str(), g.identifier.as_deref(), g.start, g.end))
+        .collect();
+    assert_eq!(groups, [("Feed", Some("pager"), 1, 4), ("Actions", Some("actions"), 2, 3)]);
+    assert_eq!(adapter.groups()[0].frame, IosFrame::new(0.0, 40.0, 400.0, 600.0));
+}
