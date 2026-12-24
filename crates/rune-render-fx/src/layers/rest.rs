@@ -324,7 +324,10 @@ impl LayersRestFxExt for crate::Renderer {
     /// left it in `self.extra`. Unused copies age out via [`pass::BackdropRetention`], unbinding
     /// their `BackdropBlur` source bind groups so `wgpu` releases the GPU textures.
     fn prepare_backdrops(&mut self, device: &rune_gpu::Device, viewport: (u32, u32), cull_root_blurs: bool) {
-        if self.effects.is_empty() && self.backdrops.is_empty() {
+        let reads_backdrop = self.layers.fx.layers_ref().is_some_and(|fx| {
+            fx.plan.iter().any(|l| l.planned != super::plan::Planned::Hidden && l.blend_mode.reads_backdrop())
+        });
+        if self.effects.is_empty() && self.backdrops.is_empty() && !reads_backdrop {
             self.backdrop_used = false;
             return;
         }
@@ -345,6 +348,8 @@ impl LayersRestFxExt for crate::Renderer {
                 _ => {}
             }
         }
+        main_used |= reads_backdrop;
+        layer_used |= reads_backdrop;
         self.backdrop_used = main_used || layer_used;
         let main_format = self.format;
         let layer_fmt = self.layer_format();
@@ -352,7 +357,11 @@ impl LayersRestFxExt for crate::Renderer {
         if self.backdrop_used {
             // Every active pooled copy holds the same part of the window, so a backdrop reads the
             // same texels whichever format its pass draws in.
-            let (origin, size) = self.backdrop_frame(viewport, cull_root_blurs);
+            let (origin, size) = if reads_backdrop {
+                ([0, 0], [viewport.0.max(1), viewport.1.max(1)])
+            } else {
+                self.backdrop_frame(viewport, cull_root_blurs)
+            };
             if main_used {
                 self.ensure_backdrop(device, main_format, origin, size);
                 for index in 0..self.extra.len() {
@@ -382,6 +391,22 @@ impl LayersRestFxExt for crate::Renderer {
             }
             keep
         });
+        if reads_backdrop {
+            let mut formats = vec![main_format, layer_fmt];
+            formats.extend(self.extra.iter().map(|&(f, _)| f));
+            formats.extend(self.layers.explicit_formats.iter().copied());
+            let bind_layout = &self.bind_layout;
+            let Some(fx) = self.layers.fx.layers_mut() else { return };
+            if fx.difference.is_none() {
+                fx.difference = super::difference::DifferencePipelines::new(device, bind_layout);
+            }
+            if let Some(d) = fx.difference.as_mut() {
+                for format in formats {
+                    d.ensure(device, format);
+                }
+                d.bind_backdrops(device, &self.backdrops);
+            }
+        }
     }
 
     /// What a window at rest gives back (`window::rest`): every spare target, cache textures no

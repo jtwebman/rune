@@ -7,6 +7,7 @@ use super::fx_ext::{
 use std::ops::Range;
 use std::sync::Arc;
 
+use super::difference::LayersDifferenceFxExt as _;
 use super::plan::{Disposition, Planned};
 use super::*;
 
@@ -470,6 +471,7 @@ impl LayersEncodeFxExt for crate::Renderer {
                     } else {
                         debug_assert!(false, "prepared affine layer composite pipeline");
                     }
+                } else if l.blend_mode.reads_backdrop() && self.draw_backdrop_blend_layer(pass, format, t, disposition.rect(), target) {
                 } else if !l.blend_mode.is_normal() {
                     if let Some((_, _, pipeline)) = fx.blend_pipelines.iter().find(|(f, m, _)| *f == format && *m == blend_mode) {
                         if let Some(quad) = fx.slabs.quad_slice(t.slab_slot.index()) {
