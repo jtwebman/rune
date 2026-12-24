@@ -9,7 +9,7 @@ use super::delta::{
 };
 use super::{IosWalker, WalkAcc, WalkCtx};
 use crate::a11y::ios::{
-    IosCustomAction, IosElement, IosFrame, IosTraits, is_atomic_control, is_internal_text_node,
+    IosCustomAction, IosElement, IosFrame, IosGroup, IosTraits, is_atomic_control, is_internal_text_node,
     is_item_or_text_container, is_node_actionable, is_scroll_container, is_status_or_meter,
     mul_affine, non_blank, resolve_hint, resolve_value, scroll_axes_of, supports_activate,
     traits_for_node, transform_rect,
@@ -20,6 +20,7 @@ enum WalkFrame<'a> {
     Enter { id: NodeId, ctx: WalkCtx },
     InteractiveOnly { id: NodeId, ctx: WalkCtx, include_named_images: bool },
     Fallback(FallbackFrame<'a>),
+    GroupEnd { id: NodeId },
     InlineStep {
         children: &'a [NodeId],
         ctx: WalkCtx,
@@ -73,6 +74,7 @@ impl<'a> IosWalker<'a> {
                     self.step_interactive_only(id, ctx, include_named_images, acc, &mut stack);
                 }
                 WalkFrame::Fallback(fb) => self.step_fallback(fb, acc),
+                WalkFrame::GroupEnd { id } => end_group(id, acc),
                 WalkFrame::InlineStep { children, ctx, base, groups_base, child_start } => {
                     if let Some(start) = child_start
                         && acc.elements.len() > start
@@ -281,6 +283,20 @@ impl<'a> IosWalker<'a> {
             return;
         }
 
+        if !node.children().is_empty()
+            && let Some(label) = self.direct_label(node)
+            && let Some((frame, _)) = compute_frame(raw_frame, ctx.clip, false)
+        {
+            acc.groups.push(IosGroup {
+                node_id: id,
+                label,
+                identifier: node.author_id().map(str::to_owned),
+                frame,
+                start: acc.elements.len(),
+                end: acc.elements.len(),
+            });
+            stack.push(WalkFrame::GroupEnd { id });
+        }
         if role != Role::GenericContainer && role != Role::ScrollView {
             stack.push(WalkFrame::Fallback(FallbackFrame {
                 id, node, ctx, raw_frame, scroll, in_modal, is_focused,
@@ -670,6 +686,22 @@ impl<'a> IosWalker<'a> {
             in_modal,
             focused: is_focused,
         }
+    }
+}
+
+/// Closes the group `id` opened: kept only when its children put elements in the list, not when
+/// it emitted none or only itself as a leaf (`FallbackKind::Container`). An empty group is the
+/// last one opened, since any group inside it is empty too and already gone.
+fn end_group(id: NodeId, acc: &mut WalkAcc) {
+    let end = acc.elements.len();
+    let Some(at) = acc.groups.iter().rposition(|g| g.node_id == id) else {
+        return;
+    };
+    let start = acc.groups[at].start;
+    if end == start || (end == start + 1 && acc.elements[start].node_id == id) {
+        acc.groups.truncate(at);
+    } else {
+        acc.groups[at].end = end;
     }
 }
 

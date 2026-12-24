@@ -16,7 +16,7 @@ use rune_objc::{
     AnyObject, BOOL, ClassBuilder, NO, RcBlock, Retained, Sel, from_objc_bool, objc_bool, sel,
 };
 
-use crate::a11y::ios::{IosAdapter, IosNotification, IosTraits};
+use crate::a11y::ios::{IosAdapter, IosFrame, IosNotification, IosTraits};
 use crate::machine::Attempt;
 use crate::platform::main_queue;
 use crate::runtime::{HashMap, RuntimeCore, Waker};
@@ -149,6 +149,8 @@ pub(super) fn schedule_a11y_wake_after(slot: Arc<WakeSlot>, attempt: Attempt, de
 pub(super) struct IosAccessibilityHost {
     pub(super) adapter: IosAdapter,
     elements_by_node: HashMap<u64, Retained<AnyObject>>,
+    /// Semantic-group containers for named scrollers and groups, keyed like `elements_by_node`.
+    groups_by_node: HashMap<u64, Retained<AnyObject>>,
     live_ids: FxHashSet<u64>,
     cached_array: Option<Retained<AnyObject>>,
     /// AccessKit node currently holding UIKit VoiceOver focus in this `RuneView`, if any.
@@ -165,6 +167,7 @@ impl IosAccessibilityHost {
         Self {
             adapter: IosAdapter::new(waker),
             elements_by_node: HashMap::default(),
+            groups_by_node: HashMap::default(),
             live_ids: FxHashSet::default(),
             cached_array: None,
             voiceover_focus: None,
@@ -183,6 +186,7 @@ impl IosAccessibilityHost {
             unsafe { element::retire_element(el) };
         }
         self.elements_by_node = HashMap::default();
+        self.groups_by_node = HashMap::default();
         self.live_ids = FxHashSet::default();
         self.cached_array = None;
         self.voiceover_focus = None;
@@ -291,12 +295,45 @@ impl IosAccessibilityHost {
 
     unsafe fn rebuild_cached_elements(&mut self, view: &AnyObject, slot: &Arc<WakeSlot>) {
         let descs = self.adapter.elements();
+        let groups = self.adapter.groups();
         let arr = NSMutableArray::with_capacity(descs.len());
+        // Open groups, innermost last: (end, container, its frame's origin, its children).
+        let mut open: Vec<(usize, Retained<AnyObject>, (f64, f64), Retained<NSMutableArray>)> =
+            Vec::new();
+        let mut next_group = 0;
+        let mut live_groups = FxHashSet::default();
         self.live_ids.clear();
         self.live_ids.reserve(descs.len());
         self.elements_by_node
             .reserve(descs.len().saturating_sub(self.elements_by_node.len()));
-        for desc in descs {
+        for (at, desc) in descs.iter().enumerate() {
+            while open.last().is_some_and(|g| g.0 <= at) {
+                close_group(&mut open, &arr);
+            }
+            while let Some(group) = groups.get(next_group).filter(|g| g.start == at) {
+                next_group += 1;
+                live_groups.insert(group.node_id.0);
+                let (parent, origin) = open
+                    .last()
+                    .map_or((view, (0.0, 0.0)), |g| (&*g.1, g.2));
+                let container = match self.groups_by_node.get(&group.node_id.0) {
+                    Some(el) => Some(el.clone()),
+                    // SAFETY: `parent` is a live `RuneView` or group container on the main thread.
+                    None => unsafe { element::allocate_group(parent) },
+                };
+                let Some(container) = container else { continue };
+                // SAFETY: `container` is a live `UIAccessibilityElement` on the main thread.
+                unsafe {
+                    element::configure_group(&container, parent, group, relative(group.frame, origin));
+                }
+                self.groups_by_node.insert(group.node_id.0, container.clone());
+                open.push((
+                    group.end,
+                    container,
+                    (group.frame.x, group.frame.y),
+                    NSMutableArray::with_capacity(group.end - group.start),
+                ));
+            }
             self.live_ids.insert(desc.node_id.0);
             let needs_alloc = match self.elements_by_node.get(&desc.node_id.0) {
                 // SAFETY: `el` is a live accessibility element owned by `elements_by_node`.
@@ -324,11 +361,21 @@ impl IosAccessibilityHost {
                 self.elements_by_node.insert(desc.node_id.0, fresh);
             }
             if let Some(el) = self.elements_by_node.get(&desc.node_id.0) {
-                // SAFETY: `el` is a live `RuneAccessibilityElement` owned by `elements_by_node`.
-                unsafe { element::configure_element(el, slot, desc) };
-                arr.add_object(el);
+                let (container, origin, into) = open
+                    .last()
+                    .map_or((view, (0.0, 0.0), &*arr), |g| (&*g.1, g.2, &*g.3));
+                // SAFETY: `el` is a live `RuneAccessibilityElement` owned by `elements_by_node`;
+                // `container` is the live view or group it is listed under.
+                unsafe {
+                    element::configure_element(el, slot, desc, container, relative(desc.frame, origin));
+                }
+                into.add_object(el);
             }
         }
+        while !open.is_empty() {
+            close_group(&mut open, &arr);
+        }
+        self.groups_by_node.retain(|id, _| live_groups.contains(id));
         let live_ids = &self.live_ids;
         self.elements_by_node.retain(|id, el| {
             let keep = live_ids.contains(id);
@@ -381,6 +428,27 @@ impl IosAccessibilityHost {
         }
         out
     }
+}
+
+/// `frame` (in `RuneView` points) relative to its container's origin, which is what
+/// `accessibilityFrameInContainerSpace` takes under a group.
+fn relative(frame: IosFrame, origin: (f64, f64)) -> IosFrame {
+    IosFrame::new(frame.x - origin.0, frame.y - origin.1, frame.width, frame.height)
+}
+
+/// Hands the innermost open group its children and lists it in its parent (or the top array).
+fn close_group(
+    open: &mut Vec<(usize, Retained<AnyObject>, (f64, f64), Retained<NSMutableArray>)>,
+    top: &NSMutableArray,
+) {
+    let Some((_, container, _, children)) = open.pop() else {
+        return;
+    };
+    // SAFETY: main-thread UIKit setter on a live `UIAccessibilityElement` with a live array.
+    unsafe {
+        let _: () = rune_objc::msg_send![&*container, setAccessibilityElements: children.as_objc_ptr()];
+    }
+    open.last().map_or(top, |g| &*g.3).add_object(&container);
 }
 
 impl Drop for IosAccessibilityHost {
