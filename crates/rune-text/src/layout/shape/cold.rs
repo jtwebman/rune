@@ -236,7 +236,7 @@ impl TextSystem {
         let mono = mono_stack.as_ref().map_or(&[][..], crate::layout::shape_styles::FamilyStack::as_slice);
         let mono_tail_len = mono_stack.as_ref().map_or(0, crate::layout::shape_styles::FamilyStack::tail_len);
         self.route_stacks(
-            scratch, &mono_spans, sans, sans_stack.tail_len(), mono, mono_tail_len,
+            text, scratch, &mono_spans, sans, sans_stack.tail_len(), mono, mono_tail_len,
             &keyboard_families,
         );
         let (extra_emoji_stacks, extra_emoji_routed) = self.route_emoji_stacks(

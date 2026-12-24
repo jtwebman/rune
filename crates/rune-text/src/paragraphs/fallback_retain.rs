@@ -166,8 +166,10 @@ pub(super) fn is_paragraph_base_clean(layout: &BrokenParagraph, words: &str, pri
         if words.chars().any(|c| c == '\u{2029}' || crate::fonts::needs_no_font(c)) {
             return false;
         }
+        // Text emoji routes are left out: their stack starts with the families before `emoji`, so
+        // when the primary face maps every character (checked below) it draws them either way.
         let mut routes = Vec::new();
-        crate::fonts::fallback::routes_into(words, true, &mut routes);
+        crate::fonts::fallback::routes_into(words, false, &mut routes);
         if !routes.is_empty() {
             return false;
         }

@@ -524,6 +524,7 @@ impl TextSystem {
     #[allow(clippy::too_many_arguments)]
     pub(super) fn route_stacks(
         &self,
+        text: &str,
         scratch: &mut ShapeScratch,
         mono_spans: &SpanMap<()>,
         sans: &[FontFamilyName<'static>],
@@ -545,6 +546,7 @@ impl TextSystem {
         }
         scratch.stack_primary_lens = [0; 8];
         scratch.routed.clear();
+        let mut text_emoji_face = [None; 2];
         for (range, route) in &scratch.routes {
             let mono_span = mono_spans.overlaps(range.clone());
             match *route {
@@ -590,6 +592,7 @@ impl TextSystem {
                         if emoji.is_empty() || !face_ready {
                             continue;
                         }
+                        text_emoji_face[mono_span as usize] = self.text_emoji_face(&base[..at]);
                         scratch.stacks[stack].extend(
                             base[..at]
                                 .iter()
@@ -598,6 +601,11 @@ impl TextSystem {
                                 .chain(base[at + 1..].iter().cloned()),
                         );
                         scratch.stack_primary_lens[stack] = scratch.stacks[stack].len().saturating_sub(base_tail);
+                    }
+                    // A grapheme every face of the first family before `emoji` maps draws from that
+                    // face on either stack: left unrouted, its paragraph keeps the fast paths.
+                    if text_emoji_face[mono_span as usize].is_some_and(|id| self.family_maps_all(id, &text[range.clone()])) {
+                        continue;
                     }
                     scratch.routed.push((range.clone(), stack));
                 }
@@ -717,6 +725,30 @@ impl TextSystem {
         } else {
             self.mono_tab_widening_for_keep(&tabs, spans, flat_styles, style, scale, keep)
         }
+    }
+
+    /// The first registered family of `families` (those before `emoji` in a list), unless a generic
+    /// comes first: a text emoji it maps draws from it with or without its route.
+    pub(super) fn text_emoji_face(&self, families: &[FontFamilyName<'_>]) -> Option<FamilyId> {
+        families
+            .iter()
+            .map_while(|f| match f {
+                FontFamilyName::Named(name) => Some(name),
+                FontFamilyName::Generic(_) => None,
+            })
+            .find_map(|name| self.font_state.family_aliases.resolve_id(&self.font_state.fonts, name))
+    }
+
+    /// Whether every face of family `id` maps every character of `text`.
+    pub(super) fn family_maps_all(&self, id: FamilyId, text: &str) -> bool {
+        self.font_state.fonts.family(id).is_some_and(|fam| {
+            !fam.fonts().is_empty()
+                && fam.fonts().iter().all(|face| {
+                    face.charmap_index().charmap(face.blob().as_ref()).is_some_and(|map| {
+                        text.chars().all(|ch| map.map(ch).is_some_and(|gid| gid != 0))
+                    })
+                })
+        })
     }
 
     /// Populates fallback routes (`Math`/`Emoji`/`Keyboard`/`TextEmoji`) for non-ASCII `text`,
