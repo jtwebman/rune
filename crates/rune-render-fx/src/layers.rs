@@ -7,6 +7,7 @@ pub mod bindings;
 pub mod blur_atlas;
 pub mod cutout;
 pub mod descriptor;
+pub mod difference;
 pub mod drop_shadow;
 pub mod encode;
 pub mod filter;
@@ -61,6 +62,8 @@ pub struct Layers {
     pub mip_sampler: Option<rune_gpu::Sampler>,
     pub mipmap_gen: Option<std::sync::Mutex<rune_gpu::MipmapGenerator>>,
     pub mask: Option<mask::MaskPipelines>,
+    /// Built the first frame a layer composites with a blend mode that reads the backdrop.
+    pub difference: Option<difference::DifferencePipelines>,
     pub cutout: Option<cutout::InlineCutoutPipelines>,
     pub inline_cutouts: Vec<cutout::InlineCutoutDraw>,
     pub motion_blur: Option<motion_blur::MotionBlurPipelines>,
@@ -496,6 +499,7 @@ impl Default for Layers {
             mip_sampler: None,
             mipmap_gen: None,
             mask: None,
+            difference: None,
             cutout: None,
             inline_cutouts: Vec::new(),
             motion_blur: None,

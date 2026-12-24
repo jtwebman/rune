@@ -137,3 +137,13 @@ fn bgra_u8_matches_unorm_math_across_every_mode_and_handles_non_finite() {
         }
     }
 }
+#[test]
+fn difference_is_the_absolute_gap_over_opaque_and_source_over_on_alpha() {
+    let d = [0.2, 0.9, 0.5, 1.0];
+    let white = [1.0, 1.0, 1.0, 1.0];
+    assert!(approx4(BlendMode::Difference.blend_premul_f32(white, d), [0.8, 0.1, 0.5, 1.0], 1e-6));
+    let half_red = [0.3, 0.0, 0.0, 0.5];
+    assert!(approx4(BlendMode::Difference.blend_premul_f32(half_red, d), [0.3, 0.9, 0.5, 1.0], 1e-6));
+    assert!(BlendMode::Difference.reads_backdrop());
+    assert!(!BlendMode::ALL.iter().any(|m| *m != BlendMode::Difference && m.reads_backdrop()));
+}

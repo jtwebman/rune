@@ -107,6 +107,15 @@ pub fn blend_mode_state(mode: BlendMode) -> rune_gpu::BlendState {
             };
             rune_gpu::BlendState { color: c, alpha: c }
         }
+        // Exclusion: the fallback when the pass cannot copy the backdrop the shader reads.
+        BlendMode::Difference => rune_gpu::BlendState {
+            color: rune_gpu::BlendComponent {
+                src_factor: rune_gpu::BlendFactor::OneMinusDst,
+                dst_factor: rune_gpu::BlendFactor::OneMinusSrc,
+                operation: rune_gpu::BlendOperation::Add,
+            },
+            alpha: PREMUL_ALPHA_OVER,
+        },
     }
 }
 
