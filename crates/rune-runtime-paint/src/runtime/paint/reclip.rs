@@ -72,19 +72,21 @@ use crate::runtime::rect::intersect;
 
 /// True when visible outer-clip or fade-origin reuse is unsafe because `round_clip_corners`
 /// (`fade[3]`) or a moving faded edge in `pack_fade` (`fade[2]`) couples emitted instance metadata
-/// to the clip rect. `pack_fade` computes each edge independently from `clip[e]`, `width[e]`, and
+/// to the clip rect, unless `round_rides` (`ShiftPlan::round_rides`: the mask moved with the subtree
+/// and the clip, so each instance's clip and corners keep their relation). `pack_fade` computes each edge independently from `clip[e]`, `width[e]`, and
 /// `origin[e]`, so an orthogonal fade stays reusable, and a moving faded edge stays bit-exact when
 /// the subtree has no inner clip or layer and `clip[e] == origin[e]` on both frames (`distance == 0`)
 /// while `shift::plan` keeps `sr.bounds` strictly clear of both old and new fade bands.
 #[cfg_attr(not(target_arch = "wasm32"), inline(always))]
 #[doc(hidden)] pub fn blocked_by_mask_or_fade(
     pcold: &InhCold,
+    round_rides: bool,
     (old_c, new_c): ([f32; 4], [f32; 4]),
     (old_pc, new_pc): ([f32; 4], [f32; 4]),
     (old_fo, old_pfo): ([f32; 4], [f32; 4]),
     no_inner_clip_or_layer: bool,
 ) -> bool {
-    if pcold.rounded.is_some() {
+    if pcold.rounded.is_some() && !round_rides {
         return true;
     }
     (0..4).any(|e| {

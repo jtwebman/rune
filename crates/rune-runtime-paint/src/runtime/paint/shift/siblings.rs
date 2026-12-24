@@ -333,6 +333,7 @@ fn cold_or_default(inh_cold: &[InhCold], idx: u32) -> Option<&InhCold> {
                 || ((plan.clip_changed || plan.fade_origin_changed)
                     && (super::super::reclip::blocked_by_mask_or_fade(
                         pcold,
+                        false,
                         (plan.old_outer_clip, plan.outer_clip),
                         (plan.old_outer_paint_clip, plan.outer_paint_clip),
                         (old_fade_origin, old_paint_fade_origin),
@@ -344,6 +345,7 @@ fn cold_or_default(inh_cold: &[InhCold], idx: u32) -> Option<&InhCold> {
                 || !contain::visible_safe_bounds(
                     sr_next,
                     pcold,
+                    pcold.rounded,
                     (prev_vp, cur_vp),
                     (plan.old_outer_clip, plan.old_outer_paint_clip),
                     (plan.outer_clip, plan.outer_paint_clip),

@@ -347,6 +347,7 @@ fn recompute_shifted_hit_y_clamps_hidden_group_to_parent_group_rect() {
         growth_bottom_changed: false,
         growth_bottom_base_xor: 0,
         eff_opacity_base_xor: 0,
+        round_rides: false, anchors_ride: false,
     };
 
     fn direct_view(_: &(), _: &mut Cx<()>) -> El {

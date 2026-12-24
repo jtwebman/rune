@@ -137,6 +137,48 @@ fn hash_f32s(h: &mut rune_motion::Fx, v: &[f32]) {
     if m == 0 { 1 } else { m }
 }
 
+/// Deterministic, order-independent 64-bit XOR mask for the rect of `InhCold::rounded` folded
+/// into `inh_base`, so a scroll that carries the mask along with a kept subtree can unmask it
+/// (`mix_round_mask(old) ^ mix_round_mask(new)`) and check the move itself. `None` maps to `0`;
+/// any rect hashes with domain tag `0x72` and clamps `0 -> 1`.
+#[inline(always)]
+#[doc(hidden)] pub fn mix_round_mask(rounded: Option<([f32; 4], [f32; 4])>) -> u64 {
+    let Some((mask, _)) = rounded else { return 0 };
+    let mut h = rune_motion::Fx::default();
+    h.write_u8(0x72);
+    hash_f32s(&mut h, &mask);
+    let m = h.finish();
+    if m == 0 { 1 } else { m }
+}
+
+/// Deterministic 64-bit XOR mask for where the scales above a node pivot (`InhCold::anchor`,
+/// `anchor_to`, the anchors in `still` and `held`, and `exact_anchor_y` / `exact_anchor_to_y`),
+/// folded into `inh_base`: these sit in window coordinates, so a scroll that carries a scaled
+/// subtree moves them, and `shift::plan` unmasks them (`mix_scale_anchors(old) ^
+/// mix_scale_anchors(new)`) to check the move itself. Domain tag `0x73`; clamps `0 -> 1`.
+#[inline]
+#[doc(hidden)] pub fn mix_scale_anchors(c: &InhCold) -> u64 {
+    let mut h = rune_motion::Fx::default();
+    h.write_u8(0x73);
+    hash_f32s(&mut h, &c.anchor);
+    hash_f32s(&mut h, &c.anchor_to);
+    hash_f32s(&mut h, &c.still.1);
+    hash_f32s(&mut h, &c.still.2);
+    hash_f32s(&mut h, &c.held.1);
+    hash_f32s(&mut h, &c.held.2);
+    for v in [c.exact_anchor_y, c.exact_anchor_to_y] {
+        h.write_u64(if v == 0.0 { 0 } else { v.to_bits() });
+    }
+    let m = h.finish();
+    if m == 0 { 1 } else { m }
+}
+
+/// [`mix_scale_anchors`] as `inh_base_key` folds it: `0` for a cold that hashes as base-default.
+#[inline]
+#[doc(hidden)] pub fn scale_anchors_mix(c: &InhCold) -> u64 {
+    if c.is_base_default_sans_clip_spill() { 0 } else { mix_scale_anchors(c) }
+}
+
 /// The translation-invariant base bits of what a node inherits (the second element of
 /// [`inh_keys`]). Hashes `cold` and `m` by value (never by handle index) and skips cold hashing
 /// when `is_default_cold`.
@@ -169,8 +211,6 @@ fn hash_f32s(h: &mut rune_motion::Fx, v: &[f32]) {
                 | (u8::from(c.screen_units.non_scaling_strokes) << 4)
                 | (u8::from(c.screen_units.screen_text) << 5),
         );
-        hash_f32s(&mut h, &c.anchor);
-        hash_f32s(&mut h, &c.anchor_to);
         hash_f32s(&mut h, &c.cover);
         hash_f32s(&mut h, &c.press_off_by);
         hash_f32s(&mut h, &[c.snap_steady[1], c.snap_contain[1]]);
@@ -195,11 +235,11 @@ fn hash_f32s(h: &mut rune_motion::Fx, v: &[f32]) {
                 h.write_u64(if v == 0.0 { 0 } else { v.to_bits() });
             }
         }
-        for v in [c.snap_phase_err, c.snap_phase_exact, c.exact_anchor_y, c.exact_anchor_to_y] {
+        for v in [c.snap_phase_err, c.snap_phase_exact] {
             h.write_u64(if v == 0.0 { 0 } else { v.to_bits() });
         }
         match c.rounded {
-            Some((a, b)) => { h.write_u8(1); hash_f32s(&mut h, &a); hash_f32s(&mut h, &b); }
+            Some((_, radii)) => { h.write_u8(1); hash_f32s(&mut h, &radii); }
             None => h.write_u8(0),
         }
         match c.outer {
@@ -215,19 +255,15 @@ fn hash_f32s(h: &mut rune_motion::Fx, v: &[f32]) {
             None => h.write_u8(0),
         }
         h.write_u8(u8::from(c.smart_invert_exempt));
-        hash_f32s(&mut h, &[c.still.0]);
-        hash_f32s(&mut h, &c.still.1);
-        hash_f32s(&mut h, &c.still.2);
-        hash_f32s(&mut h, &[c.held.0]);
-        hash_f32s(&mut h, &c.held.1);
-        hash_f32s(&mut h, &c.held.2);
+        hash_f32s(&mut h, &[c.still.0, c.held.0]);
         h.write_u32(c.snap_layer);
         match &c.snap_parent {
             Some(sp) => { h.write_u8(1); sp.hash_bits(&mut h); }
             None => h.write_u8(0),
         }
     }
-    let base_no_rigid = h.finish() ^ mix_growth_bottom(c.growth_bottom) ^ mix_eff_opacity(p.opacity, m.hit_opacity);
+    let anchors = if base_default { 0 } else { mix_scale_anchors(c) };
+    let base_no_rigid = h.finish() ^ mix_growth_bottom(c.growth_bottom) ^ mix_eff_opacity(p.opacity, m.hit_opacity) ^ mix_round_mask(c.rounded) ^ anchors;
     mix_rigid_glide(base_no_rigid, c.rigid_gliding, c.rigid_corr)
 }
 
