@@ -109,6 +109,12 @@ impl LookupKey<ShapePlanKey> for ShapePlanKeyRef<'_> {
     }
 }
 
+/// Joined scripts take no letter spacing, as Skia's `Run::isCursiveScript`
+/// (<https://github.com/google/skia/blob/main/modules/skparagraph/src/Run.cpp>).
+fn is_cursive(script: Script) -> bool {
+    matches!(&script.to_bytes(), b"Arab" | b"Rohg" | b"Mand" | b"Mong" | b"Nkoo" | b"Phag" | b"Syrc")
+}
+
 pub(super) struct RunContext<'a, 'b, 'c, 'd> {
     pub(super) text: &'a str,
     pub(super) analysis: &'a Analysis,
@@ -338,9 +344,16 @@ impl Shaper {
             self.last_ascii_table = Some((Arc::clone(table), ctx.style.font_size / upem));
         }
         let metrics_index = builder.intern_metrics(metrics);
+        let unspaced;
+        let style = if ctx.style.letter_spacing != 0.0 && is_cursive(ctx.script) {
+            unspaced = SpanInput { letter_spacing: 0.0, ..ctx.style.clone() };
+            &unspaced
+        } else {
+            ctx.style
+        };
         emit_shaped_run(
             builder, ctx.text, ctx.byte_range.clone(), ctx.char_range.clone(),
-            ctx.analysis.char_info(), ctx.flattened.char_style_indices, ctx.style,
+            ctx.analysis.char_info(), ctx.flattened.char_style_indices, style,
             ctx.run_style_idx, ctx.face_id, metrics_index, upem, ctx.bidi_level, ctx.is_emoji,
             gbuf.glyph_infos(), gbuf.glyph_positions(), coords, &mut self.char_bytes_scratch,
         );

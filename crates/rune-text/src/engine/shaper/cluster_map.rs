@@ -190,8 +190,8 @@ pub(super) use super::face_select::{FaceBucketCache, select_face_for_cluster_cac
 
 /// Emits a `rune-font`-shaped run into `builder`, splitting multi-grapheme ligatures in both LTR
 /// and RTL (cluster `0` owns glyphs; clusters `0..g` share `1/g` advance; `1..g` carry
-/// `LIGATURE_CONT`), preserving zero-glyph ignorable runs, applying `letter_spacing` (skipping
-/// zero-width format controls) and `word_spacing`, and zeroing newlines.
+/// `LIGATURE_CONT`), preserving zero-glyph ignorable runs, applying `letter_spacing` once per
+/// glyph (skipping zero-width format controls) and `word_spacing`, and zeroing newlines.
 #[allow(clippy::too_many_arguments)]
 pub fn emit_shaped_run(
     builder: &mut ShapedParagraphBuilder,
@@ -328,7 +328,8 @@ fn emit_shaped_slice(
                 && !is_zero_width_format_control(first_ch)
                 && !(lg_start == lg_end && is_default_ignorable(first_ch))
             {
-                extra += style.letter_spacing;
+                // Per glyph, as Skia's `Run::addLetterSpacesEvenly`: a Thai mark spaces too.
+                extra += style.letter_spacing * (lg_end - lg_start).max(1) as f32;
             }
             if style.word_spacing != 0.0 && first_info.whitespace.is_space_or_nbsp() {
                 extra += style.word_spacing;
