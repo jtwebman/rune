@@ -71,7 +71,7 @@ impl LayerSnap {
 
     #[inline]
     #[doc(hidden)] pub fn hash_base_bits(&self, h: &mut impl std::hash::Hasher) {
-        for v in [self.to, self.near, self.rigid[1], self.shift[1], self.shift_y] {
+        for v in [self.to, self.near, self.shift_y] {
             h.write_u32(v.to_bits());
         }
         for (map, w) in self.outs {
@@ -82,10 +82,42 @@ impl LayerSnap {
         }
     }
 
+    /// XOR mask for the vertical `rigid` and `shift`, which a scroll carrying the layer moves:
+    /// folded into `inh_base` outside the layer fold, so `shift::plan` can unmask and check them.
+    #[inline]
+    #[doc(hidden)] pub fn y_mix(&self) -> u64 {
+        let mut h = rune_motion::Fx::default();
+        std::hash::Hasher::write_u8(&mut h, 0x79);
+        std::hash::Hasher::write_u64(&mut h, u64::from(self.rigid[1].to_bits()) | (u64::from(self.shift[1].to_bits()) << 32));
+        let m = std::hash::Hasher::finish(&h);
+        if m == 0 { 1 } else { m }
+    }
+
+    /// Settled on both frames with identical snap state, and the layer itself carried down by a
+    /// vertical scroll with the subtree under it: rigid Y by `ddy_px`, shift Y by `shift_y` (integer
+    /// px), the shift staying the rounded rigid; X untouched.
+    #[inline]
+    #[doc(hidden)] pub fn moved_y_ok(&self, prev: &Self, ddy_px: f32, shift_y: f32) -> bool {
+        self.is_settled()
+            && prev.is_settled()
+            && self.near.to_bits() == prev.near.to_bits()
+            && self.shift_y.to_bits() == prev.shift_y.to_bits()
+            && self.rigid[0].to_bits() == prev.rigid[0].to_bits()
+            && self.shift[0].to_bits() == prev.shift[0].to_bits()
+            && shift_y != 0.0
+            && shift_y == shift_y.trunc()
+            && self.rigid[1] == prev.rigid[1] + ddy_px
+            && self.shift[1] == prev.shift[1] + shift_y
+            && (self.shift[1] - round(self.rigid[1])).abs() <= RIGID_EPS
+            && (prev.shift[1] - round(prev.rigid[1])).abs() <= RIGID_EPS
+    }
+
     #[cfg(any(test, feature = "test-helpers"))]
     #[inline]
     #[doc(hidden)] pub fn hash_bits(&self, h: &mut impl std::hash::Hasher) {
         self.hash_base_bits(h);
+        h.write_u32(self.rigid[1].to_bits());
+        h.write_u32(self.shift[1].to_bits());
         h.write_u32(self.rigid[0].to_bits());
         h.write_u32(self.shift[0].to_bits());
     }

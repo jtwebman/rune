@@ -383,6 +383,32 @@ impl Glides {
         }
     }
 
+    /// [`LayerSnap::y_mix`] of `layer` this pass, or `0` when unlayered.
+    #[inline]
+    #[doc(hidden)] pub fn layer_y_mix(&self, layer: u32) -> u64 {
+        layer.checked_sub(1).and_then(|i| self.now.get(i as usize)).map_or(0, LayerSnap::y_mix)
+    }
+
+    /// `layer_y_mix` of `layer` in the previous pass XOR this pass (`0` when either is missing).
+    #[inline]
+    #[doc(hidden)] pub fn layer_y_mix_xor(&self, layer: u32) -> u64 {
+        let Some(idx) = layer.checked_sub(1).map(|i| i as usize) else { return 0 };
+        match (self.now.get(idx), self.prev_now.get(idx)) {
+            (Some(cur), Some(prev)) => cur.y_mix() ^ prev.y_mix(),
+            _ => 0,
+        }
+    }
+
+    /// [`LayerSnap::moved_y_ok`] for `layer` against the previous pass.
+    #[inline]
+    #[doc(hidden)] pub fn layer_moved_y_ok(&self, layer: u32, ddy_px: f32, shift_y: f32) -> bool {
+        let Some(idx) = layer.checked_sub(1).map(|i| i as usize) else { return false };
+        match (self.now.get(idx), self.prev_now.get(idx)) {
+            (Some(cur), Some(prev)) => cur.moved_y_ok(prev, ddy_px, shift_y),
+            _ => false,
+        }
+    }
+
     /// Horizontal `[rigid[0], shift[0]]` of `layer` (or `[0.0; 2]` when unlayered) for `inh_full`.
     #[inline]
     #[doc(hidden)] pub fn layer_snap_x(&self, layer: u32) -> [f32; 2] {

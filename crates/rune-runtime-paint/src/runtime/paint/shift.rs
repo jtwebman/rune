@@ -131,6 +131,7 @@ impl Default for ShiftRec {
     #[doc(hidden)] pub m: f32,
     #[doc(hidden)] pub visible: bool,
     #[doc(hidden)] pub can_snap: bool,
+    /// It snaps through a moving pose: a glide, or a scaled layer that has not settled.
     #[doc(hidden)] pub gliding: bool,
     #[doc(hidden)] pub isolate: bool,
     #[doc(hidden)] pub unmasked: bool,
@@ -193,6 +194,12 @@ impl Default for ShiftRec {
     /// XOR delta for `inh_base` (`growth_bottom`, plus `rigid_glide_mask` and `mix_eff_opacity`).
     #[doc(hidden)] pub growth_bottom_base_xor: u64,
     #[doc(hidden)] pub eff_opacity_base_xor: u64,
+    /// The inherited `InhCold::rounded` mask moved with this subtree: each edge by the shift, or
+    /// along with the outer paint clip it sits on, so replay moves it the same way.
+    #[doc(hidden)] pub round_rides: bool,
+    /// The anchors of the scales above this subtree moved with it, so replay hands every node
+    /// its parent's new anchors.
+    #[doc(hidden)] pub anchors_ride: bool,
 }
 
 #[inline(always)]
@@ -376,14 +383,18 @@ fn mark_own_inh_handle_chain(tree: &crate::runtime::types::TreeState, shift: &mu
         None => (pinh_clip, pinh_paint_clip, &InhCold::DEFAULT, None),
     };
     let is_offscreen = (sr.flags & ANY_SEEN) == 0;
+    let round_xor = plan_helpers::round_mask_xor(old_entering_cold.rounded, pcold.rounded);
+    let anchor_xor = inh::scale_anchors_mix(old_entering_cold) ^ inh::scale_anchors_mix(pcold);
+    let layer_xor = if pcold.snap_layer != 0 && pcold.snap_layer == old_entering_cold.snap_layer { rt.paint.pixel_snap.or_init().layer_y_mix_xor(pcold.snap_layer) } else { 0 };
     let (growth_bottom_changed, rigid_glide_changed, growth_bottom_base_xor, eff_opacity_base_xor) = contain::match_shift_base(
-        sr.inh_base, inh_base, is_offscreen || (sr.flags & HAS_ATLAS_GLYPH) == 0,
+        sr.inh_base ^ round_xor ^ anchor_xor ^ layer_xor, inh_base, is_offscreen || (sr.flags & HAS_ATLAS_GLYPH) == 0,
         (old_entering_cold.growth_bottom, pcold.growth_bottom),
         ((old_entering_cold.rigid_gliding, old_entering_cold.rigid_corr), (pcold.rigid_gliding, pcold.rigid_corr)),
         old_parent_h, pinh, (&k.inh_mods, &rt.paint.inh_mods),
     )?;
     let pmod = rt.paint.inh_mod_of(pinh);
-    if !plan_helpers::pinh_can_shift(pmod, pinh, pcold)
+    // Under a scale, only a subtree whose scale's pivot moved with it (checked below) shifts.
+    if !plan_helpers::pinh_can_shift(pmod, pinh, pcold, anchor_xor != 0 && pcold.snap_layer != 0 && pinh.scale_motion == ScaleMotion::Still)
         || (rt.tree.has_sticky && rt.scroll.holding() && plan_helpers::touches_scroll_hold(rt, k, i))
     {
         return None;
@@ -483,6 +494,18 @@ fn mark_own_inh_handle_chain(tree: &crate::runtime::types::TreeState, shift: &mu
     if !shift_x.is_finite() || !shift_y.is_finite() {
         return None;
     }
+    let round_rides = round_xor != 0;
+    let anchors_ride = anchor_xor != 0;
+    // Off screen a scaled subtree is not snapped, and deep in a scroll at non-pow2 scales its rects
+    // come from the compensated pose, so in neither case do they shift exactly.
+    if anchors_ride && (is_offscreen || has_scroll_err || !plan_helpers::scale_anchors_ride(old_entering_cold, pcold, ddx, ddy, s)) {
+        return None;
+    }
+    if round_rides
+        && !plan_helpers::round_mask_rides(old_entering_cold.rounded, pcold.rounded, (old_outer_paint_clip, pinh_paint_clip), shift_x, shift_y)
+    {
+        return None;
+    }
     if !is_offscreen
         && !plan_helpers::visible_rigid_shift_ok(
             rt, sr, pcold, (old_cold, old_entering_cold),
@@ -544,7 +567,7 @@ fn mark_own_inh_handle_chain(tree: &crate::runtime::types::TreeState, shift: &mu
             || (recompute_drawn_y && (sr.flags & HAS_UNBOXED_SHAPE) != 0)
             || ((sr.flags & INNER_ROUND) != 0 && (sr.flags & HAS_TEXT_FADE) != 0)
             || ((clip_changed || fade_origin_changed)
-                && (super::reclip::blocked_by_mask_or_fade(pcold, (old_outer_clip, pinh_clip), (old_outer_paint_clip, vis_clip), (old_fade_origin, old_paint_fade_origin), no_inner_clip_or_layer)
+                && (super::reclip::blocked_by_mask_or_fade(pcold, round_rides, (old_outer_clip, pinh_clip), (old_outer_paint_clip, vis_clip), (old_fade_origin, old_paint_fade_origin), no_inner_clip_or_layer)
                     || (clip_changed && (sr.flags & (HAS_LAYER | INNER_ROUND)) != 0 && layers::has_open_edge(old_outer_paint_clip))))
         {
             return None;
@@ -554,7 +577,7 @@ fn mark_own_inh_handle_chain(tree: &crate::runtime::types::TreeState, shift: &mu
             // fades (where `pack_fade` clamps offset to 1.0 identically before and after the shift)
             // and of inherited rounded-clip corner arcs; only nested layers or a moving outer clip
             // still block `INNER_CLIP` under an inherited rounded mask.
-            if pcold.rounded.is_some() && ((sr.flags & HAS_LAYER) != 0 || clip_changed) {
+            if pcold.rounded.is_some() && ((sr.flags & HAS_LAYER) != 0 || (clip_changed && !round_rides)) {
                 return None;
             }
             if (sr.flags & CLIP_HIT) != 0 && (shift_x != ddx_px || shift_y != ddy_px) {
@@ -562,7 +585,7 @@ fn mark_own_inh_handle_chain(tree: &crate::runtime::types::TreeState, shift: &mu
             }
         }
         let edge_clipped = if contain::visible_safe_bounds(
-            sr, pcold, (prev_vp, vp),
+            sr, pcold, if round_rides { old_entering_cold.rounded } else { pcold.rounded }, (prev_vp, vp),
             (old_outer_clip, old_outer_paint_clip),
             (pinh_clip, vis_clip),
             (old_fade_origin, old_paint_fade_origin),
@@ -630,6 +653,8 @@ fn mark_own_inh_handle_chain(tree: &crate::runtime::types::TreeState, shift: &mu
         growth_bottom_changed,
         growth_bottom_base_xor,
         eff_opacity_base_xor,
+        round_rides,
+        anchors_ride,
     })
 }
 
@@ -733,7 +758,7 @@ fn offscreen_still_hidden(
         return false;
     }
     contain::visible_safe_bounds(
-        sr, pcold, (prev_vp, cur_vp),
+        sr, pcold, pcold.rounded, (prev_vp, cur_vp),
         (pinh_clip, vis_clip), (pinh_clip, vis_clip),
         (pcold.fade_origin, pcold.paint_fade_origin),
         (false, false, vp_edges),
