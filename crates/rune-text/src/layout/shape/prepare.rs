@@ -543,7 +543,7 @@ impl TextSystem {
         for s in &mut scratch.stacks {
             s.clear();
         }
-        scratch.stack_primary_lens = [0; 6];
+        scratch.stack_primary_lens = [0; 8];
         scratch.routed.clear();
         for (range, route) in &scratch.routes {
             let mono_span = mono_spans.overlaps(range.clone());
@@ -571,6 +571,36 @@ impl TextSystem {
                     scratch.routed.push((range.clone(), stack));
                 }
                 Route::Emoji => {}
+                Route::TextEmoji => {
+                    let stack = ROUTE_TEXT_EMOJI_STACK + mono_span as usize;
+                    if scratch.stacks[stack].is_empty() {
+                        let (base, base_tail) = if mono_span { (mono, mono_tail_len) } else { (sans, sans_tail_len) };
+                        let emoji = self.font_state.fallback_emoji_families();
+                        let Some(at) = base.iter().position(|f| *f == FontFamilyName::Generic(crate::fonts::locale::GenericFamily::Emoji)) else {
+                            continue;
+                        };
+                        // While no family before `emoji` is registered (a face still loading),
+                        // the text form stays, as it would once that face has the character.
+                        let face_ready = base[..at].iter().any(|f| match f {
+                            FontFamilyName::Named(name) => {
+                                self.font_state.family_aliases.resolve_id(&self.font_state.fonts, name).is_some()
+                            }
+                            FontFamilyName::Generic(g) => !self.font_state.fonts.generic_families(*g).is_empty(),
+                        });
+                        if emoji.is_empty() || !face_ready {
+                            continue;
+                        }
+                        scratch.stacks[stack].extend(
+                            base[..at]
+                                .iter()
+                                .cloned()
+                                .chain(emoji.iter().map(|&name| FontFamilyName::Named(std::borrow::Cow::Borrowed(name))))
+                                .chain(base[at + 1..].iter().cloned()),
+                        );
+                        scratch.stack_primary_lens[stack] = scratch.stacks[stack].len().saturating_sub(base_tail);
+                    }
+                    scratch.routed.push((range.clone(), stack));
+                }
                 Route::Keyboard => {
                     if keyboard_families.is_empty() {
                         continue;
@@ -689,8 +719,9 @@ impl TextSystem {
         }
     }
 
-    /// Populates fallback routes (`Math`/`Emoji`/`Keyboard`) for non-ASCII `text`, stripping
-    /// keyboard routes where disallowed or overridden by named span families.
+    /// Populates fallback routes (`Math`/`Emoji`/`Keyboard`/`TextEmoji`) for non-ASCII `text`,
+    /// stripping keyboard routes where disallowed or overridden by named span families, and text
+    /// emoji routes under any span family (only the style's family list names `emoji`).
     pub(super) fn populate_non_ascii_routes(
         text: &str,
         family: Family,
@@ -698,9 +729,17 @@ impl TextSystem {
         flat_styles: &[crate::SpanStyle],
         scratch: &mut ShapeScratch,
     ) {
-        fallback::routes_into(text, &mut scratch.routes);
+        let text_emoji = matches!(family, Family::Named(list) if crate::named_list_uses_emoji(list));
+        fallback::routes_into(text, text_emoji, &mut scratch.routes);
         if !scratch.routes.is_empty() {
             scratch.dirty |= crate::layout::shape_styles::DIRTY_ROUTES;
+        }
+        if text_emoji && scratch.routes.iter().any(|(_, r)| *r == Route::TextEmoji) {
+            scratch.named_excluded.clear();
+            scratch.named_excluded.extend(
+                flat_styles.iter().filter(|s| s.span_family().is_some()).map(crate::SpanStyle::range),
+            );
+            fallback::strip_routes(&mut scratch.routes, Route::TextEmoji, &scratch.named_excluded);
         }
         if !allow_keyboard_route
             || matches!(family, Family::Mono | Family::SystemMono | Family::Named(_))
@@ -716,7 +755,7 @@ impl TextSystem {
                     .filter(|s| matches!(s.span_family(), Some(crate::SpanFamily::Named(_))))
                     .map(crate::SpanStyle::range),
             );
-            fallback::strip_keyboard_routes(&mut scratch.routes, &scratch.named_excluded);
+            fallback::strip_routes(&mut scratch.routes, Route::Keyboard, &scratch.named_excluded);
         }
     }
     pub(super) fn resolve_route_families(

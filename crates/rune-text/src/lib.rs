@@ -105,7 +105,7 @@ use {
     fonts::{
         families,
         system_fonts::{
-            self, LoadedFiles, family_list, named_list, named_list_uses_system_mono,
+            self, LoadedFiles, family_list, named_list, named_list_uses_emoji, named_list_uses_system_mono,
             names_system_mono,
         },
         trak::{Trak, font_trak},

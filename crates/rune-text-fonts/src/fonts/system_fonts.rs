@@ -74,7 +74,7 @@ pub use switch::{set_system_fonts, system_fonts_enabled};
 
 use family_names::{css_or_named, slot_resolves};
 pub use family_names::{
-    emoji_family_list, family_list, named_list, named_list_uses_system_mono, names_system_mono,
+    emoji_family_list, family_list, named_list, named_list_uses_emoji, named_list_uses_system_mono, names_system_mono,
     present_families,
 };
 #[cfg(test)]

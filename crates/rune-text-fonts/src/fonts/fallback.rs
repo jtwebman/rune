@@ -19,6 +19,10 @@ pub enum Route {
     /// `⇥`, `⇪`, ...): the platform's UI symbol face and proportional sans stack first, so inline
     /// code spans match prose and keycaps without shifting monospace/terminal grids or plain arrows.
     Keyboard,
+    /// An emoji with text presentation (`♥`, `☺`, `✈`, `©`, [`is_skia_emoji`]) in a style whose
+    /// family list names the CSS `emoji` generic: the families before `emoji`, then the colour
+    /// emoji font, as Skia's paragraph falls back for it.
+    TextEmoji,
 }
 
 // Math alphanumerics and other symbol blocks. Loaded only when a text has a character in
@@ -200,7 +204,19 @@ fn find_non_ascii(bytes: &[u8], from: usize) -> usize {
     bytes.len()
 }
 
-/// Populates `out` with routed byte ranges of `text`, merging neighbours on the same route.
+/// Whether Skia's paragraph sends grapheme `g` to the colour emoji font when the style's fonts
+/// lack it (`OneLineShaper::getEmojiSequenceStart`, <https://github.com/google/skia/blob/main/modules/skparagraph/src/OneLineShaper.cpp>):
+/// it starts with an `Emoji` character that is not an `Emoji_Component`, so `♥ ☺ ✈ ↔ ©` do and
+/// digits, `#`, `*` and spaces don't. Ignores `U+FE0E`, as Skia does.
+pub fn is_skia_emoji(g: &str) -> bool {
+    g.chars().next().is_some_and(|c| {
+        rune_unicode::is_emoji(c)
+            && !matches!(c as u32, 0x23 | 0x2A | 0x30..=0x39 | 0x1F1E6..=0x1F1FF | 0x1F3FB..=0x1F3FF | 0x1F9B0..=0x1F9B3)
+    })
+}
+
+/// Populates `out` with routed byte ranges of `text`, merging neighbours on the same route;
+/// `text_emoji` routes [`is_skia_emoji`] graphemes as [`Route::TextEmoji`].
 ///
 /// No ASCII-only grapheme can match `Route::Emoji`, `Route::Keyboard`, or `Route::Math`. Any run
 /// of two or more ASCII bytes resets UAX #29 lookbehind state (`Prepend`, `RI`, `ZWJ`, `InCB`) and
@@ -210,7 +226,7 @@ fn find_non_ascii(bytes: &[u8], from: usize) -> usize {
 /// 8-byte word loads restricts `grapheme_indices(true)` to slices spanning non-ASCII runs plus one
 /// leading/trailing ASCII byte of context (preserving keycaps such as `1\u{FE0F}\u{20E3}`,
 /// `FE0E`/`FE0F` variation selectors, and `Prepend + ASCII + Extend`).
-pub fn routes_into(text: &str, out: &mut Vec<(Range<usize>, Route)>) {
+pub fn routes_into(text: &str, text_emoji: bool, out: &mut Vec<(Range<usize>, Route)>) {
     out.clear();
     let bytes = text.as_bytes();
     let len = bytes.len();
@@ -254,6 +270,10 @@ pub fn routes_into(text: &str, out: &mut Vec<(Range<usize>, Route)>) {
                 push(start..start + g.len(), Route::Emoji);
                 continue;
             }
+            if text_emoji && is_skia_emoji(g) {
+                push(start..start + g.len(), Route::TextEmoji);
+                continue;
+            }
             if g.chars().any(is_keyboard_symbol) {
                 push(start..start + g.len(), Route::Keyboard);
                 continue;
@@ -271,20 +291,20 @@ pub fn routes_into(text: &str, out: &mut Vec<(Range<usize>, Route)>) {
 #[cfg(any(test, feature = "test-hooks"))]
 pub fn routes(text: &str) -> Vec<(Range<usize>, Route)> {
     let mut out = Vec::new();
-    routes_into(text, &mut out);
+    routes_into(text, false, &mut out);
     out
 }
 
-/// Removes or splits `Route::Keyboard` entries where they overlap sorted, disjoint `excluded`
-/// byte ranges (for example explicit `SpanFamily::Named(...)` overrides).
-pub fn strip_keyboard_routes(routes: &mut Vec<(Range<usize>, Route)>, excluded: &[Range<usize>]) {
-    if excluded.is_empty() || !routes.iter().any(|(_, r)| *r == Route::Keyboard) {
+/// Removes or splits `strip` entries where they overlap sorted, disjoint `excluded` byte ranges
+/// (for example explicit `SpanFamily::Named(...)` overrides).
+pub fn strip_routes(routes: &mut Vec<(Range<usize>, Route)>, strip: Route, excluded: &[Range<usize>]) {
+    if excluded.is_empty() || !routes.iter().any(|(_, r)| *r == strip) {
         return;
     }
     let prev = std::mem::take(routes);
     routes.reserve(prev.len());
     for (range, route) in prev {
-        if route != Route::Keyboard {
+        if route != strip {
             routes.push((range, route));
             continue;
         }
@@ -297,7 +317,7 @@ pub fn strip_keyboard_routes(routes: &mut Vec<(Range<usize>, Route)>, excluded: 
                 break;
             }
             if ex.start > cursor {
-                routes.push((cursor..ex.start, Route::Keyboard));
+                routes.push((cursor..ex.start, strip));
             }
             cursor = cursor.max(ex.end);
             if cursor >= range.end {
@@ -305,7 +325,7 @@ pub fn strip_keyboard_routes(routes: &mut Vec<(Range<usize>, Route)>, excluded: 
             }
         }
         if cursor < range.end {
-            routes.push((cursor..range.end, Route::Keyboard));
+            routes.push((cursor..range.end, strip));
         }
     }
 }

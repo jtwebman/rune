@@ -10,6 +10,14 @@ pub fn names_system_mono(list: &str) -> bool {
     FontFamilyName::parse_css_list(list).flatten().any(|f| f == FontFamilyName::Generic(crate::fonts::locale::GenericFamily::UiMonospace))
 }
 
+/// Whether a `Family::Named` CSS list (containing a comma) names the unquoted `emoji` generic,
+/// which routes emoji with text presentation to the colour emoji font after the families before
+/// it ([`crate::fonts::fallback::Route::TextEmoji`]).
+pub fn named_list_uses_emoji(list: &str) -> bool {
+    list.contains(',')
+        && FontFamilyName::parse_css_list(list).flatten().any(|f| f == FontFamilyName::Generic(crate::fonts::locale::GenericFamily::Emoji))
+}
+
 /// Whether a `Family::Named` CSS list (containing a comma) names unquoted `ui-monospace`.
 pub fn named_list_uses_system_mono(list: &str) -> bool {
     const NEEDLE: &[u8] = b"ui-monospace";

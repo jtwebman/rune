@@ -137,7 +137,7 @@ fn routes_into_matches_naive_across_prose_keycaps_zwj_flags_and_selectors() {
     for &case in cases {
         let expected = naive_routes(case);
         assert_eq!(routes(case), expected, "routes mismatch for {case:?}");
-        routes_into(case, &mut scratch);
+        routes_into(case, false, &mut scratch);
         assert_eq!(scratch, expected, "routes_into mismatch for {case:?}");
     }
 }
@@ -176,7 +176,7 @@ fn routes_into_alignment_sweep_matches_naive() {
                     text.push('z');
                 }
                 let expected = naive_routes(&text);
-                routes_into(&text, &mut scratch);
+                routes_into(&text, false, &mut scratch);
                 assert_eq!(
                     scratch, expected,
                     "alignment sweep mismatch (lead={lead}, gap={gap}, trail={trail}): {text:?}"
@@ -191,27 +191,24 @@ fn routes_into_reuses_buffer_and_clears_previous_results() {
     let mut buf = Vec::new();
     let rich =
         "Launch \u{1F680} with \u{2318}\u{21E7}P for \u{211D} and 1\u{FE0F}\u{20E3} plus \u{1F525}";
-    routes_into(rich, &mut buf);
+    routes_into(rich, false, &mut buf);
     assert_eq!(buf.len(), 5);
     let cap = buf.capacity();
     assert!(cap >= 5);
 
     // Pure ASCII clears the buffer without dropping capacity.
-    routes_into("plain ascii sentence without any routes", &mut buf);
+    routes_into("plain ascii sentence without any routes", false, &mut buf);
     assert!(buf.is_empty());
     assert!(buf.capacity() >= cap);
 
     // Non-routed Unicode punctuation also clears cleanly and keeps capacity.
-    routes_into(
-        "Smart quotes \u{201C}hello\u{201D} \u{2014} no routes here.",
-        &mut buf,
-    );
+    routes_into("Smart quotes \u{201C}hello\u{201D} \u{2014} no routes here.", false, &mut buf);
     assert!(buf.is_empty());
     assert!(buf.capacity() >= cap);
 
     // Subsequent routed text reuses the same allocation.
     let ptr_before = buf.as_ptr();
-    routes_into("One \u{1F525} and \u{2318}", &mut buf);
+    routes_into("One \u{1F525} and \u{2318}", false, &mut buf);
     assert_eq!(buf.len(), 2);
     assert_eq!(buf.as_ptr(), ptr_before);
 }

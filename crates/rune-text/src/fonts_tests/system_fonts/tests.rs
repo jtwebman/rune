@@ -363,7 +363,7 @@ fn fontconfig_extracts_names_weights_and_monospace_from_collection_paths() {
 }
 /// Returns `(family_name, glyph_id)` for every shaped glyph in `layout` plus the count of
 /// colour glyph quads emitted by `glyphs_for_layout`.
-pub(super) fn glyph_signature(ts: &mut TextSystem, text: &str, spans: &[Span], style: TextStyle) -> (Vec<(String, u32)>, usize, f32) {
+pub(crate) fn glyph_signature(ts: &mut TextSystem, text: &str, spans: &[Span], style: TextStyle) -> (Vec<(String, u32)>, usize, f32) {
     let layout = ts.layout_rich(text, spans, style, 2.0, None);
     let mut glyphs = Vec::new();
     for line in layout.lines() {
