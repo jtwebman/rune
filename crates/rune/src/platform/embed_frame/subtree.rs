@@ -1,6 +1,7 @@
 //! GPU fulfilment of `Tx::capture_subtree` for the mobile and embedded hosts.
 
-use std::sync::Arc;
+use std::sync::mpsc::{Sender, channel};
+use std::sync::{Arc, OnceLock};
 
 use crate::frame::capture::ReplySink;
 use crate::render::subtree_readback::SubtreeReadbackQueue;
@@ -37,12 +38,26 @@ pub(crate) fn submit_subtree_captures(
     if queue.is_empty() || gpu.is_lost() {
         return;
     }
-    let gpu = Arc::clone(gpu);
-    let spawned = std::thread::Builder::new().name("rune-capture".into()).spawn(move || {
-        _ = rune_gpu::health::poll(&gpu.device, rune_gpu::PollType::wait_indefinitely());
-    });
-    if let Err(err) = spawned {
-        let failed = queue.fail_all(&format!("could not spawn capture worker: {err}"));
+    if waiter().send(Arc::clone(gpu)).is_err() {
+        let failed = queue.fail_all("the capture worker stopped");
         rt.resolve_subtree_captures(failed);
     }
+}
+
+/// One thread for the process: a driver may keep state for every thread that calls it (the Android
+/// emulator's Vulkan keeps 4.7 MB, also after the thread ends).
+fn waiter() -> &'static Sender<Arc<Gpu>> {
+    static WAITER: OnceLock<Sender<Arc<Gpu>>> = OnceLock::new();
+    WAITER.get_or_init(|| {
+        let (sender, waits) = channel::<Arc<Gpu>>();
+        let spawned = std::thread::Builder::new().name("rune-capture".into()).spawn(move || {
+            for gpu in waits {
+                _ = rune_gpu::health::poll(&gpu.device, rune_gpu::PollType::wait_indefinitely());
+            }
+        });
+        if let Err(err) = spawned {
+            eprintln!("rune: could not spawn the capture worker: {err}");
+        }
+        sender
+    })
 }
