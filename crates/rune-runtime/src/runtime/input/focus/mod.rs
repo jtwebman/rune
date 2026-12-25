@@ -680,14 +680,16 @@ impl ModalScope {
         }
         if all.is_empty() { return None; }
         let mut paint_ranks: HashMap<usize, usize> = HashMap::default();
-        if all.len() >= 2 && !paint_order.is_empty() {
+        if all.len() >= 2 {
             paint_ranks.reserve(all.len());
             for &(idx, _) in &all {
                 paint_ranks.entry(idx).or_insert(usize::MAX);
             }
             let mut remaining = paint_ranks.len();
-            for (pos, &p) in paint_order.iter().enumerate() {
-                if let Some(slot) = paint_ranks.get_mut(&(p as usize)) && *slot == usize::MAX {
+            // An empty paint order means tree order, not slot order: slots are recycled.
+            let tree_order = paint_order.is_empty().then(|| tree.walk_nodes().map(|(i, _)| i)).into_iter().flatten();
+            for (pos, p) in paint_order.iter().map(|&p| p as usize).chain(tree_order).enumerate() {
+                if let Some(slot) = paint_ranks.get_mut(&p) && *slot == usize::MAX {
                     *slot = pos;
                     remaining -= 1;
                     if remaining == 0 { break; }
