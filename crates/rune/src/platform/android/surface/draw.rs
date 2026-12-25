@@ -66,6 +66,7 @@ impl AndroidSurface {
         target: ChoreographerTarget,
         refresh_hz: Option<f64>,
         capture_sink: crate::frame::capture::ReplySink,
+        subtree_readbacks: &mut crate::render::subtree_readback::SubtreeReadbackQueue,
         frame_reports: &mut FrameReports,
         observability: &HostObservability,
         gpu_telemetry: &mut Option<Box<AndroidGpuTelemetry>>,
@@ -91,6 +92,7 @@ impl AndroidSurface {
                 clock,
                 page,
                 capture_sink,
+                subtree_readbacks,
                 frame_reports,
                 gpu_telemetry,
                 touch_latency,
@@ -299,11 +301,13 @@ impl AndroidSurface {
         renderer: &mut Renderer,
         prepared: PreparedPageFrame,
         capture_sink: crate::frame::capture::ReplySink,
+        inline: bool,
         frame_reports: &FrameReports,
         encoded: &mut Option<Instant>,
         present_returned: &mut Option<Instant>,
     ) -> (Instant, bool) {
-        let offload = prepared.capture.is_none()
+        let offload = !inline
+            && prepared.capture.is_none()
             && can_offload_surface_present(
                 if self.is_vulkan { rune_gpu::Backend::Vulkan } else { rune_gpu::Backend::Noop },
                 renderer.submits_plainly(),
@@ -377,6 +381,7 @@ struct PageDraw<'a> {
     clock: &'a mut FrameClock,
     page: &'a mut dyn AndroidDrawTarget,
     capture_sink: crate::frame::capture::ReplySink,
+    subtree_readbacks: &'a mut crate::render::subtree_readback::SubtreeReadbackQueue,
     frame_reports: &'a mut FrameReports,
     gpu_telemetry: &'a mut Option<Box<AndroidGpuTelemetry>>,
     touch_latency: &'a mut Option<Box<crate::frame::stage::TouchLatencyTracker>>,
@@ -719,11 +724,15 @@ impl FrameHost for PageDraw<'_> {
             self.renderer,
             prepared,
             self.capture_sink.clone(),
+            self.page.core().has_pending_subtree_captures(),
             self.frame_reports,
             &mut self.encoded,
             &mut self.present_returned,
         );
         self.offloaded_present = offloaded;
+        if !self.surface.gpu.is_lost() {
+            embed_frame::submit_subtree_captures(self.page.core_mut(), self.subtree_readbacks, &self.surface.gpu, self.renderer, &self.capture_sink);
+        }
         #[cfg(feature = "native-surface")]
         let revs_advanced = Presented::surface_revisions_advanced(self.page.core(), &pre_surface_revs);
         #[cfg(not(feature = "native-surface"))]
