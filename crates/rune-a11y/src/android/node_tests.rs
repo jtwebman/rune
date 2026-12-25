@@ -2,6 +2,7 @@
 
 #![forbid(unsafe_code)]
 
+use crate::geometry::Rect;
 use crate::model::{Node, NodeId, TreeId, TreeInfo, TreeUpdate, UpdateKind};
 use crate::roles::{Action, Role};
 use crate::tree::A11yTree;
@@ -148,4 +149,49 @@ fn snapshot_sets_clickable_flag_matching_action_click() {
             "{desc}: setEnabled"
         );
     }
+}
+
+#[test]
+fn snapshot_bounds_stop_at_the_scroll_view_that_clips_them() {
+    let [root_id, scroll_id, whole_id, cut_id, buffered_id] = [1, 2, 3, 4, 5].map(NodeId);
+    let node = |role, rect: Rect| {
+        let mut node = Node::new(role);
+        node.set_bounds(rect);
+        node
+    };
+    let mut root = node(Role::Window, Rect::new(0.0, 0.0, 100.0, 300.0));
+    root.set_children(vec![scroll_id]);
+    let mut scroll = node(Role::ScrollView, Rect::new(0.0, 50.0, 100.0, 200.0));
+    scroll.set_clips_children();
+    scroll.set_children(vec![whole_id, cut_id, buffered_id]);
+    let button = |y0, y1| {
+        let mut button = node(Role::Button, Rect::new(0.0, y0, 100.0, y1));
+        button.set_label("Tile");
+        button
+    };
+    let tree = A11yTree::new(
+        TreeUpdate {
+            nodes: vec![
+                (root_id, root),
+                (scroll_id, scroll),
+                (whole_id, button(60.0, 160.0)),
+                (cut_id, button(170.0, 270.0)),
+                (buffered_id, button(280.0, 380.0)),
+            ],
+            tree: Some(TreeInfo::new(root_id)),
+            tree_id: TreeId::ROOT,
+            focus: root_id,
+            kind: UpdateKind::Full,
+        },
+        true,
+    );
+    let mut id_map = NodeIdMap::default();
+    let mut bounds = |id| {
+        let node = tree.node_by_id(id).expect("node present");
+        NodeWrapper(&node).snapshot_node_info(&mut id_map).bounds.expect("bounds").0
+    };
+    assert_eq!(bounds(scroll_id), Rect::new(0.0, 50.0, 100.0, 200.0));
+    assert_eq!(bounds(whole_id), Rect::new(0.0, 60.0, 100.0, 160.0));
+    assert_eq!(bounds(cut_id), Rect::new(0.0, 170.0, 100.0, 200.0));
+    assert!(bounds(buffered_id).is_empty());
 }
