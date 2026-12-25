@@ -733,10 +733,51 @@ fn layer_host_prestep_backdrop_blur_and_srgb_blend_switch_present_cleanly_on_mai
     drop(layer);
 }
 
+#[test]
+fn layer_host_captures_a_subtree_on_the_gpu_and_wakes() { crate::testing::on_main(); }
+
+fn layer_host_captures_a_subtree_on_the_gpu_and_wakes_on_main(_mtm: MainThreadMarker) {
+    type Shot = Option<Result<crate::Pixels, String>>;
+    let layer = CAMetalLayer::new();
+    let spec = AppSpec::new("embed-subtree", (64.0, 64.0), || Shot::None, |_: &Shot, _: &mut Cx<Shot>| {
+        col().w_full().h_full().child(crate::el().key("card").size(20.0, 10.0).fill(crate::Color::srgb(0xff_0000)))
+    });
+    let (woken, wakes) = std::sync::mpsc::channel();
+    let woken = std::sync::Mutex::new(woken);
+    // SAFETY: `layer` outlives `host`; `on_main` guarantees UI thread.
+    let host = unsafe {
+        LayerHost::from_core_animation_layer(
+            Retained::as_ptr(&layer) as *mut std::ffi::c_void,
+            &spec,
+            None,
+            (64.0, 64.0),
+            2.0,
+            true,
+            Arc::new(move || _ = woken.lock().unwrap().send(())),
+        )
+    };
+    let Ok(mut host) = host else { return };
+    assert!(draw_frame(&mut host).drew);
+    host.runtime_mut().update(|_, tx| tx.capture_subtree("card", |s: &mut Shot, res, _| *s = Some(res)));
+    while wakes.try_recv().is_ok() {}
+    host.frame();
+    wakes.recv_timeout(std::time::Duration::from_secs(10)).expect("the finished readback wakes the host");
+    for _ in 0..50 {
+        if host.runtime().state.is_some() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
+        host.frame();
+    }
+    let shot = host.runtime_mut().state.take().expect("the capture answers").expect("the GPU served it");
+    assert_eq!(shot.size(), (40, 20));
+}
+
 crate::testing::register_main_thread_tests! {
     layer_host_keeps_srgb_blending_by_default => layer_host_keeps_srgb_blending_by_default_on_main,
     layer_host_keeps_a_runtime_that_blends_linear => layer_host_keeps_a_runtime_that_blends_linear_on_main,
     layer_host_runs_compositor_with_tracked_marks => layer_host_runs_compositor_with_tracked_marks_on_main,
+    layer_host_captures_a_subtree_on_the_gpu_and_wakes => layer_host_captures_a_subtree_on_the_gpu_and_wakes_on_main,
     layer_host_compositor_receives_instance_and_adapter => layer_host_compositor_receives_instance_and_adapter_on_main,
     layer_host_configured_and_detach_reattach_preserve_state_and_blend_mode => layer_host_configured_and_detach_reattach_preserve_state_and_blend_mode_on_main,
     layer_host_default_enforces_opaque_metal_layer_across_resize => layer_host_default_enforces_opaque_metal_layer_across_resize_on_main,

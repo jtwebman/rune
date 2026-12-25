@@ -5,6 +5,11 @@
 mod inner;
 #[allow(unused_imports)]
 pub(crate) use self::inner::*;
+#[cfg(not(target_arch = "wasm32"))]
+mod subtree;
+#[cfg(not(target_arch = "wasm32"))]
+#[allow(unused_imports)]
+pub(crate) use self::subtree::*;
 
 #[cfg(test)]
 #[allow(unused_imports)]

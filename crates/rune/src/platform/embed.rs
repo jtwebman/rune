@@ -88,6 +88,7 @@ struct LayerHostCore {
     wide_color_depth: crate::WideColorDepth,
     frame_latency: Option<u32>,
     surface_health: EmbedSurfaceHealth,
+    subtree_readbacks: crate::render::subtree_readback::SubtreeReadbackQueue,
     #[cfg(target_os = "android")]
     has_presented: bool,
     #[cfg(target_os = "ios")]
@@ -174,6 +175,7 @@ impl LayerHostCore {
             wide_color_depth,
             frame_latency,
             surface_health: EmbedSurfaceHealth::default(),
+            subtree_readbacks: Default::default(),
             #[cfg(target_os = "android")]
             has_presented: false,
             #[cfg(target_os = "ios")]
@@ -224,6 +226,7 @@ impl LayerHostCore {
     fn configure_runtime(&mut self, rt: &mut RuntimeCore, now: Instant) {
         rt.set_os_drag(false);
         rt.set_pointer_lock_supported(false);
+        rt.set_subtree_capture_hosted(true);
         rt.set_outline_gliding(self.gpu.outline_gliding());
         rt.set_transparent(self.transparent);
         if self.transparent {
@@ -445,13 +448,14 @@ impl LayerHostCore {
     ) -> Instant {
         self.renderer.submit(&self.gpu.queue, prepared.encoder);
         if let Some(batch) = prepared.capture {
-            batch.spawn_native(Arc::clone(&self.gpu), capture_sink);
+            batch.spawn_native(Arc::clone(&self.gpu), capture_sink.clone());
         }
         self.gpu.queue.present(prepared.frame);
         crate::render::gpu_events::presented();
         if !self.gpu.is_lost() {
             #[cfg(target_os = "android")]
             { self.has_presented = true; }
+            embed_frame::submit_subtree_captures(rt, &mut self.subtree_readbacks, &self.gpu, &mut self.renderer, &capture_sink);
             self.renderer.warm_effects(&self.gpu.device);
             #[cfg(target_os = "android")]
             crate::render::flush_pipeline_cache_async(&self.gpu.device);
@@ -631,6 +635,7 @@ impl<S: 'static> LayerHost<S> {
         }
         _ = self.receive_clipboard();
         _ = self.receive_frame_captures();
+        embed_frame::receive_subtree_captures(self.rt.core_mut(), &mut self.core.subtree_readbacks, &self.core.gpu);
         let out = embed_frame::run_embed_frame_at(self, target);
         self.flush_clipboard();
         out
