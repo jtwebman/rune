@@ -313,3 +313,41 @@ fn predictive_back_respects_live_only_reentrancy_and_keeps_el_node_sizes_packed(
     rt.frame(0.0);
     assert_eq!(rt.core().commit_generation(), gen_before);
 }
+
+#[test]
+fn the_later_of_two_sibling_modals_is_on_top_when_it_takes_a_recycled_slot() {
+    #[derive(Default)]
+    struct S {
+        rows: usize,
+        sheet: bool,
+        picker: bool,
+    }
+    fn view(s: &S, _: &mut Cx<S>) -> El {
+        let layer = |key: &'static str, close: fn(&mut S)| {
+            el().absolute(0.0, 0.0).size(100.0, 100.0).child(
+                el().key(key).size(100.0, 50.0).modal(true, close).autofocus().on_back_gesture(move |s: &mut S, _, _| {
+                    close(s);
+                    true
+                }),
+            )
+        };
+        col()
+            .size(100.0, 100.0)
+            .children((0..s.rows).map(|i| el().key(format!("row-{i}")).size(10.0, 1.0)))
+            .children(s.sheet.then(|| layer("sheet", |s| s.sheet = false)))
+            .children(s.picker.then(|| layer("picker", |s| s.picker = false)))
+    }
+    // Free slots below the sheet's, as a closed page leaves them, for the picker to take.
+    for freed in 1..8 {
+        let mut rt = Runtime::new(S { rows: 8, ..S::default() }, view, (100.0, 100.0), Env::new(true, 1.0));
+        rt.frame(0.0);
+        rt.update(|s, _| s.sheet = true);
+        rt.frame(1.0 / 60.0);
+        rt.update(|s, _| s.rows -= freed);
+        for _ in 0..60 { rt.frame(1.0 / 60.0); }
+        rt.update(|s, _| s.picker = true);
+        rt.frame(1.0 / 60.0);
+        assert!(rt.back_gesture(BackGestureEvent::Committed));
+        assert!(!rt.state.picker && rt.state.sheet, "back closes the picker over the sheet ({freed} slots freed)");
+    }
+}
