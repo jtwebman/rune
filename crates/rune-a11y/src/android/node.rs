@@ -287,6 +287,7 @@ impl NodeWrapper<'_> {
             }
         });
         let bounds = rect.map(|rect| {
+            let rect = clip_to_ancestors(self.0, rect);
             let parent_rect = filtered_parent.and_then(|p| p.bounding_box());
             (rect, Some(bounds_relative_to(rect, parent_rect)))
         });
@@ -335,6 +336,23 @@ impl NodeWrapper<'_> {
     }
 }
 
+/// The part of `rect` its `clips_children()` ancestors leave showing, as `View.getGlobalVisibleRect`
+/// reports it: TalkBack outlines these bounds and UI Automator taps their middle. Empty for the
+/// one-item scroll buffer, which is in the tree but not on screen.
+#[cfg(any(all(target_os = "android", feature = "android"), test))]
+fn clip_to_ancestors(node: &NodeRef<'_>, mut rect: Rect) -> Rect {
+    let mut cur = node.parent();
+    while let Some(ancestor) = cur {
+        if ancestor.clips_children()
+            && let Some(bounds) = ancestor.bounding_box()
+        {
+            rect = rect.intersect(bounds);
+        }
+        cur = ancestor.parent();
+    }
+    rect
+}
+
 #[cfg(any(all(target_os = "android", feature = "android"), test))]
 #[inline]
 fn bounds_relative_to(rect: Rect, parent_rect: Option<Rect>) -> [i32; 4] {
@@ -354,7 +372,7 @@ fn bounds_relative_to(rect: Rect, parent_rect: Option<Rect>) -> [i32; 4] {
 pub(crate) struct NodeInfoSnapshot {
     child_ids: Vec<i32>,
     parent: Option<Option<i32>>,
-    bounds: Option<(crate::geometry::Rect, Option<[i32; 4]>)>,
+    pub(crate) bounds: Option<(crate::geometry::Rect, Option<[i32; 4]>)>,
     checkable: bool,
     checked: bool,
     pub(crate) bool_props: [bool; 9],
