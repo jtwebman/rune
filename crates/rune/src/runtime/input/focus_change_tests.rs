@@ -1035,3 +1035,44 @@ fn a_modal_marked_autofocus_focuses_itself_not_its_first_field() {
     rt.frame(1.0 / 60.0);
     assert_eq!(rt.elements().into_iter().find(|e| e.focused).and_then(|e| e.key).as_deref(), Some("cancel"), "an autofocus control inside still wins");
 }
+
+#[test]
+fn a_modal_marked_autofocus_takes_the_focus_lost_inside_it_not_its_first_field() {
+    struct S {
+        remove: bool,
+        field: TextEdit,
+    }
+
+    fn view(s: &S, _: &mut Cx<S>) -> El {
+        let button = |key: &'static str| el().key(key).size(100.0, 28.0).role("button").label(key).focusable(true);
+        col().w_full().h_full().child(
+            col()
+                .key("dialog")
+                .size(200.0, 100.0)
+                .role("dialog")
+                .label("Sheet")
+                .modal(true, |_: &mut S| {})
+                .autofocus()
+                .child(
+                    text_input(&s.field, TextStyle::new(14.0, 400.0))
+                        .key("field")
+                        .size(100.0, 28.0)
+                        .on_edit(|s: &mut S| &mut s.field),
+                )
+                .children((!s.remove).then(|| button("remove").on_press(|s: &mut S| s.remove = true))),
+        )
+    }
+
+    let mut rt = Runtime::new(S { remove: false, field: TextEdit::default() }, view, (320.0, 200.0), Env::new(true, 1.0));
+    let focused = |rt: &Runtime<S>| rt.elements().into_iter().find(|e| e.focused).and_then(|e| e.key);
+    rt.frame(0.0);
+    for _ in 0..2 {
+        rt.key(KeyEvent { key: Key::Tab, mods: Mods::default() });
+    }
+    rt.frame(1.0 / 60.0);
+    assert_eq!(focused(&rt).as_deref(), Some("remove"));
+    rt.update(|s, _| s.remove = true);
+    rt.frame(1.0 / 60.0);
+    assert!(!rt.state.field.focused, "no field takes focus");
+    assert_eq!(focused(&rt).as_deref(), Some("dialog"));
+}
