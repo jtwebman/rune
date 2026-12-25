@@ -646,10 +646,13 @@ impl TypedPage {
         if let Some(core) = self.state.core_mut() {
             _ = self.clipboard.receive_core(core);
             _ = self.frame_capture.receive_core(core);
+            core.set_subtree_capture_hosted(true);
+            crate::platform::embed_frame::receive_subtree_captures(core, &mut self.subtree_readbacks, surface.gpu());
         }
         let renderer = self.renderer.as_mut().expect("renderer initialized above");
         let damage = &mut self.damage;
         let mut capture_sink = Some(self.frame_capture.sink());
+        let subtree_readbacks = &mut self.subtree_readbacks;
         let frame_reports = &mut self.frame_reports;
         let observability = &self.observability;
         let (gpu_telemetry, touch_latency) = (&mut self.gpu_telemetry, &mut self.touch_latency);
@@ -657,7 +660,7 @@ impl TypedPage {
         self.state.with_draw_target(&mut |page| {
             if let Some(sink) = capture_sink.take() {
                 outcome = surface.draw_page(
-                    renderer, damage, clock, page, target, refresh_hz, sink, frame_reports,
+                    renderer, damage, clock, page, target, refresh_hz, sink, subtree_readbacks, frame_reports,
                     observability, gpu_telemetry, touch_latency,
                 );
             }
@@ -693,6 +696,7 @@ impl TypedPage {
         if let Some(core) = self.state.core_mut() {
             _ = self.clipboard.receive_core(core);
             _ = self.frame_capture.receive_core(core);
+            core.set_subtree_capture_hosted(false);
         }
         let clock = self.clock.get_or_insert_with(|| FrameClock::new(crate::time::now()));
         let transparent = self.transparent;

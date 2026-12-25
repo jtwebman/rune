@@ -209,6 +209,7 @@ impl ErasedLayerHost {
         }
         _ = self.receive_clipboard(core_rt);
         _ = self.receive_frame_captures(core_rt);
+        embed_frame::receive_subtree_captures(core_rt, &mut self.core.subtree_readbacks, &self.core.gpu);
         let out =
             embed_frame::run_embed_frame_at(&mut ErasedFrameSurface { host: self, rt }, Some(at));
         self.flush_clipboard(rt.core_mut());
