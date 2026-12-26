@@ -1,0 +1,1 @@
+- **Styling the word being composed:** `El::spans_with_preedit` takes byte ranges into `TextEdit::text_with_preedit`, so hashtags, mentions and syntax colours read from a field as it is typed also cover the word an input method is composing. `El::spans` still leaves that word plain.

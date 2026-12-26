@@ -527,6 +527,7 @@ impl NodeRare {
                 .saturating_add(inp.edit.text.capacity())
                 .saturating_add(inp.placeholder.capacity())
                 .saturating_add(inp.decorations.retained_bytes(seen))
+                .saturating_add(inp.preedit_spans.retained_bytes(seen))
                 .saturating_add(vec_cap_bytes(&inp.decoration_strikes))
                 .saturating_add(vec_cap_bytes(&inp.decoration_double_strikes))
                 .saturating_add(vec_cap_bytes(&inp.decoration_double_underlines))

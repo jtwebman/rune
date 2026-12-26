@@ -349,6 +349,7 @@ impl El {
         t.cold.rich_style = Some(inp.rich_style);
         t.cold.code_block_style = inp.code_block_style;
         let only_decorations = inp.edit.is_plain()
+            && inp.preedit_spans.is_empty()
             && inp.decoration_strikes.is_empty()
             && inp.decoration_double_strikes.is_empty()
             && inp.decoration_double_underlines.is_empty()
@@ -516,11 +517,31 @@ impl El {
                 );
             }
         }
+        if !inp.preedit_spans.is_empty() && inp.edit.preedit().is_some() {
+            let at = inp.edit.display_preedit_start() as u32;
+            base_spans.extend(inp.preedit_spans.iter_spans().map(|span| {
+                let mut span = span.as_ref().clone();
+                span.start += at;
+                span.end += at;
+                span
+            }));
+        }
         let pill_fg = t.cold.pill_colors.and_then(|(_, fg)| fg);
         base_spans.extend(t.cold.pills.iter().filter(|p| p.bare.is_none()).filter_map(|p| {
             Some(Span { start: p.start, end: p.end, color: Some(p.fg.or(pill_fg)?), ..Span::default() })
         }));
         let mut flat = crate::text::flatten_spans(&base_spans);
+        if !inp.preedit_spans.is_empty() {
+            // One run over the committed and composing parts of a word keeps joined letters joined.
+            flat.dedup_by(|next, last| {
+                let joins = last.end == next.start
+                    && Span { start: next.start, end: next.end, ..last.clone() } == *next;
+                if joins {
+                    last.end = next.end;
+                }
+                joins
+            });
+        }
         for s in &mut flat {
             if s.underline == Some(Color::TRANSPARENT) {
                 s.underline = Some(s.color.unwrap_or(t.color));
