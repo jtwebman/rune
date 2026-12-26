@@ -305,6 +305,7 @@ impl InputSpec {
         self.byte_order_override = None;
         self.viewport_text_fill = None;
         self.decorations = SharedSpans::EMPTY;
+        self.preedit_spans = SharedSpans::EMPTY;
         self.decoration_strikes = Vec::new();
         self.decoration_double_strikes = Vec::new();
         self.decoration_double_underlines = Vec::new();

@@ -12,6 +12,7 @@ impl El {
         let spans = spans.into();
         if let Some(inp) = self.cold.get_mut_if_some().and_then(|c| c.input.as_deref_mut()) {
             inp.decorations = SharedSpans::from_vec(spans);
+            inp.preedit_spans = SharedSpans::EMPTY;
             self.sync_input_rich();
         } else if let Some(t) = &mut self.text {
             crate::el::TextSpec::ensure_unsealed_isolates(t);
@@ -19,11 +20,46 @@ impl El {
         }
         self
     }
+    /// Like [`El::spans`], with byte offsets on a [`text_input`] relative to
+    /// [`TextEdit::text_with_preedit`], so a range covers the word being composed too. Use it for
+    /// styles read from the text as it is typed (hashtags, syntax colours): an Android keyboard
+    /// composes every word, and [`El::spans`] leaves that word plain until it is committed.
+    pub fn spans_with_preedit(mut self, spans: impl Into<Vec<Span>>) -> Self {
+        let spans = spans.into();
+        let Some(inp) = self.cold.get_mut_if_some().and_then(|c| c.input.as_deref_mut()) else {
+            return self.spans(spans);
+        };
+        let Some((word, _)) = inp.edit.preedit() else { return self.spans(spans) };
+        let (start, resume) = inp.edit.range();
+        let end = start + word.len();
+        let shown = inp.edit.text.len() - (resume - start) + word.len();
+        let (mut committed, mut composing) = (Vec::with_capacity(spans.len() + 1), Vec::new());
+        for span in spans {
+            let (from, to) = (span.start as usize, (span.end as usize).min(shown));
+            let push = |out: &mut Vec<Span>, from: usize, to: usize| {
+                if from < to {
+                    out.push(Span { start: from as u32, end: to as u32, ..span.clone() });
+                }
+            };
+            push(&mut committed, from, to.min(start));
+            push(
+                &mut composing,
+                word.floor_char_boundary(from.max(start) - start),
+                word.floor_char_boundary(to.clamp(start, end) - start),
+            );
+            push(&mut committed, from.max(end) - end + resume, to.max(end) - end + resume);
+        }
+        inp.decorations = SharedSpans::from_vec(committed);
+        inp.preedit_spans = SharedSpans::from_vec(composing);
+        self.sync_input_rich();
+        self
+    }
     /// Like [`El::spans`], sharing an already-flat `Rc<[Span]>` zero-copy on static text elements
     /// with no inline pills.
     pub fn spans_shared(mut self, spans: Rc<[Span]>) -> Self {
         if let Some(inp) = self.cold.get_mut_if_some().and_then(|c| c.input.as_deref_mut()) {
             inp.decorations = SharedSpans::from_shared(spans);
+            inp.preedit_spans = SharedSpans::EMPTY;
             self.sync_input_rich();
         } else if let Some(t) = &mut self.text {
             crate::el::TextSpec::ensure_unsealed_isolates(t);

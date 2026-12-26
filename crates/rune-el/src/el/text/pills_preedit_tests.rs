@@ -259,3 +259,45 @@ fn sync_input_rich_drops_mapped_decorations_when_masked_and_keeps_them_when_reve
     assert!(!SpanStyle::new(3, 3).family("IBM Plex Mono").has_effect());
     assert!(SpanStyle::new(3, 3).family("IBM Plex Mono").for_text_input().is_none());
 }
+
+#[cfg(feature = "text-edit")]
+#[test]
+fn spans_with_preedit_cover_the_composing_word_where_the_field_shows_it() {
+    let style = TextStyle::new(14.0, 400.0).lh(20.0);
+    let shown = |edit: &TextEdit, spans: Vec<Span>| -> Vec<(u32, u32)> {
+        let field = text_input(edit, style).spans_with_preedit(spans);
+        let spec = field.text.as_ref().expect("text_input carries TextSpec");
+        spec.spans.iter_spans().filter(|s| s.weight.is_some()).map(|s| (s.start, s.end)).collect()
+    };
+    let bold = |start: usize, end: usize| vec![Span::new(start, end).bold()];
+
+    let mut edit = TextEdit::new("a # b #c");
+    edit.anchor = 3;
+    edit.focus = 3;
+    edit.ime(&Ime::Preedit("né".into(), Some((3, 3)), Vec::new()));
+    assert_eq!(edit.text_with_preedit(), "a #né b #c");
+    assert_eq!(shown(&edit, bold(2, 6)), [(2, 6)], "the # and the word composing after it");
+    assert_eq!(shown(&edit, bold(9, 11)), [(9, 11)], "a tag after the word moves with it");
+    assert_eq!(shown(&edit, bold(2, 5)), [(2, 4)], "never half a character");
+
+    // Composing in place of a selection, with a hidden range before it.
+    let mut edit = TextEdit::new("**x** #old #c").with_concealed([0..2, 3..5]);
+    edit.anchor = 7;
+    edit.focus = 10;
+    edit.ime(&Ime::Preedit("שלום".into(), Some((8, 8)), Vec::new()));
+    assert_eq!(edit.text_with_preedit(), "**x** #שלום #c");
+    assert_eq!(shown(&edit, bold(6, 15)), [(2, 11)]);
+    assert_eq!(shown(&edit, bold(16, 18)), [(12, 14)]);
+    assert_eq!(shown(&edit, bold(6, u32::MAX as usize)), [(2, 14)], "an open end");
+    let revealed = text_input(&edit, style).spans_with_preedit(bold(6, 15)).secure().revealed(true);
+    assert!(revealed.text.as_ref().unwrap().spans.iter_spans().all(|s| s.end <= 7), "the # alone: no word composes");
+
+    // The same ranges once nothing composes, and `spans` in place of them.
+    let edit = TextEdit::new("a #né b");
+    assert_eq!(shown(&edit, bold(2, 6)), [(2, 6)]);
+    let mut edit = TextEdit::new("#");
+    edit.set_caret(1);
+    edit.ime(&Ime::Preedit("x".into(), Some((1, 1)), Vec::new()));
+    let field = text_input(&edit, style).spans_with_preedit(bold(0, 2)).spans(Vec::new());
+    assert!(field.text.as_ref().unwrap().spans.iter_spans().all(|s| s.weight.is_none()));
+}
