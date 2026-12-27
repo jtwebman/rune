@@ -293,7 +293,7 @@ fn open_settings_supported_matches_target_platform() {
     let expected = cfg!(any(
         target_os = "macos",
         target_os = "windows",
-        target_os = "ios",
+        target_os = "ios", target_os = "tvos",
         target_os = "android"
     ));
     assert_eq!(open_settings_supported(), expected);
@@ -302,7 +302,7 @@ fn open_settings_supported_matches_target_platform() {
 #[cfg(not(any(
     target_os = "macos",
     target_os = "windows",
-    target_os = "ios",
+    target_os = "ios", target_os = "tvos",
     target_os = "android"
 )))]
 #[test]
@@ -327,7 +327,7 @@ fn android_uninitialized_live_open_settings_returns_failed() {
 #[cfg(any(
     target_os = "macos",
     target_os = "windows",
-    target_os = "ios",
+    target_os = "ios", target_os = "tvos",
     target_os = "android"
 ))]
 #[test]

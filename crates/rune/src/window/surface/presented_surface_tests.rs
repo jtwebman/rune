@@ -702,8 +702,7 @@ fn resting_app_runtime_eligible_fails_closed_for_native_effects_retained_capture
     target_os = "windows",
     all(
         unix,
-        not(target_os = "macos"),
-        not(target_os = "ios"),
+        not(target_vendor = "apple"),
         not(target_os = "android")
     )
 ))]

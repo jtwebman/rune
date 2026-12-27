@@ -7,7 +7,7 @@
 
 #![allow(unsafe_code)]
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 use super::ios::IosSession;
 #[cfg(target_os = "macos")]
 use super::macos::MacDeviceListeners;
@@ -611,7 +611,7 @@ struct AppleVoiceDevice {
     unit: Option<AppleVoiceUnit>,
     #[cfg(target_os = "macos")]
     listeners: Option<MacDeviceListeners>,
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     session: Option<IosSession>,
 }
 
@@ -624,7 +624,7 @@ impl VoiceDevice for AppleVoiceDevice {
         if self.listeners.is_none() {
             self.listeners = Some(MacDeviceListeners::register(&self.signal));
         }
-        #[cfg(target_os = "ios")]
+        #[cfg(any(target_os = "ios", target_os = "tvos"))]
         {
             let session = self
                 .session
@@ -637,7 +637,7 @@ impl VoiceDevice for AppleVoiceDevice {
                 Ok(())
             }
             Err(err) => {
-                #[cfg(target_os = "ios")]
+                #[cfg(any(target_os = "ios", target_os = "tvos"))]
                 if let Some(session) = &self.session {
                     session.deactivate();
                 }
@@ -648,7 +648,7 @@ impl VoiceDevice for AppleVoiceDevice {
 
     fn stop(&mut self) {
         self.unit = None;
-        #[cfg(target_os = "ios")]
+        #[cfg(any(target_os = "ios", target_os = "tvos"))]
         if let Some(session) = &self.session {
             session.deactivate();
         }
@@ -656,7 +656,7 @@ impl VoiceDevice for AppleVoiceDevice {
 
     fn rebuild(&mut self) -> Result<(), String> {
         self.unit = None;
-        #[cfg(target_os = "ios")]
+        #[cfg(any(target_os = "ios", target_os = "tvos"))]
         {
             let session = self
                 .session
@@ -686,7 +686,7 @@ impl VoiceDevice for AppleVoiceDevice {
         {
             self.listeners = None;
         }
-        #[cfg(target_os = "ios")]
+        #[cfg(any(target_os = "ios", target_os = "tvos"))]
         {
             if let Some(session) = self.session.take() {
                 session.deactivate();
@@ -711,7 +711,7 @@ pub(super) fn device_factory() -> DeviceFactory {
             unit: None,
             #[cfg(target_os = "macos")]
             listeners: None,
-            #[cfg(target_os = "ios")]
+            #[cfg(any(target_os = "ios", target_os = "tvos"))]
             session: None,
         })
     })

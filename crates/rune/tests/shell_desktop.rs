@@ -19,7 +19,7 @@ pub mod tooling {
     pub(crate) mod test_png;
 }
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 #[doc(hidden)]
 #[allow(hidden_glob_reexports)]
 #[path = "../src/platform"]
@@ -231,12 +231,12 @@ pub mod open_path {
     pub use rune_shell::open_path::*;
     #[allow(unused_imports)]
     use std::ffi::OsStr;
-    #[cfg(any(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))), test))]
+    #[cfg(any(all(unix, not(any(target_vendor = "apple", target_os = "android"))), test))]
     #[allow(unused_imports)]
     use std::ffi::OsString;
     #[allow(unused_imports)]
     use std::path::{Path, PathBuf};
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+    #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
     #[allow(unused_imports)]
     use freedesktop::{dispatch_native, dispatch_open_with_native};
     #[cfg(target_os = "macos")]
@@ -445,7 +445,7 @@ pub mod handoff {
 pub mod drag_out {
     #[allow(unused_imports, ambiguous_glob_reexports)]
     pub use rune_shell::drag_out::*;
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     #[allow(unused_imports)]
     use std::sync::Arc;
     #[path = "tests.rs"]
@@ -517,7 +517,7 @@ pub mod web_image {
 pub mod share {
     #[allow(unused_imports, ambiguous_glob_reexports)]
     pub use rune_shell::share::*;
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     #[allow(unused_imports)]
     use crate::runtime::Waker;
     #[doc(hidden)]

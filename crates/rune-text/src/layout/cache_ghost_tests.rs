@@ -86,9 +86,9 @@ fn ghost_ring_promotes_reshaped_keys_after_probationary_eviction_and_clears_on_r
 
 #[test]
 fn text_system_rest_and_cold_trim_clear_ghost_ring_and_preserve_target_budgets() {
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     assert_eq!((STALE_BYTES, super::COLD_TRIM_STALE_BYTES), (16 << 20, 512 << 10));
-    #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+    #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
     assert_eq!(STALE_BYTES, 384 << 10);
 
     let mut text = TextSystem::default();
@@ -146,7 +146,7 @@ fn text_system_rest_and_cold_trim_clear_ghost_ring_and_preserve_target_budgets()
     text.trim_after_view_close();
     assert_eq!(text.layouts.ghost_len(), 0, "ColdTrim clears ghost ring to 0");
     assert_eq!(text.layouts.ghost_gauge_bytes(), 0);
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     assert!(
         text.layouts.heap_bytes() <= super::COLD_TRIM_STALE_BYTES,
         "ColdTrim enforces 512 KiB floor (got {})",
@@ -296,9 +296,9 @@ fn protected_multi_hit_and_ghost_promoted_working_set_survives_single_hit_churn(
     // 3. Seed a promoted working set larger than PROB_STALE_BYTES while inside STALE_BYTES.
     let g = text.generation;
     let unit = Entry::new(Rc::new(BrokenParagraph::default()), g, 500, 1).cost as usize;
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     let warm_target_bytes = PROB_STALE_BYTES + (1 << 20);
-    #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+    #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
     let warm_target_bytes = PROB_STALE_BYTES + (32 << 10);
     let warm_count = (warm_target_bytes / unit) as u64;
     for i in 0..warm_count {

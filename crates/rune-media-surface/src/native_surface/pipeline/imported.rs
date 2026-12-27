@@ -251,7 +251,7 @@ impl ImportedSurface {
 
     /// Whether the underlying frame carried a [`ProducerFence`].
     pub fn has_producer_fence(&self) -> bool {
-        #[cfg(any(target_os = "macos", target_os = "ios"))]
+        #[cfg(target_vendor = "apple")]
         if let Source::PixelBuffer(b) = &self.imported.frame.source { return b.has_producer_fence(); }
         #[cfg(target_os = "linux")]
         if let Source::Dmabuf(d) = &self.imported.frame.source { return d.has_producer_fence(); }
@@ -269,11 +269,11 @@ impl ImportedSurface {
     /// D3D12, Linux Vulkan, and `wgpu` Metal, waits are staged on the queue automatically during
     /// import or [`SurfaceImporter::submit`] and this returns `false`.
     pub fn encode_wait(&self, encoder: &mut rune_gpu::CommandEncoder) -> bool {
-        #[cfg(any(target_os = "macos", target_os = "ios"))]
+        #[cfg(target_vendor = "apple")]
         if let Source::PixelBuffer(b) = &self.imported.frame.source {
             return b.encode_native_wait(encoder);
         }
-        #[cfg(not(any(target_os = "macos", target_os = "ios")))]
+        #[cfg(not(target_vendor = "apple"))]
         let _ = encoder;
         false
     }
@@ -324,7 +324,7 @@ pub(super) fn needs_submit_tracking(imported: &Imported) -> bool {
     if imported._lease.is_some() {
         return true;
     }
-    #[cfg(any(target_os = "macos", target_os = "ios"))]
+    #[cfg(target_vendor = "apple")]
     if let Source::PixelBuffer(b) = &imported.frame.source && b.needs_gpu_wait() {
         return true;
     }
@@ -343,7 +343,7 @@ pub(super) fn needs_submit_tracking(imported: &Imported) -> bool {
     false
 }
 
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(target_vendor = "apple")]
 pub(super) fn stage_wgpu_waits<'a>(
     queue: &rune_gpu::Queue,
     frames: impl IntoIterator<Item = &'a Arc<Imported>>,

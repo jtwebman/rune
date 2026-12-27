@@ -11,14 +11,14 @@
 #[doc(hidden)] pub mod types;
 #[doc(hidden)] pub mod uri;
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 #[doc(hidden)] pub mod watch;
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 #[doc(hidden)] pub mod wire;
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 #[doc(hidden)] pub use app_drag::AppDragStep;
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 #[doc(hidden)] pub use wire::{
     ClipboardHold, DropTarget, begin_app_drag, begin_drag,
     dispatch_pending_clipboard, ensure_clipboard_for_display_ptr, ensure_clipboard_for_event_loop, ensure_clipboard_for_window,
@@ -29,5 +29,5 @@
     pump_clipboard,
     send_clipboard, set_feedback, set_interest, sync_app_drag, take, take_app_drag, try_write_focused,
 };
-#[cfg(all(any(test, feature = "test-hooks"), unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(any(test, feature = "test-hooks"), unix, not(target_vendor = "apple"), not(target_os = "android")))]
 #[doc(hidden)] pub use wire::{ensure_clipboard_for_display, has_controller, mark_display_dead, shutdown};

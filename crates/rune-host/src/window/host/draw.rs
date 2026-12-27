@@ -217,8 +217,7 @@ impl Host {
         target_os = "windows",
         all(
             unix,
-            not(target_os = "macos"),
-            not(target_os = "ios"),
+            not(target_vendor = "apple"),
             not(target_os = "android")
         ),
     ))]
@@ -227,8 +226,7 @@ impl Host {
         target_os = "windows",
         all(
             unix,
-            not(target_os = "macos"),
-            not(target_os = "ios"),
+            not(target_vendor = "apple"),
             not(target_os = "android")
         ),
     ))]
@@ -275,7 +273,7 @@ impl WindowFrame<'_> {
             return Err(Missed::Unconfigured);
         };
         let inner = l.window.inner_size();
-        #[cfg(any(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"), target_os = "windows"))]
+        #[cfg(any(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"), target_os = "windows"))]
         let mut sync_viewport = false;
         match prepare_window_acquire(
             l.minimized(),
@@ -302,13 +300,13 @@ impl WindowFrame<'_> {
                         ));
                     return Err(Missed::Unconfigured);
                 }
-                #[cfg(any(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"), target_os = "windows"))]
+                #[cfg(any(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"), target_os = "windows"))]
                 {
                     sync_viewport = cfg!(target_os = "windows") || !self.host.wayland;
                 }
             }
             AcquirePrep::Ready => {
-                #[cfg(any(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"), target_os = "windows"))]
+                #[cfg(any(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"), target_os = "windows"))]
                 if (cfg!(target_os = "windows") || !self.host.wayland)
                     && l.surface_ok
                     && l.take_pending_surface_resize().is_some()
@@ -317,7 +315,7 @@ impl WindowFrame<'_> {
                 }
             }
         }
-        #[cfg(any(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"), target_os = "windows"))]
+        #[cfg(any(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"), target_os = "windows"))]
         if sync_viewport {
             let scale = l.window.scale_factor() as f32;
             let viewport = (
@@ -346,7 +344,7 @@ impl WindowFrame<'_> {
                 .win
                 .as_ref()
                 .is_some_and(|l| crate::window::is_wide_color_config(&l.config));
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"), feature = "wayland-hdr10"))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android"), feature = "wayland-hdr10"))]
         let hdr10 = self.host.wayland
             && !self.host.wide_color
             && self.host.win.as_ref().is_some_and(|l| {
@@ -362,12 +360,12 @@ impl WindowFrame<'_> {
                         crate::window::is_wide_color_config(&l.config),
                     )
             });
-        #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"), feature = "wayland-hdr10")))]
+        #[cfg(not(all(unix, not(target_vendor = "apple"), not(target_os = "android"), feature = "wayland-hdr10")))]
         let hdr10 = false;
         srgb || depth || hdr10
     }
 
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"), feature = "wayland-hdr10"))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android"), feature = "wayland-hdr10"))]
     fn clear_wayland_hdr10_unavailable_if_idle(&mut self) {
         let Some(l) = self.host.win.as_mut() else { return };
         if l.native.wayland_hdr10.is_unavailable() && l.config.width > 0 && l.config.height > 0 {
@@ -399,7 +397,7 @@ impl WindowFrame<'_> {
         };
         let rt = self.host.app.rt_mut();
         let prev_rt_srgb = rt.srgb_blend();
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"), feature = "wayland-hdr10"))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android"), feature = "wayland-hdr10"))]
         let hdr_outcome = if self.host.wayland
             && !self.host.wide_color
             && l.surface_ok
@@ -423,7 +421,7 @@ impl WindowFrame<'_> {
         } else {
             crate::window::surface::wayland_hdr10::Hdr10Sync::PassThrough
         };
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"), feature = "wayland-hdr10"))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android"), feature = "wayland-hdr10"))]
         let (ok, bumped) = match hdr_outcome {
             crate::window::surface::wayland_hdr10::Hdr10Sync::Handled { reconfigured } => (true, reconfigured),
             crate::window::surface::wayland_hdr10::Hdr10Sync::Failed => (false, false),
@@ -442,7 +440,7 @@ impl WindowFrame<'_> {
                 }
             }
         };
-        #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"), feature = "wayland-hdr10")))]
+        #[cfg(not(all(unix, not(target_vendor = "apple"), not(target_os = "android"), feature = "wayland-hdr10")))]
         let (ok, bumped) = {
             let ok = reblend_core(
                 surface, gpu, &mut l.config, renderer, &mut l.alpha, rt,

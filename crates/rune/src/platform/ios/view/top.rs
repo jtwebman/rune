@@ -329,7 +329,7 @@ impl ScrollToTopSentinel {
     }
 }
 
-#[cfg(all(test, target_os = "ios"))]
+#[cfg(all(test, any(target_os = "ios", target_os = "tvos")))]
 mod tests {
     use std::ffi::c_void;
     use std::path::PathBuf;

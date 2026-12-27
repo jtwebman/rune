@@ -238,7 +238,7 @@ mod tests {
         use crate::KeyPlatform;
 
         let sc = |spec: &str| Shortcut::parse_on(spec, KeyPlatform::Windows).unwrap();
-        let ctrl = Mods { ctrl: true, cmd: !cfg!(any(target_os = "macos", target_os = "ios")), ..Mods::default() };
+        let ctrl = Mods { ctrl: true, cmd: !cfg!(target_vendor = "apple"), ..Mods::default() };
         let ctrl_alt = Mods { alt: true, ..ctrl };
         let ctrl_shift = Mods { shift: true, ..ctrl };
 

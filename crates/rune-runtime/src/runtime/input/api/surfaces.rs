@@ -37,11 +37,11 @@ impl<S: 'static> Runtime<S> {
         core pub fn drop_hovered(&self) -> Option<String>;
         core pub fn drop_rejected_hovered(&self) -> Option<String>;
         core pub fn drop_feedback(&self) -> Option<&crate::DropFeedback>;
-        #[cfg(any(target_os = "ios", any(test, feature = "test-helpers")))]
+        #[cfg(any(target_os = "ios", target_os = "tvos", any(test, feature = "test-helpers")))]
         core #[doc(hidden)] pub fn has_drop_targets(&self) -> bool;
-        #[cfg(any(target_os = "ios", any(test, feature = "test-helpers")))]
+        #[cfg(any(target_os = "ios", target_os = "tvos", any(test, feature = "test-helpers")))]
         split #[doc(hidden)] pub fn evaluate_drop_operation(&self) -> Option<crate::DragOperation>;
-        #[cfg(any(target_os = "ios", any(test, feature = "test-helpers")))]
+        #[cfg(any(target_os = "ios", target_os = "tvos", any(test, feature = "test-helpers")))]
         core_mut #[doc(hidden)] pub fn finish_drag_out(&mut self, path: String, outcome: crate::DragOutcome);
         /// Whether an in-app typed payload drag session is currently active in this process.
         core pub fn is_app_dragging(&self) -> bool;
@@ -181,7 +181,7 @@ impl<S: 'static> Runtime<S> {
 
     /// Hit-tests a live `El::drag_out` element at logical window point `(x, y)` and initiates an
     /// OS drag session for iOS `UIDragInteractionDelegate`.
-    #[cfg(any(target_os = "ios", any(test, feature = "test-helpers")))]
+    #[cfg(any(target_os = "ios", target_os = "tvos", any(test, feature = "test-helpers")))]
     #[inline(always)]
     #[doc(hidden)] pub fn begin_drag_out_at_window(
         &mut self,
@@ -280,9 +280,9 @@ impl<S: 'static> Runtime<S> {
         split #[doc(hidden)] pub fn copy_text(&self) -> Option<String>;
         #[cfg(any(test, feature = "test-helpers"))]
         split #[doc(hidden)] pub fn copy_content(&self) -> Option<(String, Option<String>)>;
-        #[cfg(any(target_os = "ios", target_os = "windows", any(test, feature = "test-helpers")))]
+        #[cfg(any(target_os = "ios", target_os = "tvos", target_os = "windows", any(test, feature = "test-helpers")))]
         driver #[doc(hidden)] pub fn can_perform_edit_action(&mut self, action: super::super::super::field_menu::EditAction) -> bool;
-        #[cfg(any(target_os = "ios", target_os = "windows", any(test, feature = "test-helpers")))]
+        #[cfg(any(target_os = "ios", target_os = "tvos", target_os = "windows", any(test, feature = "test-helpers")))]
         driver #[doc(hidden)] pub fn perform_edit_action(&mut self, action: super::field_menu::EditAction) -> bool;
     }
 }

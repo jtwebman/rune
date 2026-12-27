@@ -128,18 +128,18 @@ const _: () = assert!(std::mem::size_of::<State>() <= 56);
     /// `wl_data_device.drop`.
     Drop,
     /// `wl_data_offer.source_actions` reported the drag source's offered actions (v3+).
-    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
     OfferSourceActions { offer: OfferId, actions: DragOperations },
     /// `wl_data_offer.action` reported the currently selected DnD action (v3+).
     OfferAction { offer: OfferId, action: SelectedAction },
     /// Target updated its hovered `DropFeedback`, synced to `accept` and `set_actions`.
-    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
     SetFeedback { surface: SurfaceId, token: WindowToken, accepted: bool, actions: u32, preferred: u32, position_gen: u64 },
     /// `PROMISED_FEEDBACK_TIMEOUT` elapsed while waiting in `AwaitingPromisedFeedback`.
-    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
     FeedbackTimeout { attempt: Attempt },
     /// App resolved a pending `Ask` drop via `Tx::finish_drop(id, action)`.
-    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
     FinishAsk { surface: SurfaceId, token: WindowToken, action: Option<DragOperation> },
     /// Background pipe worker finished reading for `attempt`.
     ReadComplete { attempt: Attempt, outcome: ReadOutcome },

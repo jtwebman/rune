@@ -78,11 +78,11 @@ pub fn system_languages() -> Vec<String> {
 // The tag rules and the OS sources' shapes (`rune-core`'s `languages`), so every reader of the
 // OS's language lists in Rune normalizes and deduplicates them the same way.
 #[doc(hidden)] pub use rune_core::languages::normalize;
-#[cfg(any(target_os = "macos", target_os = "ios", target_arch = "wasm32"))]
+#[cfg(any(target_vendor = "apple", target_arch = "wasm32"))]
 #[doc(hidden)] pub use rune_core::languages::push_tag;
 #[cfg(any(test, feature = "test-hooks", target_os = "windows"))]
 #[doc(hidden)] pub use rune_core::languages::parse_wide_multi_sz;
-#[cfg(any(test, feature = "test-hooks", not(any(target_os = "windows", target_os = "macos", target_os = "ios", target_arch = "wasm32"))))]
+#[cfg(any(test, feature = "test-hooks", not(any(target_os = "windows", target_vendor = "apple", target_arch = "wasm32"))))]
 #[doc(hidden)] pub use rune_core::languages::posix_languages;
 
 /// Reads the Windows Preferred languages list (Settings -> Time & language -> Language & region)
@@ -137,7 +137,7 @@ pub fn system_languages() -> Vec<String> {
     windows_profile_languages().unwrap_or_else(windows_ui_languages)
 }
 
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(target_vendor = "apple")]
 #[allow(unsafe_code)]
 #[doc(hidden)] pub fn platform() -> Vec<String> {
     use rune_objc::foundation::NSLocale;
@@ -222,8 +222,7 @@ pub fn system_languages() -> Vec<String> {
 
 #[cfg(not(any(
     target_os = "windows",
-    target_os = "macos",
-    target_os = "ios",
+    target_vendor = "apple",
     target_os = "android",
     target_arch = "wasm32",
 )))]

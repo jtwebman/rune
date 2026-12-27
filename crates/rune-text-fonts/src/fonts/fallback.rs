@@ -23,17 +23,17 @@ pub enum Route {
 
 // Math alphanumerics and other symbol blocks. Loaded only when a text has a character in
 // `needs_symbols`, and appended after the eager symbol families so existing picks don't move.
-#[cfg(all(any(test, feature = "test-hooks"), any(target_os = "macos", target_os = "ios")))]
+#[cfg(all(any(test, feature = "test-hooks"), target_vendor = "apple"))]
 pub const MATH_FONT_FILES: &[&str] = &["stixtwomath"];
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(target_vendor = "apple")]
 pub const MATH_FAMILIES: &[&str] = &["STIX Two Math"];
 #[cfg(all(any(test, feature = "test-hooks"), windows))]
 pub const MATH_FONT_FILES: &[&str] = &["cambriattc"];
 #[cfg(windows)]
 pub const MATH_FAMILIES: &[&str] = &["Cambria Math"];
-#[cfg(all(any(test, feature = "test-hooks"), not(any(target_os = "macos", target_os = "ios", windows))))]
+#[cfg(all(any(test, feature = "test-hooks"), not(any(target_vendor = "apple", windows))))]
 pub const MATH_FONT_FILES: &[&str] = &["notosansmath", "stixtwomath", "notomusic", "symbola"];
-#[cfg(not(any(target_os = "macos", target_os = "ios", windows)))]
+#[cfg(not(any(target_vendor = "apple", windows)))]
 pub const MATH_FAMILIES: &[&str] = &["Noto Sans Math", "STIX Two Math", "Noto Music", "Symbola"];
 
 /// Monospace families with Arabic and Hebrew at the Latin advance (0.6 em, as IBM Plex Mono's),
@@ -44,9 +44,9 @@ pub const MATH_FAMILIES: &[&str] = &["Noto Sans Math", "STIX Two Math", "Noto Mu
 /// where it has them, else SF Arabic.
 #[cfg(windows)]
 pub const MONO_SCRIPT_FAMILIES: &[&str] = &["Courier New"];
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(target_vendor = "apple")]
 pub const MONO_SCRIPT_FAMILIES: &[&str] = &["Courier New"];
-#[cfg(not(any(target_os = "macos", target_os = "ios", windows)))]
+#[cfg(not(any(target_vendor = "apple", windows)))]
 pub const MONO_SCRIPT_FAMILIES: &[&str] = &["DejaVu Sans Mono"];
 /// A script the app's fonts usually lack, the blocks that use it and the system font files
 /// (lowercase, without spaces or dots, most preferred first) that cover it. Loaded the first
@@ -73,7 +73,7 @@ const BENGALI: &[(u32, u32)] = &[(0x0980, 0x09FF)];
 const TAMIL: &[(u32, u32)] = &[(0x0B80, 0x0BFF)];
 const THAI: &[(u32, u32)] = &[(0x0E00, 0x0E7F)];
 
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(target_vendor = "apple")]
 pub const SCRIPT_FONTS: &[ScriptFonts] = &[
     ScriptFonts { script: b"Hebr", blocks: HEBREW, files: &["sfhebrewttf", "arialhb"] },
     ScriptFonts { script: b"Arab", blocks: ARABIC, files: &["sfarabicttf", "geezapro"] },
@@ -91,7 +91,7 @@ pub const SCRIPT_FONTS: &[ScriptFonts] = &[
     ScriptFonts { script: b"Taml", blocks: TAMIL, files: &["nirmala"] },
     ScriptFonts { script: b"Thai", blocks: THAI, files: &["leelawui", "tahomattf"] },
 ];
-#[cfg(not(any(target_os = "macos", target_os = "ios", windows)))]
+#[cfg(not(any(target_vendor = "apple", windows)))]
 pub const SCRIPT_FONTS: &[ScriptFonts] = &[
     ScriptFonts { script: b"Hebr", blocks: HEBREW, files: &["notosanshebrew", "freesans"] },
     ScriptFonts { script: b"Arab", blocks: ARABIC, files: &["notosansarabic", "notonaskharabic", "freesans"] },

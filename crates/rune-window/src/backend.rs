@@ -172,8 +172,7 @@ pub(crate) use crate::web::{
 #[cfg(all(
     unix,
     not(any(
-        target_os = "macos",
-        target_os = "ios",
+        target_vendor = "apple",
         target_os = "android",
         target_os = "redox",
     )),
@@ -191,8 +190,7 @@ pub(crate) use crate::unix::{
     all(
         unix,
         not(any(
-            target_os = "macos",
-            target_os = "ios",
+            target_vendor = "apple",
             target_os = "android",
             target_os = "redox",
         )),
@@ -318,8 +316,7 @@ mod stub {
     all(
         unix,
         not(any(
-            target_os = "macos",
-            target_os = "ios",
+            target_vendor = "apple",
             target_os = "android",
             target_os = "redox",
         )),

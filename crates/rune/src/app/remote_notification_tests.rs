@@ -457,7 +457,7 @@ fn non_ios_noop_parity_and_el_tx_size_invariants() {
 /// during the startup error callback), `RemoteNotificationCompletion::noop()`, subsequent live
 /// token/payload draining in `drain_window`, and `close_shared()` unsubscribe. Native APNs
 /// delivery and macOS AppKit delegate wiring require a macOS target build and run.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[test]
 fn desktop_typed_window_app_drains_buffered_and_live_remote_notifications() {
     use crate::window::host::app::{TypedWindowApp, WindowApp};

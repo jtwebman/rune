@@ -128,7 +128,7 @@ enum PostStepDrop {
     Reacquire(ReacquireReason),
     #[cfg(any(test, feature = "test-hooks", feature = "frame-profile"))]
     Miss(Missed, Outcome),
-    #[cfg(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+    #[cfg(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
     Hold(Outcome),
     #[cfg(any(test, feature = "test-hooks", target_os = "windows"))]
     Unchanged(Outcome),
@@ -195,7 +195,7 @@ fn advance_post_step(phase: &mut Phase, check: PostStepCheck) -> Option<PostStep
         PostStepCheck::Reacquire(reason) => Event::PostStepReacquire(reason),
         #[cfg(any(test, feature = "test-hooks", feature = "frame-profile"))]
         PostStepCheck::Missed(missed) => Event::PostStepMissed(missed),
-        #[cfg(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+        #[cfg(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
         PostStepCheck::Hold => Event::PostStepHold,
         #[cfg(any(test, feature = "test-hooks", target_os = "windows"))]
         PostStepCheck::Unchanged => Event::PostStepUnchanged,
@@ -205,7 +205,7 @@ fn advance_post_step(phase: &mut Phase, check: PostStepCheck) -> Option<PostStep
         Effects::One(Effect::DropAndReacquire(reason)) => Some(PostStepDrop::Reacquire(reason)),
         #[cfg(any(test, feature = "test-hooks", feature = "frame-profile"))]
         Effects::One(Effect::DropAndMiss(missed)) => Some(PostStepDrop::Miss(missed, phase.outcome())),
-        #[cfg(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+        #[cfg(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
         Effects::One(Effect::DropAndHold) => Some(PostStepDrop::Hold(phase.outcome())),
         #[cfg(any(test, feature = "test-hooks", target_os = "windows"))]
         Effects::One(Effect::DropAndUnchanged) => Some(PostStepDrop::Unchanged(phase.outcome())),
@@ -286,7 +286,7 @@ fn handle_post_step_drop<H: FrameHost>(
             host.on_missed(missed, true);
             Err(outcome)
         }
-        #[cfg(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+        #[cfg(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
         PostStepDrop::Hold(outcome) => Err(outcome),
         #[cfg(any(test, feature = "test-hooks", target_os = "windows"))]
         PostStepDrop::Unchanged(outcome) => {

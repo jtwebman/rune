@@ -4,10 +4,10 @@
 use std::time::Duration;
 
 use crate::el::Tx;
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 use crate::time::Instant;
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 use super::OverlayCore;
 
 #[doc(hidden)] pub type Update<T> = Box<dyn FnOnce(&mut T, &mut Tx) -> bool + Send>;
@@ -22,7 +22,7 @@ use super::OverlayCore;
 #[doc(hidden)] pub type AfterCommitted<T> = Box<dyn FnOnce(&mut T, super::CommittedOutcome, &mut Tx) + Send>;
 
 /// Takes the answer to `OverlayHandle::activation_token`.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub type TokenReply = Box<dyn FnOnce(Option<String>) + Send>;
 
 /// Pending handle callbacks (`OverlayHandle::update`, `after_hidden`, `activation_token`), plus
@@ -90,7 +90,7 @@ impl<F> Queue<F> {
 #[doc(hidden)] pub type AfterHiddenQueue<T> = Queue<AfterHidden<T>>;
 #[doc(hidden)] pub type AfterPresentedQueue<T> = Queue<AfterPresented<T>>;
 #[doc(hidden)] pub type AfterCommittedQueue<T> = Queue<AfterCommitted<T>>;
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub type TokenQueue = Queue<TokenReply>;
 
 /// `OverlayHandle::request_keys` or `release_keys`; the latest of the two in a turn wins.
@@ -101,26 +101,26 @@ impl<F> Queue<F> {
 }
 
 /// Source polled without blocking for one committed `OverlayHandle::activation_token` request.
-#[cfg(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+#[cfg(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
 #[doc(hidden)] pub enum TokenSource {
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     Wayland(crate::platform::layer_shell::PendingActivationToken),
     #[cfg(any(test, feature = "test-hooks"))]
     Mock(Box<dyn FnMut() -> crate::platform::layer_shell_machine::activation::TokenPoll>),
 }
 
-#[cfg(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+#[cfg(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
 impl TokenSource {
     fn dispatch(&mut self) -> crate::platform::layer_shell_machine::activation::TokenPoll {
         match self {
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
             Self::Wayland(token) => token.dispatch(),
             #[cfg(any(test, feature = "test-hooks"))]
             Self::Mock(poll) => poll(),
         }
     }
 
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     fn is_live(&self) -> bool {
         match self {
             Self::Wayland(token) => token.is_live(),
@@ -129,7 +129,7 @@ impl TokenSource {
         }
     }
 
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     fn has_pending_events(&self) -> bool {
         match self {
             Self::Wayland(token) => token.has_pending_events(),
@@ -139,7 +139,7 @@ impl TokenSource {
     }
 }
 
-#[cfg(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+#[cfg(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
 #[doc(hidden)] pub struct InFlightToken {
     source: TokenSource,
     state: crate::platform::layer_shell_machine::activation::State,
@@ -149,16 +149,16 @@ impl TokenSource {
 /// Owned subsystem state for in-flight non-blocking `OverlayHandle::activation_token` requests
 /// inside [`OverlayCore`]. Independent of `LayerSurface` so hiding the overlay or releasing
 /// exclusive keyboard focus in the same turn never blocks or cancels committed token replies.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[derive(Default)]
 #[doc(hidden)] pub struct ActivationTokens {
-    #[cfg(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+    #[cfg(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
     in_flight: Vec<InFlightToken>,
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 impl ActivationTokens {
-    #[cfg(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+    #[cfg(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
     fn push(&mut self, source: TokenSource, reply: TokenReply, now: Instant) {
         use crate::platform::layer_shell_machine::activation::{State, TIMEOUT};
         self.in_flight.push(InFlightToken {
@@ -169,18 +169,18 @@ impl ActivationTokens {
     }
 
     #[doc(hidden)] pub fn deadline(&self) -> Option<Instant> {
-        #[cfg(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+        #[cfg(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
         return self.in_flight.iter().filter_map(|token| token.state.deadline()).min();
-        #[cfg(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))))]
+        #[cfg(not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))))]
         None
     }
 
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     fn has_live_wayland(&self) -> bool {
         self.in_flight.iter().any(|token| token.state.is_pending() && token.source.is_live())
     }
 
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     fn has_pending_wayland_events(&self) -> bool {
         self.in_flight.iter().any(|token| token.state.is_pending() && token.source.has_pending_events())
     }
@@ -191,7 +191,7 @@ impl ActivationTokens {
     }
 
     fn poll(&mut self, now: Instant) -> Vec<(TokenReply, Option<String>)> {
-        #[cfg(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+        #[cfg(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
         {
             use crate::platform::layer_shell_machine::activation::{Effect, Event, TokenPoll, step};
             if self.in_flight.is_empty() {
@@ -218,7 +218,7 @@ impl ActivationTokens {
             self.in_flight = remaining;
             completed
         }
-        #[cfg(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))))]
+        #[cfg(not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))))]
         {
             let _ = now;
             Vec::new()
@@ -226,7 +226,7 @@ impl ActivationTokens {
     }
 
     fn cancel_all(&mut self) -> Vec<TokenReply> {
-        #[cfg(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+        #[cfg(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
         {
             use crate::platform::layer_shell_machine::activation::{Effect, Event, step};
             let mut cancelled = Vec::with_capacity(self.in_flight.len());
@@ -239,7 +239,7 @@ impl ActivationTokens {
             }
             cancelled
         }
-        #[cfg(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))))]
+        #[cfg(not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))))]
         Vec::new()
     }
 }
@@ -270,7 +270,7 @@ impl ActivationTokens {
     pub align: Option<(crate::Align, f32)>,
     pub size: Option<(f32, f32)>,
     /// The content's new size, for an overlay that fits its content and is on screen.
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     pub fit_size: Option<(f32, f32)>,
     pub macos_level: Option<isize>,
     pub window_backdrop: Option<crate::WindowBackdrop>,
@@ -286,14 +286,14 @@ impl ActivationTokens {
     pub span_insets: Option<Option<(f32, f32)>>,
     /// `OverlayHandle::activation_token` replies, started before this turn's show, hide, or
     /// `release_keys`, while the surface may still have the keys.
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     pub tokens: TokenQueue,
     /// The `setup` waker fired.
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     pub woken: bool,
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[cfg_attr(not(any(feature = "tooling", all(debug_assertions, feature = "json"))), allow(dead_code))]
 impl Requests {
     #[doc(hidden)] pub fn has_pending(&self) -> bool {
@@ -318,7 +318,7 @@ impl Requests {
     pub fn visible(&self) -> Option<bool> { self.visibility.map(|v| matches!(v, Visibility::Show(_))) }
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 impl OverlayCore {
     /// Starts every activation-token request in `pending` on the live surface while shown
     /// (non-blocking on Wayland layer-shell) or answers it immediately with `None` otherwise.
@@ -330,7 +330,7 @@ impl OverlayCore {
                 immediate.push(reply);
                 continue;
             }
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
             if let Some(token) = match self.surface.live() {
                 Some(super::Live { backing: super::Backing::Layer(layer), .. }) => layer.start_activation_token(),
                 _ => self.pending_layer.layer().and_then(|layer| layer.start_activation_token()),
@@ -347,7 +347,7 @@ impl OverlayCore {
             }
             immediate.push(reply);
         }
-        #[cfg(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))))]
+        #[cfg(not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))))]
         let _ = now;
         for reply in immediate { reply(None); }
     }
@@ -369,12 +369,12 @@ impl OverlayCore {
         }
     }
 
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     #[doc(hidden)] pub fn has_live_wayland_activation_tokens(&self) -> bool {
         self.activation_tokens.has_live_wayland()
     }
 
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     #[doc(hidden)] pub fn has_pending_wayland_activation_token_events(&self) -> bool {
         self.activation_tokens.has_pending_wayland_events()
     }

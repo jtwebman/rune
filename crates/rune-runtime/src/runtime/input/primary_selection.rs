@@ -67,7 +67,7 @@ impl RuntimeCore {
 
     /// Called when the compositor cancels our owned primary-selection source so re-selecting
     /// identical text publishes it again.
-    #[cfg_attr(not(any(any(test, feature = "test-helpers"), all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(any(test, feature = "test-helpers"), all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
     #[doc(hidden)] pub fn primary_selection_lost(&mut self) {
         self.edit.primary.claimed = None;
         self.edit.primary.source = None;
@@ -159,7 +159,7 @@ impl RuntimeCore {
 
     /// The backend's `source` was asked for its text: true when it's this runtime's claim,
     /// whose host then builds it (`serve_primary`).
-    #[cfg_attr(not(any(any(test, feature = "test-helpers"), all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(any(test, feature = "test-helpers"), all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
     #[doc(hidden)] pub fn primary_text_wanted(&mut self, source: u64) -> bool {
         let ours = self.edit.primary.source == Some(source);
         if ours { self.edit.primary.wanted = true; }
@@ -167,7 +167,7 @@ impl RuntimeCore {
     }
 
     /// Builds the text the primary selection was asked for, from what's offered now.
-    #[cfg_attr(not(any(any(test, feature = "test-helpers"), all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(any(test, feature = "test-helpers"), all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
     #[doc(hidden)] pub fn serve_primary_impl(&mut self, app: &mut dyn AppDriver) {
         if !std::mem::take(&mut self.edit.primary.wanted) { return; }
         let text = match self.edit.primary.offer.clone() {

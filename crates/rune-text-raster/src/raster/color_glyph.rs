@@ -10,27 +10,27 @@ use rune_font::FontRef;
 use rune_image::pixels::Pixels;
 use rune_svg::Placement;
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 mod core_text;
-#[cfg(any(test, target_os = "ios"))]
+#[cfg(any(test, target_os = "ios", target_os = "tvos"))]
 mod faces;
 #[cfg(test)]
 mod faces_tests;
-#[cfg(any(test, target_os = "ios"))]
+#[cfg(any(test, target_os = "ios", target_os = "tvos"))]
 mod sbix;
 #[cfg(test)]
 mod sbix_tests;
 
 /// The faces Core Text has opened to draw colour glyphs from, at most `faces::MAX_FACES`.
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 pub type ColorFaces = faces::Faces<core_text::Face>;
 
 /// Off iOS no platform rasterizer is used for colour glyphs, so no face is kept.
-#[cfg(not(target_os = "ios"))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos")))]
 #[derive(Default)]
 pub struct ColorFaces;
 
-#[cfg(not(target_os = "ios"))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos")))]
 impl ColorFaces {
     pub fn clear(&mut self) {}
 
@@ -41,7 +41,7 @@ impl ColorFaces {
 
 /// Converts premultiplied RGBA8 pixels (as Core Graphics draws them) to straight RGBA8 in place,
 /// matching the layout of `colr::rasterize` and `bitmap::rasterize_color`.
-#[cfg(any(test, target_os = "ios"))]
+#[cfg(any(test, target_os = "ios", target_os = "tvos"))]
 pub fn unpremultiply_rgba(data: &mut [u8]) {
     for pixel in data.as_chunks_mut::<4>().0 {
         let alpha = pixel[3] as u32;
@@ -57,7 +57,7 @@ pub fn unpremultiply_rgba(data: &mut [u8]) {
 /// `size` px tall, for a glyph `colr` and `bitmap` could not decode. Only a glyph with an
 /// embedded `sbix` image in a format `rune_font` can't decode (such as iOS's `emjc`) is asked for;
 /// any other returns `None` and draws as its outline.
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 pub fn platform_rgba(
     faces: &mut ColorFaces,
     font: &crate::fonts::blob::FontData,
@@ -74,7 +74,7 @@ pub fn platform_rgba(
 }
 
 /// Off iOS no platform rasterizer is used: `None`.
-#[cfg(not(target_os = "ios"))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos")))]
 pub fn platform_rgba(
     _faces: &mut ColorFaces,
     _font: &crate::fonts::blob::FontData,

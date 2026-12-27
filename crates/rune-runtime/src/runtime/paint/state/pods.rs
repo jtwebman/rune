@@ -91,7 +91,7 @@ pub struct AnotherFrame;
 /// One visible, unobstructed [`crate::DotCycle`] element eligible for platform Core Animation
 /// offload, in physical device pixels and paint order.
 #[cfg_attr(
-    any(target_arch = "wasm32", target_os = "ios", target_os = "android"),
+    any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"),
     allow(dead_code)
 )]
 #[derive(Clone, Debug, PartialEq)]

@@ -39,7 +39,7 @@ pub enum Urgency {
 
 /// Maps [`Urgency`] to Apple's `UNNotificationInterruptionLevel` (`NSUInteger`, macOS 12+ /
 /// iOS 15+).
-#[cfg(any(target_os = "ios", target_os = "macos", test))]
+#[cfg(any(target_vendor = "apple", test))]
 pub(crate) const fn un_interruption_level(urgency: Urgency) -> usize {
     match urgency {
         Urgency::Low => 0,
@@ -68,32 +68,32 @@ pub struct Notification {
     pub(crate) title: String,
     pub(crate) body: String,
     pub(crate) info: Vec<(String, String)>,
-    #[cfg_attr(not(any(target_os = "ios", target_os = "linux", target_os = "macos", target_os = "windows")), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "ios", target_os = "tvos", target_os = "linux", target_os = "macos", target_os = "windows")), allow(dead_code))]
     pub(crate) actions: Vec<Action>,
-    #[cfg_attr(not(any(target_os = "android", target_os = "ios", target_os = "linux", target_os = "macos", target_os = "windows", all(target_arch = "wasm32", target_os = "unknown"))), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "android", target_os = "ios", target_os = "tvos", target_os = "linux", target_os = "macos", target_os = "windows", all(target_arch = "wasm32", target_os = "unknown"))), allow(dead_code))]
     pub(crate) sound: bool,
-    #[cfg_attr(not(any(target_os = "android", target_os = "ios", target_os = "linux", target_os = "macos", target_os = "windows", all(target_arch = "wasm32", target_os = "unknown"))), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "android", target_os = "ios", target_os = "tvos", target_os = "linux", target_os = "macos", target_os = "windows", all(target_arch = "wasm32", target_os = "unknown"))), allow(dead_code))]
     pub(crate) group: Option<String>,
-    #[cfg_attr(not(any(target_os = "android", target_os = "ios", target_os = "linux", target_os = "macos", target_os = "windows", all(target_arch = "wasm32", target_os = "unknown"))), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "android", target_os = "ios", target_os = "tvos", target_os = "linux", target_os = "macos", target_os = "windows", all(target_arch = "wasm32", target_os = "unknown"))), allow(dead_code))]
     pub(crate) urgency: Urgency,
-    #[cfg_attr(not(any(target_os = "android", target_os = "ios", target_os = "linux", target_os = "macos", target_os = "windows", all(target_arch = "wasm32", target_os = "unknown"))), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "android", target_os = "ios", target_os = "tvos", target_os = "linux", target_os = "macos", target_os = "windows", all(target_arch = "wasm32", target_os = "unknown"))), allow(dead_code))]
     pub(crate) avatar: Option<NotificationImage>,
-    #[cfg_attr(not(any(target_os = "android", target_os = "ios", target_os = "linux", target_os = "macos", target_os = "windows", all(target_arch = "wasm32", target_os = "unknown"))), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "android", target_os = "ios", target_os = "tvos", target_os = "linux", target_os = "macos", target_os = "windows", all(target_arch = "wasm32", target_os = "unknown"))), allow(dead_code))]
     pub(crate) image: Option<NotificationImage>,
-    #[cfg_attr(not(any(target_os = "android", target_os = "ios", target_os = "linux", target_os = "macos", target_os = "windows", all(target_arch = "wasm32", target_os = "unknown"))), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "android", target_os = "ios", target_os = "tvos", target_os = "linux", target_os = "macos", target_os = "windows", all(target_arch = "wasm32", target_os = "unknown"))), allow(dead_code))]
     pub(crate) expires_after: Option<Duration>,
 }
 
 /// A button on a notification, or a text box with its send button.
 #[derive(Clone, Debug, PartialEq)]
-#[cfg_attr(not(any(target_os = "ios", target_os = "linux", target_os = "macos", target_os = "windows")), allow(dead_code))]
+#[cfg_attr(not(any(target_os = "ios", target_os = "tvos", target_os = "linux", target_os = "macos", target_os = "windows")), allow(dead_code))]
 pub(crate) enum Action {
     Button { id: String, label: String },
     Reply { id: String, placeholder: String, label: String },
 }
 
 /// The user-info key a click on a button carries its id under (`Click::action`).
-#[cfg_attr(not(any(target_os = "android", target_os = "ios", target_os = "linux", target_os = "macos", target_os = "windows")), allow(dead_code))]
+#[cfg_attr(not(any(target_os = "android", target_os = "ios", target_os = "tvos", target_os = "linux", target_os = "macos", target_os = "windows")), allow(dead_code))]
 pub(crate) const ACTION: &str = "rune.action";
 /// The prefix of the user-info keys a click carries a text box's words under (`Click::input`).
 pub(crate) const INPUT: &str = "rune.input.";

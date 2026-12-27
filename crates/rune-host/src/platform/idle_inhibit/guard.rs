@@ -222,7 +222,7 @@ fn acquire_inner(scope: KeepAwakeScope, reason: &str) -> Result<GuardInner, Keep
             "Android does not provide a standalone system-only sleep inhibitor without WAKE_LOCK service setup".to_owned(),
         ));
     }
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     {
         let _ = (scope, reason);
         return Err(KeepAwakeError::Unsupported(
@@ -241,7 +241,7 @@ fn acquire_inner(scope: KeepAwakeScope, reason: &str) -> Result<GuardInner, Keep
         target_os = "windows",
         target_os = "linux",
         target_os = "android",
-        target_os = "ios",
+        target_os = "ios", target_os = "tvos",
         target_arch = "wasm32",
     )))]
     {

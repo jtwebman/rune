@@ -579,7 +579,7 @@ fn windows_alt_f4_fallback_resolution_matches_platform_and_modifiers() {
 
     // Alt+Space still resolves to WindowMenu when the window has a system menu (off macOS/iOS).
     let alt_space = KeyEvent { key: Key::Text(" ".into()), mods: alt };
-    let expected_menu = !cfg!(any(target_os = "macos", target_os = "ios"));
+    let expected_menu = !cfg!(target_vendor = "apple");
     assert_eq!(
         matches!(resolve_window_key_fallback(Some(&alt_space), true, true, true), Some(Unhandled::WindowMenu)),
         expected_menu,

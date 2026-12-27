@@ -7,16 +7,16 @@
 //! full-screen state flip can keep the same size. Sampling at idle catches both. An app that
 //! doesn't set the hook samples nothing.
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 use winit::event_loop::ActiveEventLoop;
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 use super::chrome::sync_chrome_core;
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 use super::host::Host;
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 use super::host::app::WindowApp;
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 use super::surface::Win;
 use crate::el::Tx;
 
@@ -53,7 +53,7 @@ impl WindowGeometry {
     }
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 impl WindowGeometry {
     /// Reads the native window now. On X11 the size is a blocking round trip to the server.
     #[doc(hidden)] pub fn sample(w: &Win) -> Self {
@@ -112,13 +112,13 @@ impl<S: 'static> crate::App<S> {
 }
 
 /// The last sample `App::on_window_geometry` heard, so an unchanged one runs nothing.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[derive(Default)]
 #[doc(hidden)] pub struct GeometryWatch {
     #[doc(hidden)] pub last: Option<WindowGeometry>,
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 impl GeometryWatch {
     /// The sample to report: always at creation (`initial`), otherwise only when it differs
     /// from the last one reported.
@@ -131,7 +131,7 @@ impl GeometryWatch {
 
 /// Queries `sample` only when the app opted into `App::on_window_geometry`, ensuring apps without
 /// the hook perform zero native window queries (avoiding X11 server round trips).
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[inline]
 #[doc(hidden)] pub fn sample_if_watched(
     watches: bool,
@@ -153,7 +153,7 @@ impl GeometryWatch {
 /// Delivers the initial creation `WindowGeometry` sample to `app` when opted in, syncing the
 /// runtime's confirmed maximized and full-screen flags before running the hook so
 /// `Tx::window_maximized()` and `WindowGeometry` always agree on the very first sample.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub fn deliver_creation_geometry(
     app: &mut dyn WindowApp,
     watch: &mut GeometryWatch,
@@ -171,7 +171,7 @@ impl GeometryWatch {
 /// Queues an idle `WindowGeometry` update when opted in and the sample changed, syncing the
 /// runtime's confirmed maximized and full-screen flags first so state-only flips update
 /// `Tx::window_maximized()` and `Cx::is_maximized()` / `Cx::is_full_screen()` in lockstep.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub fn queue_idle_geometry(
     app: &mut dyn WindowApp,
     watch: &mut GeometryWatch,
@@ -189,7 +189,7 @@ impl GeometryWatch {
 
 /// Per-window native lifecycle hooks (`on_created`, `on_window`, `on_window_released`, `on_ready`)
 /// and the live-announcement flag that keeps `on_window` and `on_window_released` strictly 1:1.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub struct WindowHooks {
     #[doc(hidden)] pub on_created: Option<Box<dyn FnOnce(crate::WindowHandle)>>,
     #[doc(hidden)] pub on_window: Option<crate::app::OnWindow>,
@@ -198,7 +198,7 @@ impl GeometryWatch {
     #[doc(hidden)] pub announced: bool,
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 impl WindowHooks {
     #[doc(hidden)] pub fn new(
         on_created: Option<Box<dyn FnOnce(crate::WindowHandle)>>,
@@ -240,7 +240,7 @@ impl WindowHooks {
     }
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 impl Host {
     /// Marks the native window created and runs the creation callbacks in order: `on_created`,
     /// `on_window`, host chrome/window state sync, and the initial `App::on_window_geometry`
@@ -274,7 +274,7 @@ impl Host {
         self.init_edr_headroom();
         // After `on_window`, which may resize it, and before its first focus and frame.
         self.creation_geometry();
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         self.hold_wayland_clipboard();
         self.placement_watch.mark_dirty();
         true

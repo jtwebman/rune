@@ -98,7 +98,7 @@ impl RuntimeCore {
             return;
         }
         // Drain and discard on non-Apple live hosts so the queue never grows unboundedly.
-        if self.host.open_urls_natively && !cfg!(any(target_os = "macos", target_os = "ios")) {
+        if self.host.open_urls_natively && !cfg!(target_vendor = "apple") {
             return;
         }
         for item in pending {

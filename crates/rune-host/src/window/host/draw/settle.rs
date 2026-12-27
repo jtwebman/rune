@@ -287,8 +287,7 @@ impl WindowFrame<'_> {
         let drawable = self.state.drawable;
         #[cfg(all(
             unix,
-            not(target_os = "macos"),
-            not(target_os = "ios"),
+            not(target_vendor = "apple"),
             not(target_os = "android")
         ))]
         if !self.state.hidden
@@ -312,8 +311,7 @@ impl WindowFrame<'_> {
             let wait = {
                 #[cfg(all(
                     unix,
-                    not(target_os = "macos"),
-                    not(target_os = "ios"),
+                    not(target_vendor = "apple"),
                     not(target_os = "android")
                 ))]
                 {
@@ -339,7 +337,7 @@ impl WindowFrame<'_> {
                 #[cfg(not(any(
                     target_os = "macos",
                     target_os = "windows",
-                    all(unix, not(target_os = "ios"), not(target_os = "android"))
+                    all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))
                 )))]
                 {
                     crate::frame::after_presented::WaitKind::NextTurn { ready: false }
@@ -367,8 +365,7 @@ impl WindowFrame<'_> {
                 .push_pending(drawable_seq, frame_seq);
             #[cfg(all(
                 unix,
-                not(target_os = "macos"),
-                not(target_os = "ios"),
+                not(target_vendor = "apple"),
                 not(target_os = "android")
             ))]
             self.host
@@ -377,7 +374,7 @@ impl WindowFrame<'_> {
             #[cfg(not(any(
                 target_os = "macos",
                 target_os = "windows",
-                all(unix, not(target_os = "ios"), not(target_os = "android"))
+                all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))
             )))]
             let _ = (frame_seq, drawable_seq);
         }
@@ -395,8 +392,7 @@ impl WindowFrame<'_> {
         }
         #[cfg(all(
             unix,
-            not(target_os = "macos"),
-            not(target_os = "ios"),
+            not(target_vendor = "apple"),
             not(target_os = "android")
         ))]
         if self.host.frame_presented.has_pending()

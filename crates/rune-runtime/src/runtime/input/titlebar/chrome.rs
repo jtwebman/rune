@@ -77,7 +77,7 @@ impl RuntimeCore {
 
     /// Marks the view dirty when own-frame caption buttons are active so an external scheme change
     /// (such as `AppHandle::set_color_scheme`) repaints default caption symbols immediately.
-    #[cfg_attr(any(target_arch = "wasm32", target_os = "android", target_os = "ios"), allow(dead_code))]
+    #[cfg_attr(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"), allow(dead_code))]
     #[inline]
     #[doc(hidden)] pub fn dirty_caption_for_scheme_change(&mut self) -> bool {
         if self.host.titlebar.caption.is_some() {
@@ -95,14 +95,14 @@ impl RuntimeCore {
     }
 
     /// The window's configured [`crate::ResizeEdges`] policy and borderless flag.
-    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(dead_code))]
+    #[cfg_attr(not(all(unix, not(target_vendor = "apple"), not(target_os = "android"))), allow(dead_code))]
     #[doc(hidden)] pub fn resize_edges_config(&self) -> (crate::ResizeEdges, bool) {
         (self.host.titlebar.resize_edges_policy, self.host.titlebar.resize_edges_borderless)
     }
 
     /// Interior resize bands drawn over the view for Wayland `DecorationMode::Server` windows;
     /// `None` omits the frame wrapper. A change re-runs the view.
-    #[cfg_attr(not(any(any(test, feature = "test-helpers"), all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(any(test, feature = "test-helpers"), all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
     #[doc(hidden)] pub fn set_server_resize_edges(&mut self, edges: Option<crate::titlebar::linux::Sides>) {
         if edges == self.host.titlebar.server_resize_edges { return; }
         self.host.titlebar.server_resize_edges = edges;

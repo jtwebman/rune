@@ -305,7 +305,7 @@ fn platform_generation() -> u64 {
 }
 
 /// Registers `window` to redraw whenever the OS notifies a live scroll-bar preference change.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub fn follow(window: &std::sync::Arc<winit::window::Window>) {
     #[cfg(target_os = "windows")]
     win::follow(window);

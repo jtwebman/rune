@@ -362,7 +362,7 @@ impl SurfaceRenderer {
                 }
                 let p = &mut self.draws[count];
                 *p.drawn.get_mut() = false;
-                #[cfg(any(target_os = "macos", target_os = "ios"))]
+                #[cfg(target_vendor = "apple")]
                 { *p.wait_encoded.get_mut() = false; }
                 let binding = p.binding.get_mut().unwrap_or_else(|e| e.into_inner());
                 let uniform_changed = binding.uniform_cache.update_full(uniform_bytes, staging_lost);
@@ -414,7 +414,7 @@ impl SurfaceRenderer {
                 let bind = bind_group(device, &self.layout, sampler, &uniform, &imported.textures);
                 let p = Prepared {
                     drawn: std::sync::atomic::AtomicBool::new(false),
-                    #[cfg(any(target_os = "macos", target_os = "ios"))]
+                    #[cfg(target_vendor = "apple")]
                     wait_encoded: std::sync::atomic::AtomicBool::new(false),
                     before: d.before_instance,
                     binding: std::sync::Mutex::new(PreparedBinding {
@@ -516,7 +516,7 @@ impl SurfaceRenderer {
     /// prepared or direct-imported frame (Rune's native Metal backend on macOS; idempotent per
     /// frame, no-op when no fence is attached or on queue-wait backends).
     pub fn encode_waits(&self, encoder: &mut rune_gpu::CommandEncoder) {
-        #[cfg(any(target_os = "macos", target_os = "ios"))]
+        #[cfg(target_vendor = "apple")]
         {
             let mut seen: Vec<usize> = Vec::new();
             for p in &self.draws {

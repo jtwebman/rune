@@ -97,7 +97,7 @@ impl<'k, 'a> KeyIndex<'k, 'a> {
 
 impl DisplayGeometrySnapshot {
     /// Captures `display`'s work area and (on macOS) safe-area and auxiliary notch rects.
-    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "android"), allow(dead_code))]
+    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"), allow(dead_code))]
     #[doc(hidden)] pub fn capture(display: &Display) -> Self {
         Self {
             work_area: display.work_area(),
@@ -159,14 +159,14 @@ fn diff_displays_inner(
 /// Computes the ordered display change events transitioning from `previous` to `current`:
 /// removals first (in `previous` order), then changes (in `current` order), then additions
 /// (in `current` order).
-#[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "android"), allow(dead_code))]
+#[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"), allow(dead_code))]
 #[doc(hidden)] pub fn diff_displays(previous: &[Display], current: &[Display]) -> Vec<DisplayEvent> {
     diff_displays_inner(previous, None, current, None)
 }
 
 /// Like [`diff_displays`], also emitting [`DisplayEvent::Changed`] when a display's sampled
 /// [`DisplayGeometrySnapshot`] (work area, macOS safe area, or auxiliary notch rects) changed.
-#[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "android"), allow(dead_code))]
+#[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"), allow(dead_code))]
 #[doc(hidden)] pub fn diff_displays_with_geometry(
     previous: &[Display],
     previous_geometry: &[DisplayGeometrySnapshot],
@@ -176,15 +176,15 @@ fn diff_displays_inner(
     diff_displays_inner(previous, Some(previous_geometry), current, Some(current_geometry))
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[allow(clippy::large_enum_variant)]
 #[derive(Default)]
 #[doc(hidden)] pub enum PlatformWatch {
     #[default]
     None,
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     Wayland(crate::platform::wayland::output::OutputWatch),
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     X11,
     #[cfg(target_os = "windows")]
     Win32(win32::Win32DisplayWatch),
@@ -194,7 +194,7 @@ fn diff_displays_inner(
 
 /// Event-loop subsystem owning `App::on_displays` hooks, the last reported display snapshot,
 /// and the platform-native watcher.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[derive(Default)]
 #[doc(hidden)] pub struct DisplayWatch {
     #[doc(hidden)] pub hooks: Vec<crate::app::OnDisplays>,
@@ -205,12 +205,12 @@ fn diff_displays_inner(
     #[doc(hidden)] pub platform: PlatformWatch,
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 fn capture_all(displays: &[Display]) -> Vec<DisplayGeometrySnapshot> {
     displays.iter().map(DisplayGeometrySnapshot::capture).collect()
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 impl DisplayWatch {
     /// Whether `add_hooks` must start the platform display watcher given `hooks_empty` and
     /// `is_windows`. On Windows, `WM_DISPLAYCHANGE` also drives lightweight DirectComposition
@@ -281,7 +281,7 @@ impl DisplayWatch {
         initial: Option<&[Display]>,
         proxy: &winit::event_loop::EventLoopProxy<crate::window::WakeEvent>,
     ) -> Vec<DisplayEvent> {
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         {
             let _ = proxy;
             if crate::window::is_wayland(event_loop) {
@@ -331,7 +331,7 @@ impl DisplayWatch {
         #[cfg(not(any(
             target_os = "windows",
             target_os = "macos",
-            all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))
+            all(unix, not(target_vendor = "apple"), not(target_os = "android"))
         )))]
         {
             let _ = proxy;
@@ -370,7 +370,7 @@ impl DisplayWatch {
     /// back to `fallback()` when `initial` is `None`) while `first_read` is empty — used for
     /// Wayland's `OutputWatch` when no output has reached its initial `done` boundary yet.
     #[cfg_attr(
-        not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+        not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))),
         allow(dead_code)
     )]
     #[doc(hidden)] pub fn seed_from_optional_first_read(
@@ -413,7 +413,7 @@ impl DisplayWatch {
             let _ = event_loop;
             return Vec::new();
         }
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         match &mut self.platform {
             PlatformWatch::Wayland(watch) => {
                 if watch.take_changed() {
@@ -434,7 +434,7 @@ impl DisplayWatch {
             }
             PlatformWatch::None => {}
         }
-        #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+        #[cfg(not(all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
         let _ = event_loop;
         Vec::new()
     }
@@ -563,7 +563,7 @@ impl DisplayWatch {
 /// Lazy zero-polling macOS observer for `NSWorkspaceActiveSpaceDidChangeNotification`, driving
 /// `App::on_active_space`, `WindowSpec::on_active_space`, and `OverlaySpec::on_active_space`.
 /// No-op on other platforms.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[derive(Default)]
 #[doc(hidden)] pub struct ActiveSpaceWatch {
     #[doc(hidden)] pub started: bool,
@@ -571,7 +571,7 @@ impl DisplayWatch {
     platform: Option<macos::MacActiveSpaceWatch>,
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 impl ActiveSpaceWatch {
     #[doc(hidden)] pub fn sync(
         &mut self,

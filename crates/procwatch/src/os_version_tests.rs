@@ -274,7 +274,7 @@ fn os_version_smoke_and_cached_zero_alloc() {
         assert_eq!(first.name(), "macOS");
         assert!(first.major().is_some_and(|m| m >= 10), "{first:?}");
     }
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     {
         assert_eq!(first.name(), "iOS");
         assert!(first.major().is_some_and(|m| m >= 12), "{first:?}");

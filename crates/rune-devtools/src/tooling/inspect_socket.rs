@@ -27,7 +27,7 @@
 #[cfg(windows)]
 #[doc(hidden)] pub mod windows;
 #[cfg(all(
-    not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")),
+    not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")),
     any(feature = "tooling", feature = "hot", all(debug_assertions, feature = "json"), test, feature = "test-hooks"),
 ))]
 #[doc(hidden)] pub mod desktop_host;

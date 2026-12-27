@@ -196,7 +196,7 @@ use crate::time::Instant;
         self.driver(|rt, app| rt.physical_with_fallback(app, event, key))
     }
 
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     fn physical_with_modifier(&mut self, event: crate::PhysicalInput, key: Option<crate::KeyEvent>, logical_modifier: Option<crate::Modifier>) -> bool {
         self.driver(|rt, app| rt.physical_then_with_modifier(app, event, key, None, None, logical_modifier))
     }

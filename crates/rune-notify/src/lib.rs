@@ -59,15 +59,15 @@ macro_rules! eprintln {
 pub mod android;
 #[cfg(any(target_os = "android", test))]
 mod android_format;
-#[cfg(any(target_os = "ios", target_os = "macos"))]
+#[cfg(target_vendor = "apple")]
 mod apple_focus;
-#[cfg(any(target_os = "ios", target_os = "macos"))]
+#[cfg(target_vendor = "apple")]
 mod apple_media;
 mod dispatch;
 mod image;
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 mod ios;
-#[cfg(any(target_os = "ios", test))]
+#[cfg(any(target_os = "ios", target_os = "tvos", test))]
 mod ios_format;
 #[cfg(target_os = "linux")]
 mod linux;
@@ -108,19 +108,19 @@ pub use settings::{
     MEMORY_ENV, OpenSettingsError, is_headless, open_settings_supported, set_headless,
     take_open_settings_requests,
 };
-#[cfg(any(target_os = "ios", target_os = "macos", test))]
+#[cfg(any(target_vendor = "apple", test))]
 pub(crate) use permission::permission_from_un_authorization_status;
 
 use dispatch::{Handler, handler};
-#[cfg_attr(not(any(target_os = "android", target_os = "ios", target_os = "linux", target_os = "macos", target_os = "windows", all(target_arch = "wasm32", target_os = "unknown"))), allow(unused_imports))]
+#[cfg_attr(not(any(target_os = "android", target_os = "ios", target_os = "tvos", target_os = "linux", target_os = "macos", target_os = "windows", all(target_arch = "wasm32", target_os = "unknown"))), allow(unused_imports))]
 use dispatch::{caught, deliver};
-#[cfg(any(target_os = "ios", test))]
+#[cfg(any(target_os = "ios", target_os = "tvos", test))]
 use dispatch::{deliver_or_buffer, pending};
 
 use std::sync::{Arc, Mutex, OnceLock};
 
 // The Apple backend: iOS and macOS share one `UNUserNotificationCenter` surface.
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 use crate::ios as apple;
 #[cfg(target_os = "macos")]
 use crate::mac as apple;
@@ -202,7 +202,7 @@ pub fn available() -> bool {
     {
         android::available()
     }
-    #[cfg(any(target_os = "ios", target_os = "macos"))]
+    #[cfg(target_vendor = "apple")]
     {
         apple::bundled()
     }
@@ -218,7 +218,7 @@ pub fn available() -> bool {
     {
         windows::registered()
     }
-    #[cfg(not(any(target_os = "android", target_os = "ios", target_os = "linux", target_os = "macos", target_os = "windows", all(target_arch = "wasm32", target_os = "unknown"))))]
+    #[cfg(not(any(target_os = "android", target_os = "ios", target_os = "tvos", target_os = "linux", target_os = "macos", target_os = "windows", all(target_arch = "wasm32", target_os = "unknown"))))]
     {
         false
     }
@@ -236,7 +236,7 @@ pub fn available() -> bool {
 /// runs from `UNUserNotificationCenter`'s completion queue, and any `expires_after` timer triggers
 /// [`remove`] on libdispatch's `QOS_CLASS_UTILITY` global queue. Internal generation and category
 /// tables are mutex-protected.
-#[cfg_attr(not(any(target_os = "android", target_os = "ios", target_os = "linux", target_os = "macos", target_os = "windows", all(target_arch = "wasm32", target_os = "unknown"))), allow(unused_variables))]
+#[cfg_attr(not(any(target_os = "android", target_os = "ios", target_os = "tvos", target_os = "linux", target_os = "macos", target_os = "windows", all(target_arch = "wasm32", target_os = "unknown"))), allow(unused_variables))]
 pub fn post(n: &Notification) -> bool {
     if !available() {
         return false;
@@ -245,7 +245,7 @@ pub fn post(n: &Notification) -> bool {
     {
         android::post(n)
     }
-    #[cfg(any(target_os = "ios", target_os = "macos"))]
+    #[cfg(target_vendor = "apple")]
     {
         apple::post(n.clone());
         true
@@ -262,7 +262,7 @@ pub fn post(n: &Notification) -> bool {
     {
         windows::post(n)
     }
-    #[cfg(not(any(target_os = "android", target_os = "ios", target_os = "linux", target_os = "macos", target_os = "windows", all(target_arch = "wasm32", target_os = "unknown"))))]
+    #[cfg(not(any(target_os = "android", target_os = "ios", target_os = "tvos", target_os = "linux", target_os = "macos", target_os = "windows", all(target_arch = "wasm32", target_os = "unknown"))))]
     {
         false
     }
@@ -282,7 +282,7 @@ pub fn remove(ids: &[&str]) {
     }
     #[cfg(target_os = "android")]
     android::remove(ids);
-    #[cfg(any(target_os = "ios", target_os = "macos"))]
+    #[cfg(target_vendor = "apple")]
     apple::remove(ids);
     #[cfg(target_os = "linux")]
     linux::remove(ids);
@@ -317,7 +317,7 @@ pub fn delivered(cb: impl FnOnce(Vec<DeliveredNotification>) + Send + 'static) {
     }
     #[cfg(target_os = "android")]
     android::delivered(cb);
-    #[cfg(any(target_os = "ios", target_os = "macos"))]
+    #[cfg(target_vendor = "apple")]
     apple::delivered(cb);
     #[cfg(target_os = "linux")]
     linux::delivered(cb);
@@ -325,7 +325,7 @@ pub fn delivered(cb: impl FnOnce(Vec<DeliveredNotification>) + Send + 'static) {
     web::delivered(cb);
     #[cfg(target_os = "windows")]
     windows::delivered(cb);
-    #[cfg(not(any(target_os = "android", target_os = "ios", target_os = "linux", target_os = "macos", target_os = "windows", all(target_arch = "wasm32", target_os = "unknown"))))]
+    #[cfg(not(any(target_os = "android", target_os = "ios", target_os = "tvos", target_os = "linux", target_os = "macos", target_os = "windows", all(target_arch = "wasm32", target_os = "unknown"))))]
     cb(Vec::new());
 }
 
@@ -349,7 +349,7 @@ pub fn remove_group(group: &str) {
     }
     #[cfg(target_os = "android")]
     android::remove_group(group);
-    #[cfg(any(target_os = "ios", target_os = "macos"))]
+    #[cfg(target_vendor = "apple")]
     apple::remove_group(group);
     #[cfg(target_os = "linux")]
     linux::remove_group(group);
@@ -357,7 +357,7 @@ pub fn remove_group(group: &str) {
     web::remove_group(group);
     #[cfg(target_os = "windows")]
     windows::remove_group(group);
-    #[cfg(not(any(target_os = "android", target_os = "ios", target_os = "linux", target_os = "macos", target_os = "windows", all(target_arch = "wasm32", target_os = "unknown"))))]
+    #[cfg(not(any(target_os = "android", target_os = "ios", target_os = "tvos", target_os = "linux", target_os = "macos", target_os = "windows", all(target_arch = "wasm32", target_os = "unknown"))))]
     drop(group);
 }
 
@@ -417,7 +417,7 @@ pub fn prepare() {
     if available() {
         android::prepare();
     }
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     if available() {
         ios::install_delegate();
     }
@@ -448,7 +448,7 @@ pub fn on_click(f: impl Fn(Click) + Send + Sync + 'static) {
     let f: Handler = Arc::new(f);
     #[cfg(target_os = "android")]
     let queued_android;
-    #[cfg(any(target_os = "ios", test))]
+    #[cfg(any(target_os = "ios", target_os = "tvos", test))]
     let queued;
     let prev = {
         let mut h = handler().lock().unwrap_or_else(|e| e.into_inner());
@@ -456,14 +456,14 @@ pub fn on_click(f: impl Fn(Click) + Send + Sync + 'static) {
         {
             queued_android = android::drain_pending_clicks();
         }
-        #[cfg(any(target_os = "ios", test))]
+        #[cfg(any(target_os = "ios", target_os = "tvos", test))]
         {
             queued = pending().lock().unwrap_or_else(|e| e.into_inner()).drain();
         }
         h.replace(f)
     };
     drop(prev);
-    #[cfg(any(target_os = "ios", target_os = "macos"))]
+    #[cfg(target_vendor = "apple")]
     if available() {
         apple::install_delegate();
     }
@@ -476,7 +476,7 @@ pub fn on_click(f: impl Fn(Click) + Send + Sync + 'static) {
             android::inspect_launch_intent();
         }
     }
-    #[cfg(any(target_os = "ios", test))]
+    #[cfg(any(target_os = "ios", target_os = "tvos", test))]
     for click in queued {
         deliver(click);
     }
@@ -493,11 +493,11 @@ pub fn on_click(f: impl Fn(Click) + Send + Sync + 'static) {
 /// - **Elsewhere:** returns `false` and does nothing. On desktop platforms, set taskbar and Dock
 ///   counts via `rune::WindowHandle::set_taskbar`.
 pub fn set_badge(count: u32) -> bool {
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     {
         ios::set_badge(count)
     }
-    #[cfg(not(target_os = "ios"))]
+    #[cfg(not(any(target_os = "ios", target_os = "tvos")))]
     {
         let _ = count;
         false
@@ -585,7 +585,7 @@ pub fn app_focused() -> bool {
     {
         android::app_focused()
     }
-    #[cfg(any(target_os = "ios", target_os = "macos"))]
+    #[cfg(target_vendor = "apple")]
     {
         apple::app_focused()
     }
@@ -597,7 +597,7 @@ pub fn app_focused() -> bool {
     {
         windows::app_focused()
     }
-    #[cfg(not(any(target_os = "android", target_os = "ios", target_os = "macos", target_os = "windows", all(target_arch = "wasm32", target_os = "unknown"))))]
+    #[cfg(not(any(target_os = "android", target_vendor = "apple", target_os = "windows", all(target_arch = "wasm32", target_os = "unknown"))))]
     {
         false
     }
@@ -649,7 +649,7 @@ fn open_settings_system() -> Result<(), OpenSettingsError> {
     {
         windows::open_settings()
     }
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     {
         ios::open_settings()
     }
@@ -660,7 +660,7 @@ fn open_settings_system() -> Result<(), OpenSettingsError> {
     #[cfg(not(any(
         target_os = "macos",
         target_os = "windows",
-        target_os = "ios",
+        target_os = "ios", target_os = "tvos",
         target_os = "android"
     )))]
     {

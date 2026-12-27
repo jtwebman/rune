@@ -7,7 +7,7 @@
 #[doc(hidden)] pub const ALLOW_NO_VSYNC: bool = cfg!(any(
     target_os = "macos",
     target_os = "windows",
-    all(unix, not(target_os = "ios"), not(target_os = "android")),
+    all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")),
 ));
 
 /// Whether `present_mode` represents a display-synchronized presentation mode (`true` for

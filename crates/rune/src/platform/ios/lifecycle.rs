@@ -145,7 +145,7 @@ pub(crate) fn notification_from_name(name: &str) -> Option<LifecycleNotification
 /// and unrecognized strings so callers can fall back to `UIFont` body size or keep the current
 /// scale.
 #[inline]
-#[cfg_attr(not(any(test, target_os = "ios")), allow(dead_code))]
+#[cfg_attr(not(any(test, target_os = "ios", target_os = "tvos")), allow(dead_code))]
 pub(crate) fn content_size_category_to_text_scale(category: &str) -> Option<f32> {
     text_scale::from_ios_category(category)
 }
@@ -211,7 +211,7 @@ impl ViewGate {
 /// How a UIKit `NSNotificationCenter` observer block (`queue: nil`, delivered synchronously on the
 /// posting thread) routes a notification into a `RuneView`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[cfg_attr(not(any(test, target_os = "ios")), allow(dead_code))]
+#[cfg_attr(not(any(test, target_os = "ios", target_os = "tvos")), allow(dead_code))]
 pub(crate) enum ObserverDispatch {
     /// Posted on the UIKit main thread: upgrade `WakeSlot` and deliver synchronously.
     DeliverImmediate,
@@ -225,7 +225,7 @@ pub(crate) enum ObserverDispatch {
 /// Classifies whether an `NSNotificationCenter` callback should deliver immediately on the main
 /// thread, hop to `main_queue::on_main`, or drop because teardown has begun.
 #[inline]
-#[cfg_attr(not(any(test, target_os = "ios")), allow(dead_code))]
+#[cfg_attr(not(any(test, target_os = "ios", target_os = "tvos")), allow(dead_code))]
 pub(crate) const fn classify_observer_dispatch(
     on_main_thread: bool,
     is_wake_alive: bool,
@@ -241,7 +241,7 @@ pub(crate) const fn classify_observer_dispatch(
 
 /// Returns `true` when `rune_ios_view_destroy` may touch `RuneView`'s main-thread-only ivars.
 #[inline]
-#[cfg_attr(not(any(test, target_os = "ios")), allow(dead_code))]
+#[cfg_attr(not(any(test, target_os = "ios", target_os = "tvos")), allow(dead_code))]
 pub(crate) const fn can_destroy_view_on_current_thread(
     is_non_null: bool,
     on_main_thread: bool,

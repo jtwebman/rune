@@ -52,7 +52,7 @@ pub type NativeViewDraw = rune_el::runtime_pods::native_view::NativeViewDraw<Occ
 }
 
 /// Last-applied point-space properties for one visible hosted native view slot.
-#[cfg_attr(not(any(target_os = "macos", target_os = "ios", test, feature = "test-hooks")), allow(dead_code))]
+#[cfg_attr(not(any(target_vendor = "apple", test, feature = "test-hooks")), allow(dead_code))]
 #[derive(Clone, Debug, PartialEq)]
 #[doc(hidden)] pub struct AppliedState {
     #[doc(hidden)] pub view_id: NativeViewId,
@@ -64,14 +64,14 @@ pub type NativeViewDraw = rune_el::runtime_pods::native_view::NativeViewDraw<Occ
     #[cfg_attr(not(any(target_os = "macos", test, feature = "test-hooks")), allow(dead_code))]
     #[doc(hidden)] pub placement: NativeViewPlacement,
     #[doc(hidden)] pub hit_enabled: bool,
-    #[cfg_attr(not(any(target_os = "ios", test, feature = "test-hooks")), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "ios", target_os = "tvos", test, feature = "test-hooks")), allow(dead_code))]
     #[doc(hidden)] pub ignores_invert_colors: bool,
     #[doc(hidden)] pub cutouts: Vec<ClipCutout>,
     #[doc(hidden)] pub rounded_clip: Option<ClipCutout>,
 }
 
 impl AppliedState {
-    #[cfg_attr(not(any(target_os = "macos", target_os = "ios", test, feature = "test-hooks")), allow(dead_code))]
+    #[cfg_attr(not(any(target_vendor = "apple", test, feature = "test-hooks")), allow(dead_code))]
     #[inline]
     #[doc(hidden)] pub fn from_draw(draw: &NativeViewDraw, scale: f32) -> Self {
         let (rect, clip, radius) = draw.points(scale);
@@ -109,7 +109,7 @@ impl AppliedState {
 
 /// Whether `shown` (currently visible slots in front-to-back paint order) exactly matches `draws`
 /// at `scale`, including order, geometry, clip, corner radius/curve, alpha, and hit-test state.
-#[cfg_attr(not(any(target_os = "macos", target_os = "ios", test, feature = "test-hooks")), allow(dead_code))]
+#[cfg_attr(not(any(target_vendor = "apple", test, feature = "test-hooks")), allow(dead_code))]
 #[doc(hidden)] pub fn shown_matches_draws(
     shown: &[AppliedState],
     draws: &[NativeViewDraw],

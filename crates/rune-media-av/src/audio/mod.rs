@@ -7,17 +7,17 @@
 //!
 //! Callers normally reach these types through `rune`, which re-exports them.
 
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(target_vendor = "apple")]
 mod apple;
 mod buffer;
 pub(crate) mod clip;
-#[cfg(any(target_os = "macos", target_os = "ios", test))]
+#[cfg(any(target_vendor = "apple", test))]
 pub(crate) mod coreaudio;
 #[cfg(target_os = "macos")]
 mod coreaudio_hal;
 mod fake_devices;
 pub(crate) mod input;
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 mod ios;
 #[cfg(target_os = "linux")]
 mod linux;
@@ -33,8 +33,7 @@ mod spec;
 mod types;
 #[cfg(not(any(
     target_os = "linux",
-    target_os = "macos",
-    target_os = "ios",
+    target_vendor = "apple",
     all(target_os = "windows", feature = "windows-media")
 )))]
 mod unsupported;
@@ -89,7 +88,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 use worker::{Inner, Shared, apply_event};
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 use ios as backend;
 #[cfg(target_os = "linux")]
 use linux as backend;
@@ -97,8 +96,7 @@ use linux as backend;
 use macos as backend;
 #[cfg(not(any(
     target_os = "linux",
-    target_os = "macos",
-    target_os = "ios",
+    target_vendor = "apple",
     all(target_os = "windows", feature = "windows-media")
 )))]
 use unsupported as backend;

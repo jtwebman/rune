@@ -28,16 +28,16 @@ pub use rune_core::runtime_pods::clock::ClockChangeKind;
 #[doc(hidden)] pub type ClockEmit = std::sync::Arc<dyn Fn(ClockChangeKind) + Send + Sync>;
 
 /// Foundation `NSSystemTimeZoneDidChangeNotification` (macOS & iOS).
-#[cfg_attr(not(any(test, feature = "test-hooks", target_os = "macos", target_os = "ios")), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", target_vendor = "apple")), allow(dead_code))]
 #[doc(hidden)] pub const APPLE_TIME_ZONE_DID_CHANGE: &str = "NSSystemTimeZoneDidChangeNotification";
 /// Foundation `NSSystemClockDidChangeNotification` (macOS & iOS).
-#[cfg_attr(not(any(test, feature = "test-hooks", target_os = "macos", target_os = "ios")), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", target_vendor = "apple")), allow(dead_code))]
 #[doc(hidden)] pub const APPLE_SYSTEM_CLOCK_DID_CHANGE: &str = "NSSystemClockDidChangeNotification";
 /// AppKit `NSWorkspaceDidWakeNotification` (macOS).
 #[cfg_attr(not(any(test, feature = "test-hooks", target_os = "macos")), allow(dead_code))]
 #[doc(hidden)] pub const MAC_WORKSPACE_DID_WAKE: &str = "NSWorkspaceDidWakeNotification";
 /// UIKit `UIApplicationSignificantTimeChangeNotification` (iOS).
-#[cfg_attr(not(any(test, feature = "test-hooks", target_os = "ios")), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", target_os = "ios", target_os = "tvos")), allow(dead_code))]
 #[doc(hidden)] pub const IOS_SIGNIFICANT_TIME_CHANGE: &str = "UIApplicationSignificantTimeChangeNotification";
 
 /// Pure mapper translating a macOS / iOS notification name into a [`ClockChangeKind`].
@@ -158,7 +158,7 @@ pub use rune_core::runtime_pods::clock::ClockChangeKind;
     }
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[derive(Default)]
 #[allow(dead_code)] // Variants hold RAII platform watchers for their Drop impls.
 #[doc(hidden)] pub enum PlatformClockWatch {
@@ -178,14 +178,14 @@ pub use rune_core::runtime_pods::clock::ClockChangeKind;
 /// [`App::on_clock_change`](crate::App::on_clock_change), commits a view that reads
 /// [`Cx::clock_generation`](crate::Cx::clock_generation), or arms a wall-clock wake, and tears down
 /// cleanly when no live host watches clock changes or when the event loop exits.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[derive(Default)]
 #[doc(hidden)] pub struct ClockWatch {
     #[doc(hidden)] pub started: bool,
     #[doc(hidden)] pub platform: PlatformClockWatch,
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 impl ClockWatch {
     /// Starts the platform clock and time-zone watcher once any live host wants clock changes, or
     /// tears it down if no live host remains that listens for clock changes.

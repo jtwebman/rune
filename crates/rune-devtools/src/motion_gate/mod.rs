@@ -176,7 +176,7 @@ impl Sampler {
     }
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[cfg_attr(not(any(feature = "tooling", all(debug_assertions, feature = "devtools"), test, feature = "test-hooks")), allow(dead_code))]
 #[doc(hidden)] pub trait HeadlessOverlayGateExt {
     fn new_gate(&mut self, hz: f64) -> Sampler;
@@ -184,7 +184,7 @@ impl Sampler {
     fn gate_frame(&mut self, gate: &mut Sampler, awake: bool);
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 impl HeadlessOverlayGateExt for crate::overlay::headless::HeadlessOverlay {
     fn new_gate(&mut self, hz: f64) -> Sampler {
         Sampler::new_core(self.rt_mut(), hz)

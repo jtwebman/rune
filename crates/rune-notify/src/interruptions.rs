@@ -123,11 +123,11 @@ pub(crate) const APPLE_FOCUS_NOT_DETERMINED: isize = 0;
 pub(crate) const APPLE_FOCUS_RESTRICTED: isize = 1;
 #[cfg(test)]
 pub(crate) const APPLE_FOCUS_DENIED: isize = 2;
-#[cfg(any(target_os = "ios", target_os = "macos", test))]
+#[cfg(any(target_vendor = "apple", test))]
 pub(crate) const APPLE_FOCUS_AUTHORIZED: isize = 3;
 
 /// Returns whether an `INFocusStatusAuthorizationStatus` raw value grants Focus status reads.
-#[cfg(any(target_os = "ios", target_os = "macos", test))]
+#[cfg(any(target_vendor = "apple", test))]
 pub(crate) const fn apple_focus_authorized(auth_status: isize) -> bool {
     auth_status == APPLE_FOCUS_AUTHORIZED
 }
@@ -135,7 +135,7 @@ pub(crate) const fn apple_focus_authorized(auth_status: isize) -> bool {
 /// Maps Apple's `(INFocusStatusAuthorizationStatus, INFocusStatus.isFocused)` to whether
 /// interruptions are allowed. Returns `None` unless `auth_status` is `Authorized` (`3`) and
 /// `is_focused` is present (`Some`).
-#[cfg(any(target_os = "ios", target_os = "macos", test))]
+#[cfg(any(target_vendor = "apple", test))]
 pub(crate) const fn from_apple_focus_status(
     auth_status: isize,
     is_focused: Option<bool>,
@@ -230,7 +230,7 @@ fn interruptions_allowed_system() -> Option<bool> {
     {
         crate::linux::interruptions_allowed()
     }
-    #[cfg(any(target_os = "ios", target_os = "macos"))]
+    #[cfg(target_vendor = "apple")]
     {
         crate::apple_focus::interruptions_allowed()
     }
@@ -241,8 +241,7 @@ fn interruptions_allowed_system() -> Option<bool> {
     #[cfg(not(any(
         target_os = "windows",
         target_os = "linux",
-        target_os = "ios",
-        target_os = "macos",
+        target_vendor = "apple",
         target_os = "android",
     )))]
     {

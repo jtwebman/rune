@@ -14,13 +14,13 @@ use crate::tooling::{Args, Kind, StartError};
 #[doc(hidden)] pub mod composite;
 #[doc(hidden)] pub mod displays;
 #[doc(hidden)] pub mod frames;
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))] #[doc(hidden)] pub mod overlay;
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))] #[doc(hidden)] pub mod overlay;
 #[doc(hidden)] pub mod shared;
 #[doc(hidden)] pub mod window;
 
 use composite::Slot;
 #[doc(hidden)] pub use frames::run;
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))] #[doc(hidden)] pub use overlay::DesktopOverlay;
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))] #[doc(hidden)] pub use overlay::DesktopOverlay;
 #[doc(hidden)] pub use window::{AnyWindowSpecDesktopExt, Changes, Member, Window};
 
 /// Bound on rounds of windows asking things of each other within one frame.

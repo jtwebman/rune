@@ -43,7 +43,7 @@ impl LayerAnchor {
 /// Whether changing `zwlr_layer_shell_v1::Layer` on a live surface can update in place via
 /// `zwlr_layer_surface_v1.set_layer` (added in v2) rather than recreating the surface.
 #[cfg_attr(
-    not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))),
     allow(dead_code)
 )]
 #[inline]
@@ -90,7 +90,7 @@ fn non_zero_dim(value: f32) -> u32 {
 /// - `Left` / `Right` anchor to `Top | Bottom` with `(top, bottom)` from `layer.span_insets` (or
 ///   `(inset, inset)` when unset) and `set_size(w, 0)`.
 #[cfg_attr(
-    not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))),
     allow(dead_code)
 )]
 #[inline]
@@ -129,7 +129,7 @@ fn place_unbounded_axis(p: f32, d: f32, dim: f32, policy: crate::PointerEdgePoli
 }
 
 #[cfg_attr(
-    not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))),
     allow(dead_code)
 )]
 #[doc(hidden)] pub fn compute_with_policy(
@@ -313,7 +313,7 @@ fn edge_geometry(
 /// catcher's coordinate frame.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(
-    not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))),
     allow(dead_code)
 )]
 #[doc(hidden)] pub struct OverlayFrameLayout {
@@ -339,7 +339,7 @@ impl Default for OverlayFrameLayout {
 }
 
 #[cfg_attr(
-    not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))),
     allow(dead_code)
 )]
 fn axis_origin(
@@ -361,7 +361,7 @@ fn axis_origin(
 }
 
 #[cfg_attr(
-    not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))),
     allow(dead_code)
 )]
 impl OverlayFrameLayout {
@@ -409,7 +409,7 @@ impl OverlayFrameLayout {
 /// Inputs for mapping `OutsideArea::holes` into a single catcher surface's local frame.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[cfg_attr(
-    not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))),
     allow(dead_code)
 )]
 #[doc(hidden)] pub struct CatcherHoleContext {
@@ -420,7 +420,7 @@ impl OverlayFrameLayout {
 }
 
 #[cfg_attr(
-    not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))),
     allow(dead_code)
 )]
 impl CatcherHoleContext {
@@ -445,7 +445,7 @@ impl CatcherHoleContext {
 #[cfg_attr(
     not(any(
         test, feature = "test-hooks",
-        all(debug_assertions, unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))
+        all(debug_assertions, unix, not(target_vendor = "apple"), not(target_os = "android"))
     )),
     allow(dead_code)
 )]

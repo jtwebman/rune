@@ -6,15 +6,15 @@ pub use rune_shell::popup_menu::*;
 use std::cell::RefCell;
 #[allow(unused_imports)]
 use std::rc::Rc;
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[allow(unused_imports)]
 use std::sync::Arc;
 #[allow(unused_imports)]
 use rune_json::json;
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[allow(unused_imports)]
 use winit::window::Window;
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[allow(unused_imports)]
 use crate::runtime::Waker;
 #[allow(unused_imports)]

@@ -225,7 +225,7 @@ impl Windows {
             if !event_loop.exiting() && this.hosts.iter().flatten().any(|host| host.has_pending_focus_window()) {
                 this.cleanup(event_loop);
             }
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
             let (primary_watch, primary_pending, drop_watch, drop_pending) =
                 if wayland && !event_loop.exiting() {
                     let pw = crate::platform::wayland::primary_selection::wire::needs_wake_on_read();
@@ -237,7 +237,7 @@ impl Windows {
                 } else {
                     (false, false, false, false)
                 };
-            #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+            #[cfg(not(all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
             let (primary_watch, primary_pending, drop_watch, drop_pending) = (false, false, false, false);
             let has_display_watch = wayland
                 && !event_loop.exiting()
@@ -262,11 +262,11 @@ impl Windows {
             let inspect_deadline = this.inspect.as_ref().and_then(|i| i.next_deadline());
             #[cfg(not(any(feature = "tooling", feature = "hot", all(debug_assertions, feature = "json"), test, feature = "test-hooks")))]
             let inspect_deadline = None;
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
             let wayland_drop_feedback_deadline = (wayland && !event_loop.exiting())
                 .then(crate::platform::wayland::drop::next_feedback_deadline)
                 .flatten();
-            #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+            #[cfg(not(all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
             let wayland_drop_feedback_deadline = None;
             let deadline = this
                 .hosts
@@ -320,15 +320,15 @@ impl Windows {
         crate::marks::mark("loop.exiting");
         #[cfg(not(target_arch = "wasm32"))]
         crate::render::cancel_prewarm();
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         if self.display_error.is_none()
             && let Ok(display) = winit::raw_window_handle::HasDisplayHandle::display_handle(event_loop)
         {
             self.display_error = crate::platform::wayland::teardown::display_error(display.as_raw());
         }
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         let has_display_error = self.display_error.is_some();
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         if has_display_error {
             if let Ok(display) = winit::raw_window_handle::HasDisplayHandle::display_handle(event_loop)
                 && let winit::raw_window_handle::RawDisplayHandle::Wayland(wl) = display.as_raw()
@@ -337,7 +337,7 @@ impl Windows {
             }
             self.session_lock.mark_display_dead();
         }
-        #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+        #[cfg(not(all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
         let has_display_error = false;
         #[cfg(not(target_arch = "wasm32"))]
         let fast_hook = crate::quit::fast_exit_hook();

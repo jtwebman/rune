@@ -464,7 +464,7 @@ impl CpuFirst {
     /// when the app did not supply its own GPU (`App::with_gpu`), and `false` under
     /// `CpuFirst::Only` (or
     /// `RUNE_CPU_FIRST=only`) or when `has_gpu` is `true` so speculative GPU work is skipped.
-    #[cfg_attr(not(any(target_os = "android", target_os = "ios", test, feature = "test-hooks")), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "android", target_os = "ios", target_os = "tvos", test, feature = "test-hooks")), allow(dead_code))]
     #[doc(hidden)] pub const fn mobile_auto_prewarm(self, has_gpu: bool) -> bool {
         !has_gpu && !matches!(self, Self::Only)
     }

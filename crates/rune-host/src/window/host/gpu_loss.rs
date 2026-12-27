@@ -160,11 +160,11 @@ impl Host {
                 w.native.slot.reset();
                 let _ = w.native.poll_pace.step(crate::window::poll_pace::PollPaceEvent::Reset);
             }
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
             let _ = w.native.poll_pace.step(crate::window::poll_pace::PollPaceEvent::Reset);
             drop(w.surface.take());
         }
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         {
             self.cancel_wayland_activation();
             self.flush_wayland_external_links(None);
@@ -393,7 +393,7 @@ impl Host {
         let Some(w) = self.win.as_mut() else { return false };
         w.surface = Some(surface);
         w.config = config;
-        #[cfg(any(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"), target_os = "windows"))]
+        #[cfg(any(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"), target_os = "windows"))]
         w.clear_pending_surface_resize();
         w.surface_ok = true;
         w.bump_swap_generation();
@@ -504,7 +504,7 @@ impl Host {
 
 impl Drop for Host {
     fn drop(&mut self) {
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         self.flush_wayland_external_links(None);
         self.notify_window_released();
         self.recover_wake.disconnect();

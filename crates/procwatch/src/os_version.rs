@@ -253,7 +253,7 @@ pub(crate) fn from_uname(sysname: &str, release: &str) -> Option<OsVersion> {
 #[cfg(target_vendor = "apple")]
 const fn apple_os_name() -> &'static str {
     if cfg!(target_os = "macos") { "macOS" }
-    else if cfg!(target_os = "ios") { "iOS" }
+    else if cfg!(any(target_os = "ios", target_os = "tvos")) { "iOS" }
     else if cfg!(target_os = "tvos") { "tvOS" }
     else if cfg!(target_os = "watchos") { "watchOS" }
     else if cfg!(target_os = "visionos") { "visionOS" }

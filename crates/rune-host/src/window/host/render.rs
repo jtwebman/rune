@@ -331,9 +331,9 @@ use self::quiet_blit::retained_ready_for_unchanged_blit;
             gpu_failed: true,
         };
     };
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"), feature = "wayland-hdr10"))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android"), feature = "wayland-hdr10"))]
     let hdr_view = l.native.wayland_hdr10.compose_view();
-    #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"), feature = "wayland-hdr10")))]
+    #[cfg(not(all(unix, not(target_vendor = "apple"), not(target_os = "android"), feature = "wayland-hdr10")))]
     let hdr_view: Option<&rune_gpu::TextureView> = None;
     let target = l.alpha.as_ref().map_or_else(|| hdr_view.unwrap_or(&prepared.view), |a| &a.view);
     let comp_animating = if host.app.has_compositor() {
@@ -489,9 +489,9 @@ use self::quiet_blit::retained_ready_for_unchanged_blit;
     );
     let captures = host.app.rt_mut().take_frame_captures();
     if !captures.is_empty() {
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"), feature = "wayland-hdr10"))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android"), feature = "wayland-hdr10"))]
         let hdr_tex = l.native.wayland_hdr10.compose_texture();
-        #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"), feature = "wayland-hdr10")))]
+        #[cfg(not(all(unix, not(target_vendor = "apple"), not(target_os = "android"), feature = "wayland-hdr10")))]
         let hdr_tex: Option<&rune_gpu::Texture> = None;
         let (src_texture, can_copy) = match (&l.alpha, hdr_tex) {
             (Some(alpha), _) => (alpha.texture(), true),
@@ -522,7 +522,7 @@ use self::quiet_blit::retained_ready_for_unchanged_blit;
             .flatten();
         alpha.draw_timed(&mut prepared.encoder, hdr_view.unwrap_or(&prepared.view), alpha_ts);
     }
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"), feature = "wayland-hdr10"))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android"), feature = "wayland-hdr10"))]
     if let Some(hdr) = l.native.wayland_hdr10.active_pass() {
         let hdr_ts = renderer.active_gpu_post_pass_end_writes();
         hdr.encode_timed(&mut prepared.encoder, &prepared.view, hdr_ts);

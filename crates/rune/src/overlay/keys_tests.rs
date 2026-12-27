@@ -120,7 +120,7 @@ fn overlay_hide_and_surface_failure_clear_key_hold() {
     assert_eq!(overlay.core.key_hold, KeyHold::Released);
 }
 
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
 #[test]
 fn overlay_surface_input_seeded_entered_alt_releases_then_taps() {
     use crate::platform::layer_shell::Input;

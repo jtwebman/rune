@@ -172,7 +172,7 @@ impl Drop for RunningGuard {
 /// Marks Rune's native event loop as running without constructing a [`RunningGuard`] (used by
 /// [`crate::window::shell_hooks::desktop_pointer_enter_running`], which owns its own RAII guard).
 #[cfg(not(target_arch = "wasm32"))]
-#[cfg_attr(any(target_os = "ios", target_os = "android"), allow(dead_code))]
+#[cfg_attr(any(target_os = "ios", target_os = "tvos", target_os = "android"), allow(dead_code))]
 #[doc(hidden)] pub fn enter_running_raw(
     wayland_loop: bool,
     send_wake: Arc<dyn Fn() -> bool + Send + Sync>,

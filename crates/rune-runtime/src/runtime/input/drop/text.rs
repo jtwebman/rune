@@ -39,7 +39,7 @@ impl RuntimeCore {
     /// A drag carrying both local filesystem `paths` and plain text entered the window at `at`.
     /// Files win for any target that accepts (or claims to reject) them; otherwise the innermost
     /// [`El::on_drop_text`](crate::El::on_drop_text) takes the drag as text.
-    #[cfg_attr(not(any(any(test, feature = "test-helpers"), target_os = "ios", target_os = "windows")), allow(dead_code))]
+    #[cfg_attr(not(any(any(test, feature = "test-helpers"), target_os = "ios", target_os = "tvos", target_os = "windows")), allow(dead_code))]
     #[doc(hidden)] pub fn drag_files_and_text_with_selected(
         &mut self,
         paths: Vec<PathBuf>,
@@ -74,7 +74,7 @@ impl RuntimeCore {
     /// Dual drop carrying both local `paths` and plain `text`. Files win whenever any element in
     /// the hit chain accepts or claims to reject them; otherwise `text` is delivered to the
     /// innermost [`El::on_drop_text`](crate::El::on_drop_text) target.
-    #[cfg_attr(not(any(any(test, feature = "test-helpers"), target_os = "ios", target_os = "windows")), allow(dead_code))]
+    #[cfg_attr(not(any(any(test, feature = "test-helpers"), target_os = "ios", target_os = "tvos", target_os = "windows")), allow(dead_code))]
     #[doc(hidden)] pub fn drop_files_and_text_with(
         &mut self,
         paths: Vec<PathBuf>,

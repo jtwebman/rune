@@ -32,7 +32,7 @@ pub use hit::LargeContentItem;
 #[doc(hidden)] pub mod paste;
 #[doc(hidden)] pub mod physical;
 #[doc(hidden)] pub mod pointer;
-#[cfg(any(target_os = "ios", any(test, feature = "test-helpers")))]
+#[cfg(any(target_os = "ios", target_os = "tvos", any(test, feature = "test-helpers")))]
 #[doc(hidden)] pub use pointer::PointerTarget;
 #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
 #[doc(hidden)] pub use pointer::InputWarmupScratch;

@@ -258,7 +258,7 @@ impl LoopGate {
 #[doc(hidden)] pub struct PresentSubmitted {
     #[doc(hidden)] pub materials_ok: bool,
     #[doc(hidden)] pub after_presented_wait: Option<crate::frame::after_presented::WaitKind>,
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     #[doc(hidden)] pub wayland_frame_id: Option<u64>,
 }
 
@@ -294,13 +294,13 @@ impl LoopGate {
     #[cfg(not(target_os = "macos"))]
     {
         let _ = (prewarm, window_backdrop);
-        #[cfg(not(any(target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "android")))))]
+        #[cfg(not(any(target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))))]
         let _ = rt;
-        #[cfg(all(unix, not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         let mut after_presented_wait = None;
-        #[cfg(all(unix, not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         let mut wayland_frame_id = None;
-        #[cfg(all(unix, not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if !gpu.is_lost() {
             if let Some(blur) = live.wayland_backdrop.as_mut() {
                 blur.sync_frame_materials(
@@ -361,7 +361,7 @@ impl LoopGate {
                         ));
                     }
                 }
-                #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+                #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
                 Backing::Xwayland(_) => {
                     if want_present_feedback {
                         after_presented_wait = Some(crate::frame::after_presented::WaitKind::NextTurn { ready: false });
@@ -393,7 +393,7 @@ impl LoopGate {
                 w.cancel_present_notify();
             }
         }
-        #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+        #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
         if let Backing::Window(w) = &live.backing {
             crate::platform::x11::resize_sync::ack_after_present(w);
         }
@@ -401,12 +401,12 @@ impl LoopGate {
         if gpu.is_lost() && let Some(planner) = live.present_damage.as_mut() {
             planner.reset();
         }
-        #[cfg(all(unix, not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if gpu.is_lost() {
             after_presented_wait = None;
             wayland_frame_id = None;
         }
-        #[cfg(not(all(unix, not(target_os = "ios"), not(target_os = "android"))))]
+        #[cfg(not(all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
         let after_presented_wait = (want_present_feedback && !gpu.is_lost())
             .then_some(crate::frame::after_presented::WaitKind::NextTurn { ready: false });
         #[cfg(not(all(target_os = "windows", feature = "windows-system-material")))]
@@ -414,7 +414,7 @@ impl LoopGate {
         PresentSubmitted {
             materials_ok,
             after_presented_wait,
-            #[cfg(all(unix, not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
             wayland_frame_id,
         }
     }

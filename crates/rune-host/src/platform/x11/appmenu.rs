@@ -86,13 +86,13 @@ impl X11AppMenuState {
 
     /// Drops local announcement tracking without issuing X11 `DeleteProperty` calls (used when
     /// the X11 window has already been destroyed externally).
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+    #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
     #[doc(hidden)] pub fn discard_announced(&mut self) {
         self.announced = None;
     }
 }
 
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
 mod native {
     use winit::platform::x11::{WindowExtX11, X11ConnectionHandle};
 
@@ -151,6 +151,6 @@ mod native {
     }
 }
 
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
 #[cfg_attr(not(any(test, feature = "test-hooks", all(target_os = "linux", feature = "dbus"))), allow(unused_imports))]
 #[doc(hidden)] pub use native::X11AppMenu;

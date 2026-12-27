@@ -223,7 +223,7 @@ impl<S: 'static> Runtime<S> {
     /// Hit-tests the layout tree at logical window point `(x, y)` (mapped through the installed
     /// pointer map or [`Self::zoom`]) for the deepest element carrying
     /// [`El::large_content`](crate::El::large_content).
-    #[cfg(any(target_os = "ios", any(test, feature = "test-helpers")))]
+    #[cfg(any(target_os = "ios", target_os = "tvos", any(test, feature = "test-helpers")))]
     #[inline]
     #[doc(hidden)] pub fn large_content_at_window(&self, x: f32, y: f32) -> Option<LargeContentItem> {
         let (core, app) = self.split();
@@ -248,7 +248,7 @@ impl<S: 'static> Runtime<S> {
 
     /// Like [`Self::activate_large_content_item`], taking a raw `NodeId` and logical window point
     /// from the iOS `UILargeContentViewerInteractionDelegate`.
-    #[cfg(any(target_os = "ios", any(test, feature = "test-helpers")))]
+    #[cfg(any(target_os = "ios", target_os = "tvos", any(test, feature = "test-helpers")))]
     #[inline]
     #[doc(hidden)] pub fn activate_large_content_node_window(
         &mut self,

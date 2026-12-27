@@ -168,7 +168,7 @@ impl RuntimeCore {
     /// pending direct scroll, momentum coast, glide, or wheel ease). Unlike [`Self::scrolling`],
     /// this does not stay true from the one-step `hand.scrolling` latch after a scroll finishes
     /// and no later frame steps it.
-    #[cfg_attr(not(any(target_arch = "wasm32", target_os = "android", target_os = "macos", all(feature = "accessibility", target_os = "ios"), any(test, feature = "test-helpers"))), allow(dead_code))]
+    #[cfg_attr(not(any(target_arch = "wasm32", target_os = "android", target_os = "macos", all(feature = "accessibility", any(target_os = "ios", target_os = "tvos")), any(test, feature = "test-helpers"))), allow(dead_code))]
     #[doc(hidden)] pub fn a11y_scroll_active(&self) -> bool {
         self.pointer.touch_scroll().is_some()
             || self.scroll.scrolls.values().any(|st| {

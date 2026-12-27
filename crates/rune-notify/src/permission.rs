@@ -66,7 +66,7 @@ impl PermissionOptions {
 }
 
 /// Maps Apple's `UNAuthorizationStatus` (`NSInteger`) to [`Permission`].
-#[cfg(any(target_os = "ios", target_os = "macos", test))]
+#[cfg(any(target_vendor = "apple", test))]
 pub(crate) fn permission_from_un_authorization_status(status: isize) -> Permission {
     match status {
         0 => Permission::NotDetermined,
@@ -107,7 +107,7 @@ pub(crate) fn permission_from_un_authorization_status(status: isize) -> Permissi
 pub fn permission(cb: impl FnOnce(Permission) + Send + 'static) {
     #[cfg(target_os = "android")]
     crate::android::permission(cb);
-    #[cfg(any(target_os = "ios", target_os = "macos"))]
+    #[cfg(target_vendor = "apple")]
     if crate::available() {
         crate::apple::permission(cb);
     } else {
@@ -119,7 +119,7 @@ pub fn permission(cb: impl FnOnce(Permission) + Send + 'static) {
     crate::web::permission(cb);
     #[cfg(target_os = "windows")]
     crate::windows::permission(cb);
-    #[cfg(not(any(target_os = "android", target_os = "ios", target_os = "linux", target_os = "macos", target_os = "windows", all(target_arch = "wasm32", target_os = "unknown"))))]
+    #[cfg(not(any(target_os = "android", target_os = "ios", target_os = "tvos", target_os = "linux", target_os = "macos", target_os = "windows", all(target_arch = "wasm32", target_os = "unknown"))))]
     cb(Permission::Unavailable);
 }
 
@@ -177,7 +177,7 @@ pub fn request_permission_with_options(
         let _ = options;
         crate::android::request_permission(cb);
     }
-    #[cfg(any(target_os = "ios", target_os = "macos"))]
+    #[cfg(target_vendor = "apple")]
     crate::apple::request_permission(options, cb);
     #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
     {
@@ -186,8 +186,7 @@ pub fn request_permission_with_options(
     }
     #[cfg(not(any(
         target_os = "android",
-        target_os = "ios",
-        target_os = "macos",
+        target_vendor = "apple",
         all(target_arch = "wasm32", target_os = "unknown"),
     )))]
     {

@@ -24,16 +24,16 @@
 //! apps declaring `UIBackgroundModes: audio` stay live. Apps that want to pause in the background
 //! should call [`Voice::stop`] from their lifecycle hook.
 
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(target_vendor = "apple")]
 mod apple;
 mod fake;
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 mod ios;
 mod machine;
 #[cfg(target_os = "macos")]
 mod macos;
 mod ring;
-#[cfg(not(any(target_os = "macos", target_os = "ios")))]
+#[cfg(not(target_vendor = "apple"))]
 mod unsupported;
 mod worker;
 
@@ -44,9 +44,9 @@ mod ring_tests;
 #[cfg(test)]
 mod tests;
 
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(target_vendor = "apple")]
 use apple as platform;
-#[cfg(not(any(target_os = "macos", target_os = "ios")))]
+#[cfg(not(target_vendor = "apple"))]
 use unsupported as platform;
 
 pub use fake::FakeVoice;

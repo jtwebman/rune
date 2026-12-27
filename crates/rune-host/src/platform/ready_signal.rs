@@ -37,7 +37,7 @@ use rune_core::handoff::ReadyReceipt;
     /// `single_instance` forwarded to an already-running primary instance and is exiting `0`.
     Forwarded,
     /// Process-level headless tooling run completed.
-    #[cfg_attr(any(target_os = "android", target_os = "ios"), allow(dead_code))]
+    #[cfg_attr(any(target_os = "android", target_os = "ios", target_os = "tvos"), allow(dead_code))]
     Headless,
 }
 

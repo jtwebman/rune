@@ -8,7 +8,7 @@
         feature = "test-hooks",
         all(
             unix,
-            not(any(target_os = "macos", target_os = "ios", target_os = "android")),
+            not(any(target_vendor = "apple", target_os = "android")),
             feature = "x11"
         ),
     )),

@@ -157,7 +157,7 @@ impl Host {
                 super::super::render::poll_subtree_captures(self);
                 #[cfg(any(
                     target_os = "macos",
-                    all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")),
+                    all(unix, not(target_vendor = "apple"), not(target_os = "android")),
                 ))]
                 let wake_redraw = self.drain_native_view_focus();
                 #[cfg(target_os = "windows")]
@@ -169,7 +169,7 @@ impl Host {
                 #[cfg(any(
                     target_os = "macos",
                     target_os = "windows",
-                    all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")),
+                    all(unix, not(target_vendor = "apple"), not(target_os = "android")),
                 ))]
                 if wake_redraw {
                     self.reset_frame_hold();
@@ -403,10 +403,10 @@ impl Host {
     #[cfg(any(
         target_os = "macos",
         target_os = "windows",
-        all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")),
+        all(unix, not(target_vendor = "apple"), not(target_os = "android")),
     ))]
     #[doc(hidden)] pub fn drain_native_view_focus(&mut self) -> bool {
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         if let Some(w) = self.win.as_mut() {
             w.native.native_views.poll();
         }
@@ -431,7 +431,7 @@ impl Host {
 
     /// Drains any pending Linux native-view focus commands/events and schedules a redraw if focus
     /// or focus-ring visibility changed.
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     #[doc(hidden)] pub fn poll_native_view_focus_and_redraw(&mut self) {
         if self.drain_native_view_focus() {
             self.reset_frame_hold();

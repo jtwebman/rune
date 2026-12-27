@@ -159,7 +159,7 @@ pub mod windows {
     #[path = "windows_tests.rs"]
     mod tests;
 }
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)]
 #[path = "../../src/file_dialog"]
 pub mod presenter {

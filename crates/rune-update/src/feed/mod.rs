@@ -16,7 +16,7 @@ use crate::transport::{HttpRequest, Transport};
 pub mod anomaly;
 #[cfg(all(
     feature = "electron-yaml",
-    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
 ))]
 pub mod electron_yaml;
 pub mod github;
@@ -25,7 +25,7 @@ pub mod static_json;
 pub use anomaly::{AnomalyFeed, AnomalyProtocol};
 #[cfg(all(
     feature = "electron-yaml",
-    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
 ))]
 pub use electron_yaml::ElectronYamlFeed;
 pub use github::{GitHubMode, GitHubReleasesFeed};

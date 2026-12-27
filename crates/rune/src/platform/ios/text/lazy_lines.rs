@@ -189,7 +189,7 @@ impl LazyFieldLines {
 
     /// Drops the weak layout handle (leaving the cached index/slices intact) so `Rc::weak_count`
     /// returns to zero across a runtime frame step.
-    #[cfg_attr(not(any(target_os = "ios", test)), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "ios", target_os = "tvos", test)), allow(dead_code))]
     #[inline]
     pub(crate) fn detach_layout(&self) {
         *self.layout.borrow_mut() = Weak::new();
@@ -202,7 +202,7 @@ impl LazyFieldLines {
     }
 
     /// Returns `true` when the weak layout handle is detached or its layout has been dropped.
-    #[cfg_attr(not(any(target_os = "ios", test)), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "ios", target_os = "tvos", test)), allow(dead_code))]
     #[inline]
     pub(crate) fn needs_layout_rebind(&self) -> bool {
         self.layout.borrow().strong_count() == 0

@@ -66,14 +66,14 @@ static LAST_APP_HIDE_ORDER: AtomicU64 = AtomicU64::new(0);
     !exiting && !pending_quit
 }
 
-#[cfg(all(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")), any(test, feature = "test-hooks")))]
+#[cfg(all(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")), any(test, feature = "test-hooks")))]
 thread_local! {
     static APP_HIDE_OBSERVER: std::cell::RefCell<Option<Vec<(std::num::NonZeroU64, crate::AppHideRequest)>>> =
         const { std::cell::RefCell::new(None) };
 }
 
 /// Captures whole-app hide/unhide dispatches on the current thread instead of invoking AppKit.
-#[cfg(all(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")), any(test, feature = "test-hooks")))]
+#[cfg(all(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")), any(test, feature = "test-hooks")))]
 #[doc(hidden)] pub fn record_app_hide_for_test<R>(
     f: impl FnOnce() -> R,
 ) -> (R, Vec<(std::num::NonZeroU64, crate::AppHideRequest)>) {
@@ -93,7 +93,7 @@ thread_local! {
 
 /// Dispatches an already-taken whole-app hide/unhide request to the active test observer or
 /// (on macOS) AppKit.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub fn dispatch_app_hide_ordered(
     order: std::num::NonZeroU64,
     req: crate::AppHideRequest,
@@ -117,7 +117,7 @@ thread_local! {
 
 /// Consumes any latched whole-app hide/unhide request on `rt` and dispatches it when
 /// `should_apply_app_hide_on_finish(exiting, pending_quit)` holds.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub fn dispatch_app_hide_with_flags(
     rt: &mut crate::runtime::RuntimeCore,
     exiting: bool,
@@ -137,7 +137,7 @@ thread_local! {
 
 /// Consumes any latched whole-app hide/unhide request on `rt` and dispatches it unless the app is
 /// exiting or has a pending quit.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub fn dispatch_app_hide(
     rt: &mut crate::runtime::RuntimeCore,
     exiting: bool,

@@ -5,8 +5,7 @@ use super::*;
 impl std::fmt::Debug for GpuFrameHandle {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         #[cfg(not(any(
-            target_os = "macos",
-            target_os = "ios",
+            target_vendor = "apple",
             target_os = "linux",
             target_os = "windows",
             target_os = "android",
@@ -17,15 +16,14 @@ impl std::fmt::Debug for GpuFrameHandle {
             match *self {}
         }
         #[cfg(any(
-            target_os = "macos",
-            target_os = "ios",
+            target_vendor = "apple",
             target_os = "linux",
             target_os = "windows",
             target_os = "android",
             all(target_arch = "wasm32", target_os = "unknown", feature = "web-video")
         ))]
         match self {
-            #[cfg(any(target_os = "macos", target_os = "ios"))]
+            #[cfg(target_vendor = "apple")]
             Self::PixelBuffer(_) => f.write_str("PixelBuffer(..)"),
             #[cfg(target_os = "linux")]
             Self::Dmabuf(dmabuf) => f.debug_tuple("Dmabuf").field(dmabuf).finish(),
@@ -39,7 +37,7 @@ impl std::fmt::Debug for GpuFrameHandle {
     }
 }
 
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(target_vendor = "apple")]
 impl From<macos::PixelBuffer> for GpuFrameHandle {
     fn from(buffer: macos::PixelBuffer) -> Self {
         Self::PixelBuffer(buffer)
@@ -80,7 +78,7 @@ impl From<GpuFrameHandle> for GpuFrame {
     }
 }
 
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(target_vendor = "apple")]
 impl From<macos::PixelBuffer> for GpuFrame {
     fn from(buffer: macos::PixelBuffer) -> Self {
         Self::from_pixel_buffer(buffer)
@@ -123,8 +121,7 @@ impl GpuFrame {
             return true;
         }
         #[cfg(not(any(
-            target_os = "macos",
-            target_os = "ios",
+            target_vendor = "apple",
             target_os = "linux",
             target_os = "windows",
             target_os = "android",
@@ -132,15 +129,14 @@ impl GpuFrame {
         )))]
         match self.handle {}
         #[cfg(any(
-            target_os = "macos",
-            target_os = "ios",
+            target_vendor = "apple",
             target_os = "linux",
             target_os = "windows",
             target_os = "android",
             all(target_arch = "wasm32", target_os = "unknown", feature = "web-video")
         ))]
         match &self.handle {
-            #[cfg(any(target_os = "macos", target_os = "ios"))]
+            #[cfg(target_vendor = "apple")]
             GpuFrameHandle::PixelBuffer(buffer) => buffer.has_producer_fence(),
             #[cfg(target_os = "linux")]
             GpuFrameHandle::Dmabuf(dmabuf) => dmabuf.has_producer_fence(),
@@ -158,8 +154,7 @@ impl GpuFrame {
     /// (which [`NativeSurface::push_gpu_frame`] will also reject).
     pub fn size(&self) -> Option<[u32; 2]> {
         #[cfg(not(any(
-            target_os = "macos",
-            target_os = "ios",
+            target_vendor = "apple",
             target_os = "linux",
             target_os = "windows",
             target_os = "android",
@@ -167,15 +162,14 @@ impl GpuFrame {
         )))]
         match self.handle {}
         #[cfg(any(
-            target_os = "macos",
-            target_os = "ios",
+            target_vendor = "apple",
             target_os = "linux",
             target_os = "windows",
             target_os = "android",
             all(target_arch = "wasm32", target_os = "unknown", feature = "web-video")
         ))]
         match &self.handle {
-            #[cfg(any(target_os = "macos", target_os = "ios"))]
+            #[cfg(target_vendor = "apple")]
             GpuFrameHandle::PixelBuffer(buffer) => buffer.info().ok().map(|(size, _, _)| size),
             #[cfg(target_os = "linux")]
             GpuFrameHandle::Dmabuf(dmabuf) => Some(dmabuf.size()),

@@ -40,7 +40,7 @@ impl State {
     }
 
     /// Whether keep-awake is currently requested for this window.
-    #[cfg_attr(not(any(target_os = "ios", test, feature = "test-hooks")), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "ios", target_os = "tvos", test, feature = "test-hooks")), allow(dead_code))]
     #[doc(hidden)] pub const fn requested(self) -> bool {
         match self {
             Self::Hidden { requested } | Self::ShownIdle { requested } => requested,
@@ -152,7 +152,7 @@ impl State {
 /// (Linux D-Bus `org.freedesktop.ScreenSaver`, `systemd-logind`, `org.freedesktop.portal.Inhibit`,
 /// and iOS `UIApplication.idleTimerDisabled`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-#[cfg_attr(not(any(all(target_os = "linux", feature = "dbus"), target_os = "ios", test, feature = "test-hooks")), allow(dead_code))]
+#[cfg_attr(not(any(all(target_os = "linux", feature = "dbus"), target_os = "ios", target_os = "tvos", test, feature = "test-hooks")), allow(dead_code))]
 #[doc(hidden)] pub enum RefCountState {
     /// No caller currently holds an active request.
     #[default]
@@ -174,7 +174,7 @@ impl RefCountState {
 
 /// Inputs driving [`step_refcount`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[cfg_attr(not(any(all(target_os = "linux", feature = "dbus"), target_os = "ios", test, feature = "test-hooks")), allow(dead_code))]
+#[cfg_attr(not(any(all(target_os = "linux", feature = "dbus"), target_os = "ios", target_os = "tvos", test, feature = "test-hooks")), allow(dead_code))]
 #[doc(hidden)] pub enum RefCountEvent {
     /// One caller acquired a hold.
     Acquire,
@@ -186,7 +186,7 @@ impl RefCountState {
 
 /// OS-level transition emitted by [`step_refcount`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[cfg_attr(not(any(all(target_os = "linux", feature = "dbus"), target_os = "ios", test, feature = "test-hooks")), allow(dead_code))]
+#[cfg_attr(not(any(all(target_os = "linux", feature = "dbus"), target_os = "ios", target_os = "tvos", test, feature = "test-hooks")), allow(dead_code))]
 #[doc(hidden)] pub enum RefCountEffect {
     /// Transitioned `0 -> 1`: engage the shared OS hold.
     Engage,
@@ -195,7 +195,7 @@ impl RefCountState {
 }
 
 /// Advances `state` on `event` and returns the shared OS transition to perform, if any.
-#[cfg_attr(not(any(all(target_os = "linux", feature = "dbus"), target_os = "ios", test, feature = "test-hooks")), allow(dead_code))]
+#[cfg_attr(not(any(all(target_os = "linux", feature = "dbus"), target_os = "ios", target_os = "tvos", test, feature = "test-hooks")), allow(dead_code))]
 #[doc(hidden)] pub fn step_refcount(
     state: &mut RefCountState,
     event: RefCountEvent,

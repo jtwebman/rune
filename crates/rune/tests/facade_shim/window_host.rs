@@ -96,7 +96,7 @@ pub mod create {
     use crate::window::chrome;
     #[allow(unused_imports)]
     use crate::window::chrome::{frame_chrome, place_chrome};
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     #[allow(unused_imports)]
     use crate::window::chrome::float_on_open;
     #[cfg(target_os = "macos")]
@@ -280,8 +280,7 @@ pub mod draw {
             target_os = "windows",
             all(
             unix,
-            not(target_os = "macos"),
-            not(target_os = "ios"),
+            not(target_vendor = "apple"),
             not(target_os = "android")
         ),
         ))]
@@ -292,8 +291,7 @@ pub mod draw {
             target_os = "windows",
             all(
             unix,
-            not(target_os = "macos"),
-            not(target_os = "ios"),
+            not(target_vendor = "apple"),
             not(target_os = "android")
         ),
         ))]
@@ -303,8 +301,7 @@ pub mod draw {
             target_os = "windows",
             all(
             unix,
-            not(target_os = "macos"),
-            not(target_os = "ios"),
+            not(target_vendor = "apple"),
             not(target_os = "android")
         ),
         ))]

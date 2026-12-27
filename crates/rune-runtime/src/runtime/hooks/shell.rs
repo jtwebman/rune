@@ -6,27 +6,27 @@
 //! Thin LTO folds its `OnceLock::get()` slot to `None` and dead-strips the platform transport,
 //! worker, and OS dialog/menu/shortcut bindings automatically with zero feature-flag friction.
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 use std::any::Any;
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 use super::HookSlot;
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 use crate::runtime::Waker;
 
 /// Dispatch table for native share-sheet presentation and macOS picker teardown (`Tx::share`,
 /// `Share::new`, `Share::default`).
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 struct ShareHooks {
     show_in_window: fn(&mut crate::runtime::RuntimeCore, Option<&dyn Any>, Waker) -> bool,
     #[cfg(target_os = "macos")]
     forget_native: fn(&rune_el::runtime_pods::share::Sharing),
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 static SHARE_HOOK: HookSlot<ShareHooks> = HookSlot::new();
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[cold]
 #[inline(never)]
 fn register_share_cold() {
@@ -38,7 +38,7 @@ fn register_share_cold() {
     });
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[inline(always)]
 fn share_hooks() -> Option<&'static ShareHooks> {
     if let Some(h) = SHARE_HOOK.get() {
@@ -54,7 +54,7 @@ fn share_hooks() -> Option<&'static ShareHooks> {
 /// Returns whether any `Share` or `Tx::share` entrypoint has latched the share-sheet hook.
 #[inline(always)]
 #[doc(hidden)] pub fn share_registered() -> bool {
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     if SHARE_HOOK.get().is_some() {
         return true;
     }
@@ -62,7 +62,7 @@ fn share_hooks() -> Option<&'static ShareHooks> {
 }
 
 /// Dispatches native share-sheet presentation through `SHARE_HOOK`; no-op when unregistered.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[inline]
 #[doc(hidden)] pub fn share_show_in_window(
     rt: &mut crate::runtime::RuntimeCore,

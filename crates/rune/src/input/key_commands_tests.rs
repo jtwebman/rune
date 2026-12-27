@@ -185,7 +185,7 @@ fn unbound_option_character_inserts_text_while_unrecognized_selector_suppresses_
     // Unbound character (no selector called by AppKit) inserts normally.
     // On macOS Option+3 produces "£" with alt=true; off macOS alt-alone is a command chord so
     // test with platform-appropriate modifiers.
-    let insert_mods = if cfg!(any(target_os = "macos", target_os = "ios")) {
+    let insert_mods = if cfg!(target_vendor = "apple") {
         Mods { alt: true, ..Mods::default() }
     } else {
         Mods::default()

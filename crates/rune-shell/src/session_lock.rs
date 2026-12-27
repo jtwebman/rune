@@ -22,7 +22,7 @@ use std::sync::{Mutex, OnceLock};
 #[cfg(not(target_arch = "wasm32"))]
 #[doc(hidden)] pub use crate::app::shell_hooks::HandleState;
 pub use crate::app::shell_hooks::{SessionLockEvent, SessionLockHandle};
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub use crate::window::shell_hooks::{HubCommand, OnSessionLockEvent};
 
 /// Whether the running display session supports Wayland `ext_session_lock_v1` screen locking.
@@ -42,10 +42,10 @@ pub fn session_lock_supported() -> bool {
     }
 }
 
-#[cfg(any(target_os = "ios", target_os = "android"))]
+#[cfg(any(target_os = "ios", target_os = "tvos", target_os = "android"))]
 #[doc(hidden)] pub type OnSessionLockEvent = Box<dyn FnMut(SessionLockEvent) + Send + 'static>;
 
-#[cfg(any(target_os = "ios", target_os = "android"))]
+#[cfg(any(target_os = "ios", target_os = "tvos", target_os = "android"))]
 #[doc(hidden)] pub enum HubCommand {
     Lock {
         on_event: OnSessionLockEvent,

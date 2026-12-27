@@ -333,7 +333,7 @@ impl RuntimeCore {
         let url_schemes = tx.take_cold(|cold| &mut cold.url_schemes);
         if !url_schemes.is_empty() { self.host.handle_url_scheme_requests(url_schemes); }
         if tx.take_cold(|cold| &mut cold.register_remote_notifications) {
-            #[cfg(any(target_os = "ios", target_os = "macos"))]
+            #[cfg(target_vendor = "apple")]
             if self.host.open_urls_natively {
                 crate::runtime::host_hooks::ios_register_remote_notifications();
             }

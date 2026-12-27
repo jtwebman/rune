@@ -14,15 +14,15 @@
 
 use std::cell::RefCell;
 use std::rc::Rc;
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 use std::sync::Arc;
 
 #[cfg(any(test, feature = "test-hooks"))]
 #[allow(unused_imports)] use rune_json::json;
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 use winit::window::Window;
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 use crate::runtime::Waker;
 #[cfg(any(test, feature = "test-hooks"))]
 #[allow(unused_imports)] use crate::{PointerPress, Runtime, Shortcut, Tx};
@@ -53,16 +53,16 @@ use win32 as host;
 /// Platforms without native menus: nothing opens, so every request answers `None` at once.
 #[cfg(not(all(feature = "desktop-shell", any(target_os = "macos", target_os = "windows"))))]
 #[doc(hidden)] pub mod host {
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     use super::{Arc, Rc, Session, Show, Waker, Window};
     #[doc(hidden)] pub const SUPPORTED: bool = false;
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     #[doc(hidden)] pub type Tracking = ();
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     #[doc(hidden)] pub fn show(_: &Arc<Window>, _: Show, _: bool, _: Rc<Session>, _: Option<Waker>) -> bool { false }
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     #[doc(hidden)] pub fn stop(_: Tracking) {}
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     #[doc(hidden)] pub fn start(_: Waker) {}
 }
 
@@ -71,7 +71,7 @@ use win32 as host;
 /// instead.
 pub fn popup_menu_supported() -> bool { host::SUPPORTED }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[allow(clippy::type_complexity)]
 #[doc(hidden)] pub struct PopupMenuHooks {
     #[doc(hidden)] pub answer: fn(&mut Presenter, &mut crate::runtime::RuntimeCore, &mut dyn crate::runtime::AppDriver) -> bool,
@@ -80,24 +80,24 @@ pub fn popup_menu_supported() -> bool { host::SUPPORTED }
     #[doc(hidden)] pub stop: fn(&mut Presenter),
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub static POPUP_MENU_HOOK: crate::runtime::hooks::HookSlot<PopupMenuHooks> = crate::runtime::hooks::HookSlot::new();
 
 /// Registers the native pop-up menu host hooks on first `PopupMenu` or `Tx::popup_menu*` use.
 #[inline]
 #[doc(hidden)] pub fn register_popup_menu() {
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     if POPUP_MENU_HOOK.get().is_none() { register_popup_menu_cold(); }
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub fn new_presenter_impl(
     wake: Waker,
 ) -> Box<dyn crate::overlay::runtime_hooks::shell_presenters::PopupMenuPresenter> {
     Box::new(Presenter::new(wake))
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[cold]
 #[inline(never)]
 #[doc(hidden)] pub fn register_popup_menu_cold() {
@@ -116,7 +116,7 @@ pub fn popup_menu_supported() -> bool { host::SUPPORTED }
     });
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[inline(always)]
 #[doc(hidden)] pub fn popup_menu_hooks() -> Option<&'static PopupMenuHooks> {
     if let Some(h) = POPUP_MENU_HOOK.get() {
@@ -143,7 +143,7 @@ pub use rune_el::popup_menu::{PopupAnchor, PopupMenuError};
 /// menu is `Opening` until the platform puts it up, `Open` while it tracks, and ends
 /// `Resolved` with its answer, or `Cancelled` when its window goes away first. A cancelled
 /// menu never opens (or stops tracking), and its answer is dropped.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[derive(Default)]
 #[cfg_attr(not(any(target_os = "macos", target_os = "windows")), allow(dead_code))]
 #[doc(hidden)] pub enum Phase {
@@ -158,14 +158,14 @@ pub use rune_el::popup_menu::{PopupAnchor, PopupMenuError};
 }
 
 /// One native menu, from the host handing it over until its answer is read.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[derive(Default)]
 #[doc(hidden)] pub struct Session {
     #[doc(hidden)] pub phase: RefCell<Phase>,
 }
 
 // Only macOS and Windows open menus; elsewhere every request answers `None` before a session.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[cfg_attr(not(any(target_os = "macos", target_os = "windows")), allow(dead_code))]
 impl Session {
     /// `Opening` → `Open`, as the menu comes up. False when it was cancelled first.
@@ -218,7 +218,7 @@ impl Session {
 
 /// One window's native menu: opens what its runtime asks for, and hands the answer back after
 /// `wake` brings the host to its inbox.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[derive(Default)]
 #[doc(hidden)] pub struct Presenter {
     /// Type-erased `Rc<Session>` so dropping an unused `Presenter` never generates drop glue
@@ -227,7 +227,7 @@ impl Session {
     #[doc(hidden)] pub wake: Option<Waker>,
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 impl Presenter {
     #[doc(hidden)] pub fn new(wake: Waker) -> Self { Self { session: None, wake: Some(wake) } }
 
@@ -374,12 +374,12 @@ impl Presenter {
     }
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 impl Drop for Presenter {
     fn drop(&mut self) { self.stop(); }
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 impl crate::overlay::runtime_hooks::shell_presenters::PopupMenuPresenter for Presenter {
     #[inline]
     fn answer_core(

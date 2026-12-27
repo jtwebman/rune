@@ -66,11 +66,10 @@ fn handle_clone_identity_equality_hash_and_support() {
         cfg!(all(
             feature = "desktop-shell",
             any(
-                target_os = "macos",
-                target_os = "ios",
+                target_vendor = "apple",
                 target_os = "windows",
                 target_arch = "wasm32",
-                all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")),
+                all(unix, not(target_vendor = "apple"), not(target_os = "android")),
             )
         ))
     );
@@ -85,7 +84,7 @@ fn handle_clone_identity_equality_hash_and_support() {
     assert!(!a.has_subviews());
 }
 
-#[cfg(not(any(target_os = "macos", target_os = "ios", target_os = "windows", target_arch = "wasm32", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))))]
+#[cfg(not(any(target_vendor = "apple", target_os = "windows", target_arch = "wasm32", all(unix, not(target_vendor = "apple"), not(target_os = "android")))))]
 #[test]
 fn unsupported_platform_stub_returns_unavailable_window_handle() {
     use winit::raw_window_handle::{HandleError, HasDisplayHandle, HasWindowHandle};

@@ -134,7 +134,7 @@ fn decode_region_for_kind(
 
 /// Answers `requests` from a CPU-painted premultiplied BGRA8 buffer (`CpuPainter`).
 #[cfg_attr(
-    all(not(any(test, feature = "test-hooks")), any(target_os = "macos", target_os = "ios", target_os = "android")),
+    all(not(any(test, feature = "test-hooks")), any(target_vendor = "apple", target_os = "android")),
     allow(dead_code)
 )]
 #[doc(hidden)] pub fn capture_cpu_buffer(

@@ -5,7 +5,7 @@ mod asset;
 mod park;
 #[cfg(target_os = "macos")]
 mod pip;
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 mod pip {
     pub(super) use super::pip_state::PipSlot;
     use super::Objects;
@@ -43,7 +43,7 @@ mod pip {
         false
     }
 }
-#[cfg_attr(target_os = "ios", allow(dead_code))]
+#[cfg_attr(any(target_os = "ios", target_os = "tvos"), allow(dead_code))]
 mod pip_state;
 mod playback;
 mod port;

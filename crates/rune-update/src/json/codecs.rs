@@ -485,7 +485,7 @@ mod fault_codecs {
 
 #[cfg(all(
     feature = "delta",
-    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
 ))]
 mod delta_codecs {
     use rune_json::{JsonSink, JsonWriter, Node};
@@ -622,7 +622,7 @@ mod delta_codecs {
 
 #[cfg(all(
     feature = "manifest-sign",
-    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
 ))]
 mod packaging_codecs {
     use rune_json::Node;
@@ -664,7 +664,7 @@ mod packaging_codecs {
     }
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "android", target_os = "ios")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos")))]
 mod win_assoc_codec {
     use rune_json::{JsonSink, JsonWriter, Node};
 
@@ -700,7 +700,7 @@ mod win_assoc_codec {
 
 #[cfg(all(
     feature = "win-install",
-    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
 ))]
 mod win_overlay_codec {
     use rune_json::{JsonSink, JsonWriter, Node};

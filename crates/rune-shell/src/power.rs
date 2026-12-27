@@ -462,7 +462,7 @@ pub fn system_idle_time() -> Option<Duration> {
     Some(if locked { PowerEvent::ScreenLocked } else { PowerEvent::ScreenUnlocked })
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[derive(Default)]
 #[allow(dead_code)] // Variants hold RAII platform watchers for their Drop impls.
 #[doc(hidden)] pub enum PlatformPowerWatch {
@@ -480,14 +480,14 @@ pub fn system_idle_time() -> Option<Duration> {
 ///
 /// Starts lazily when at least one live host registers [`App::on_power`](crate::App::on_power)
 /// and tears down when no live host watches power events or the event loop exits.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[derive(Default)]
 #[doc(hidden)] pub struct PowerWatch {
     #[doc(hidden)] pub started: bool,
     #[doc(hidden)] pub platform: PlatformPowerWatch,
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 impl PowerWatch {
     /// Starts the platform watcher once any live host has `App::on_power`, or tears it down if
     /// no live host remains that listens for power events.
@@ -559,7 +559,7 @@ impl PowerWatch {
     }
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 impl crate::window::shell_hooks::PowerWatcher for PowerWatch {
     fn sync(
         &mut self,

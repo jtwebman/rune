@@ -693,7 +693,7 @@
 
         /// Starts a strict loopback-only listener (`127.0.0.1:<port>`, `[::1]:<port>`, or Android /
         /// Linux `localabstract:<name>`) for opt-in mobile automation.
-        #[cfg_attr(not(any(target_os = "android", target_os = "ios", test, feature = "test-hooks")), allow(dead_code))]
+        #[cfg_attr(not(any(target_os = "android", target_os = "ios", target_os = "tvos", test, feature = "test-hooks")), allow(dead_code))]
         #[doc(hidden)] pub fn bind_loopback(endpoint: &super::loopback::LoopbackEndpoint, dev_tooling: bool, wake: crate::runtime::Waker) -> Result<Self, String> {
             check_launch_support(dev_tooling)?;
             #[cfg(any(unix, windows))]
@@ -715,17 +715,17 @@
         }
 
         #[inline]
-        #[cfg_attr(any(target_os = "android", target_os = "ios", not(any(feature = "tooling", feature = "hot", all(debug_assertions, feature = "json"), test, feature = "test-hooks"))), allow(dead_code))]
+        #[cfg_attr(any(target_os = "android", target_os = "ios", target_os = "tvos", not(any(feature = "tooling", feature = "hot", all(debug_assertions, feature = "json"), test, feature = "test-hooks"))), allow(dead_code))]
         #[doc(hidden)] pub const fn is_stdin(&self) -> bool { self.is_stdin }
 
         #[inline]
-        #[cfg_attr(not(any(target_os = "android", target_os = "ios", test, feature = "test-hooks")), allow(dead_code))]
+        #[cfg_attr(not(any(target_os = "android", target_os = "ios", target_os = "tvos", test, feature = "test-hooks")), allow(dead_code))]
         #[doc(hidden)] pub const fn transport_label(&self) -> &'static str {
             match self.transport_override { Some(l) => l, None => super::super::transport_name_for(self.is_stdin) }
         }
 
         #[inline]
-        #[cfg_attr(not(any(target_os = "android", target_os = "ios", test, feature = "test-hooks")), allow(dead_code))]
+        #[cfg_attr(not(any(target_os = "android", target_os = "ios", target_os = "tvos", test, feature = "test-hooks")), allow(dead_code))]
         #[doc(hidden)] pub fn bound_tcp_addr(&self) -> Option<std::net::SocketAddr> {
             #[cfg(any(unix, windows))] { self.loopback.as_ref().and_then(super::loopback::LoopbackGuard::bound_tcp_addr) }
             #[cfg(not(any(unix, windows)))] { None }

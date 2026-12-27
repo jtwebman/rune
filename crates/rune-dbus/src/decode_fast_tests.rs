@@ -268,7 +268,7 @@ fn single_pass_header_decodes_all_nine_fields_and_round_trips_both_endians() {
             extended.push(0);
             let p_ext = Message::parse_header_checked(&raw).unwrap();
             assert!(matches!(Message::from_parsed_header(p_ext, &extended, Vec::new(), false), Err(Error::Protocol(_))));
-            #[cfg(all(not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(all(not(target_vendor = "apple"), not(target_os = "android")))]
             {
                 let cloned = direct.clone_with_fds(Vec::new());
                 assert_eq!(cloned.header, direct.header);
@@ -339,7 +339,7 @@ fn header_decode_validates_unknown_fields_nesting_and_mismatches() {
     assert!(matches!(decode_wire(&bad_pad), Err(Error::Protocol(_))));
 }
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 #[test]
 fn collect_child_nodes_matches_full_scan_and_boundary_paths() {
     use std::collections::{BTreeMap, BTreeSet};

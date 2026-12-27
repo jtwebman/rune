@@ -154,7 +154,7 @@ impl ThumbnailRequest {
     /// thumbnail backend yet, every slot settles immediately with an error and any waker fires
     /// once without spawning threads.
     pub fn start(self) -> Thumbnails {
-        #[cfg(any(all(target_os = "macos", feature = "macos-media"), all(target_os = "ios", feature = "ios-media"), all(target_os = "windows", feature = "windows-media")))]
+        #[cfg(any(all(target_os = "macos", feature = "macos-media"), all(any(target_os = "ios", target_os = "tvos"), feature = "ios-media"), all(target_os = "windows", feature = "windows-media")))]
         {
             BatchState::start_queued(
                 self,
@@ -162,7 +162,7 @@ impl ThumbnailRequest {
                 None,
             )
         }
-        #[cfg(not(any(all(target_os = "macos", feature = "macos-media"), all(target_os = "ios", feature = "ios-media"), all(target_os = "windows", feature = "windows-media"))))]
+        #[cfg(not(any(all(target_os = "macos", feature = "macos-media"), all(any(target_os = "ios", target_os = "tvos"), feature = "ios-media"), all(target_os = "windows", feature = "windows-media"))))]
         {
             BatchState::start_unsupported(self)
         }
@@ -364,7 +364,7 @@ impl Drop for Handle {
 #[cfg_attr(
     not(any(
         all(target_os = "macos", feature = "macos-media"),
-        all(target_os = "ios", feature = "ios-media"),
+        all(any(target_os = "ios", target_os = "tvos"), feature = "ios-media"),
         all(target_os = "windows", feature = "windows-media"),
         test
     )),

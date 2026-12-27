@@ -274,8 +274,7 @@ impl WindowFrame<'_> {
                 target_os = "windows",
                 all(
                     unix,
-                    not(target_os = "macos"),
-                    not(target_os = "ios"),
+                    not(target_vendor = "apple"),
                     not(target_os = "android")
                 )
             )),
@@ -406,7 +405,7 @@ impl WindowFrame<'_> {
         {
             return false;
         }
-        #[cfg(any(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"), target_os = "windows"))]
+        #[cfg(any(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"), target_os = "windows"))]
         if l.has_pending_surface_resize() {
             return false;
         }
@@ -461,7 +460,7 @@ impl WindowFrame<'_> {
         if let Some((gpu, renderer)) = &mut self.host.gpu {
             crate::frame::host_step::watch_element_shaders(renderer, gpu, self.host.app.rt_mut());
         }
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         self.host.sync_wayland_drop();
         let now = self.state.now.unwrap_or_else(crate::time::now);
         let pacing_code = self.host.frame_reports.wanted().then(|| self.current_pacing_code());

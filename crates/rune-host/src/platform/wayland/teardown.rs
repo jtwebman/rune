@@ -18,7 +18,7 @@ use std::time::Duration;
 
 /// Result of a bounded Wayland teardown sync roundtrip.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(dead_code))]
+#[cfg_attr(not(all(unix, not(target_vendor = "apple"), not(target_os = "android"))), allow(dead_code))]
 #[doc(hidden)] pub enum SyncOutcome {
     /// The compositor answered `wl_callback.done`; every preceding destroy request was processed.
     Answered,
@@ -30,15 +30,15 @@ use std::time::Duration;
     TimedOut,
 }
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 #[doc(hidden)] pub type LiveDisplayMap =
     rune_core::fx::FxHashMap<usize, std::sync::Arc<std::sync::atomic::AtomicBool>>;
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 static LIVE_DISPLAYS: std::sync::OnceLock<std::sync::Mutex<LiveDisplayMap>> =
     std::sync::OnceLock::new();
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 fn live_displays() -> &'static std::sync::Mutex<LiveDisplayMap> {
     LIVE_DISPLAYS.get_or_init(|| std::sync::Mutex::new(rune_core::fx::FxHashMap::default()))
 }
@@ -50,7 +50,7 @@ fn live_displays() -> &'static std::sync::Mutex<LiveDisplayMap> {
 /// `wl_display_disconnect` (where `conn.backend().last_error()` stays `None`) marks every
 /// holder for that generation dead permanently, even if a later `wl_display` reuses the same
 /// heap address.
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 #[doc(hidden)] pub fn display_liveness(display_ptr: usize) -> std::sync::Arc<std::sync::atomic::AtomicBool> {
     if display_ptr == 0 {
         return std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
@@ -64,7 +64,7 @@ fn live_displays() -> &'static std::sync::Mutex<LiveDisplayMap> {
 /// Registers a freshly opened live Wayland `wl_display` at `display_ptr` with a brand-new
 /// `Arc<AtomicBool>(true)` generation token. Any prior token at the same address is flipped to
 /// `false` so stale holders never resurrect across address reuse.
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 #[doc(hidden)] pub fn mark_display_live(
     display_ptr: usize,
 ) -> std::sync::Arc<std::sync::atomic::AtomicBool> {
@@ -82,10 +82,10 @@ fn live_displays() -> &'static std::sync::Mutex<LiveDisplayMap> {
     token
 }
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 type ReadyDisplay = (usize, std::sync::Arc<std::sync::atomic::AtomicBool>);
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 thread_local! {
     /// Ready Wayland `wl_display` pointer on the UI thread after frame 1, paired with its
     /// generation-scoped liveness token so teardown or address reuse invalidates it immediately.
@@ -97,7 +97,7 @@ thread_local! {
 /// display is still registered live, so lazy first-use primary-selection and focused-clipboard
 /// paths can bind on demand outside `wayland_primary_selection_ready` without touching dead or
 /// cross-thread displays.
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 #[doc(hidden)] pub fn mark_display_ready(display_ptr: usize) {
     if display_ptr == 0 || ready_display() == Some(display_ptr) {
         return;
@@ -122,7 +122,7 @@ thread_local! {
 /// Returns the calling UI thread's live post-frame-1 Wayland `wl_display` pointer, or `None` off
 /// Wayland, on non-UI threads, before frame 1, or once the display has been marked dead or shut
 /// down.
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 #[inline]
 #[doc(hidden)] pub fn ready_display() -> Option<usize> {
     READY_DISPLAY
@@ -146,7 +146,7 @@ thread_local! {
 /// order.
 #[cfg(any(
     test, feature = "test-hooks",
-    all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))
+    all(unix, not(target_vendor = "apple"), not(target_os = "android"))
 ))]
 #[doc(hidden)] pub struct HookTable<F, const N: usize> {
     #[doc(hidden)] pub slots: [std::sync::OnceLock<F>; N],
@@ -154,7 +154,7 @@ thread_local! {
 
 #[cfg(any(
     test, feature = "test-hooks",
-    all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))
+    all(unix, not(target_vendor = "apple"), not(target_os = "android"))
 ))]
 impl<F: Copy, const N: usize> HookTable<F, N> {
     #[doc(hidden)] pub const fn new() -> Self {
@@ -190,7 +190,7 @@ impl<F: Copy, const N: usize> HookTable<F, N> {
 }
 
 /// Ordered slots invoked by [`mark_display_dead`] for initialized Wayland subsystems.
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 #[repr(usize)]
 #[derive(Clone, Copy)]
 #[doc(hidden)] pub enum DisplayDeadSlot {
@@ -207,7 +207,7 @@ impl<F: Copy, const N: usize> HookTable<F, N> {
 }
 
 /// Ordered slots invoked by [`shutdown_globals`] for initialized Wayland subsystems.
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 #[repr(usize)]
 #[derive(Clone, Copy)]
 #[doc(hidden)] pub enum ShutdownSlot {
@@ -222,28 +222,28 @@ impl<F: Copy, const N: usize> HookTable<F, N> {
     Transient = 6,
 }
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 static DISPLAY_DEAD_HOOKS: HookTable<fn(usize), 8> = HookTable::new();
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 static SHUTDOWN_HOOKS: HookTable<fn(), 7> = HookTable::new();
 
 /// Registers a subsystem's [`mark_display_dead`] callback once in its fixed ordering `slot`.
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 #[inline]
 #[doc(hidden)] pub fn register_display_dead_hook(slot: DisplayDeadSlot, hook: fn(usize)) {
     DISPLAY_DEAD_HOOKS.register(slot as usize, hook);
 }
 
 /// Invokes the [`mark_display_dead`] callback registered in `slot`, if that subsystem initialized.
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 #[inline]
 #[doc(hidden)] pub fn run_display_dead_hook(slot: DisplayDeadSlot, display_ptr: usize) {
     DISPLAY_DEAD_HOOKS.call_one(slot as usize, |hook| hook(display_ptr));
 }
 
 /// Registers a subsystem's [`shutdown_globals`] callback once in its fixed ordering `slot`.
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 #[inline]
 #[doc(hidden)] pub fn register_shutdown_hook(slot: ShutdownSlot, hook: fn()) {
     SHUTDOWN_HOOKS.register(slot as usize, hook);
@@ -252,7 +252,7 @@ static SHUTDOWN_HOOKS: HookTable<fn(), 7> = HookTable::new();
 /// Marks every initialized global Wayland helper for `display_ptr` dead so `Drop` and surviving
 /// guards skip `libwayland-client` teardown after a fatal display error or once winit closes
 /// `wl_display`.
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 #[doc(hidden)] pub fn mark_display_dead(display_ptr: usize) {
     if display_ptr != 0 {
         let removed = {
@@ -277,7 +277,7 @@ static SHUTDOWN_HOOKS: HookTable<fn(), 7> = HookTable::new();
 
 /// Tears down every initialized global Wayland helper Rune installed on the shared display
 /// connection.
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 #[doc(hidden)] pub fn shutdown_globals() {
     READY_DISPLAY
         .try_with(|slot| {
@@ -289,7 +289,7 @@ static SHUTDOWN_HOOKS: HookTable<fn(), 7> = HookTable::new();
     SHUTDOWN_HOOKS.for_each(|hook| hook());
 }
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 #[doc(hidden)] pub mod wire {
     use std::io::ErrorKind;
     use std::os::fd::AsRawFd;
@@ -446,7 +446,7 @@ static SHUTDOWN_HOOKS: HookTable<fn(), 7> = HookTable::new();
     }
 }
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 #[doc(hidden)] pub use wire::{display_error, sync_display};
-#[cfg(all(any(test, feature = "test-hooks"), unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(any(test, feature = "test-hooks"), unix, not(target_vendor = "apple"), not(target_os = "android")))]
 #[doc(hidden)] pub use wire::sync_connection;

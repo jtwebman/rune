@@ -7,7 +7,7 @@ use super::*;
 
 /// Resolved cursor shape and hovered element geometry in logical window points (`to_window`),
 /// used by native pointer-region hosts such as iPadOS `UIPointerInteraction`.
-#[cfg(any(target_os = "ios", any(test, feature = "test-helpers")))]
+#[cfg(any(target_os = "ios", target_os = "tvos", any(test, feature = "test-helpers")))]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 #[doc(hidden)] pub struct PointerTarget {
     pub cursor: crate::el::Cursor,
@@ -206,7 +206,7 @@ impl RuntimeCore {
     /// Routes a platform hover move (e.g. Android `onHoverEvent` or iPadOS
     /// `UIHoverGestureRecognizer` for stylus or mouse) through hover observation while preserving
     /// pointer kind, ID, and metrics.
-    #[cfg_attr(not(any(any(test, feature = "test-helpers"), target_os = "android", target_os = "ios")), allow(dead_code))]
+    #[cfg_attr(not(any(any(test, feature = "test-helpers"), target_os = "android", target_os = "ios", target_os = "tvos")), allow(dead_code))]
     #[doc(hidden)] pub fn dispatch_platform_hover(
         &mut self,
         app: &dyn ViewDriver,
@@ -220,7 +220,7 @@ impl RuntimeCore {
     /// Maps a logical window-point hover move `(x, y)` through the installed pointer map (or
     /// default [`Self::zoom`]), divides reported contact size by [`Self::zoom`], and routes it
     /// with explicit W3C pointer telemetry, leaving hover when mapped off-plane (`None`).
-    #[cfg_attr(not(any(any(test, feature = "test-helpers"), target_os = "android", target_os = "ios")), allow(dead_code))]
+    #[cfg_attr(not(any(any(test, feature = "test-helpers"), target_os = "android", target_os = "ios", target_os = "tvos")), allow(dead_code))]
     #[inline]
     #[doc(hidden)] pub fn dispatch_window_hover(
         &mut self,
@@ -246,7 +246,7 @@ impl RuntimeCore {
     /// and stylus contacts, and routes finger contacts through the touch pipeline while routing
     /// stylus and indirect pointers through the unified hover/pointer pipeline.
     #[allow(clippy::too_many_arguments)]
-    #[cfg_attr(not(any(any(test, feature = "test-helpers"), target_os = "android", target_os = "ios")), allow(dead_code))]
+    #[cfg_attr(not(any(any(test, feature = "test-helpers"), target_os = "android", target_os = "ios", target_os = "tvos")), allow(dead_code))]
     #[inline]
     #[doc(hidden)] pub fn dispatch_window_platform_pointer(
         &mut self,
@@ -280,7 +280,7 @@ impl RuntimeCore {
     /// Resolves the hovered cursor and element geometry in logical window points (`to_window`)
     /// at view point `(x, y)`, for hosts with native pointer regions (such as iPadOS
     /// `UIPointerInteraction`).
-    #[cfg(any(target_os = "ios", any(test, feature = "test-helpers")))]
+    #[cfg(any(target_os = "ios", target_os = "tvos", any(test, feature = "test-helpers")))]
     #[doc(hidden)] pub fn pointer_target_at(&self, x: f32, y: f32) -> PointerTarget {
         if !self.in_viewport(x, y) {
             return PointerTarget::default();
@@ -348,7 +348,7 @@ impl RuntimeCore {
     }
 
     /// Resolves the hovered [`PointerTarget`] at the current runtime pointer position.
-    #[cfg(any(target_os = "ios", any(test, feature = "test-helpers")))]
+    #[cfg(any(target_os = "ios", target_os = "tvos", any(test, feature = "test-helpers")))]
     #[doc(hidden)] pub fn current_pointer_target(&self) -> PointerTarget {
         match self.pointer.pos {
             Some((x, y)) => self.pointer_target_at(x, y),
@@ -452,7 +452,7 @@ impl<S: 'static> Runtime<S> {
     /// Maps a logical window-point hover move `(x, y)` through the installed pointer map (or
     /// default [`Self::zoom`]) and routes it with explicit W3C pointer telemetry, leaving hover
     /// when mapped off-plane (`None`).
-    #[cfg(any(target_os = "ios", any(test, feature = "test-helpers")))]
+    #[cfg(any(target_os = "ios", target_os = "tvos", any(test, feature = "test-helpers")))]
     #[inline]
     #[doc(hidden)] pub fn dispatch_window_hover(
         &mut self,
@@ -467,7 +467,7 @@ impl<S: 'static> Runtime<S> {
     /// map (or default [`Self::zoom`]) and routes finger contacts through the touch pipeline
     /// while routing stylus and indirect pointers through the unified hover/pointer pipeline.
     #[allow(clippy::too_many_arguments)]
-    #[cfg(any(target_os = "ios", any(test, feature = "test-helpers")))]
+    #[cfg(any(target_os = "ios", target_os = "tvos", any(test, feature = "test-helpers")))]
     #[inline]
     #[doc(hidden)] pub fn dispatch_window_platform_pointer(
         &mut self,
@@ -485,7 +485,7 @@ impl<S: 'static> Runtime<S> {
 
     /// Resolves the hovered element's cursor and geometry in logical window points at window
     /// point `(x, y)` (mapped through the installed pointer map or default [`Self::zoom`]).
-    #[cfg(any(target_os = "ios", any(test, feature = "test-helpers")))]
+    #[cfg(any(target_os = "ios", target_os = "tvos", any(test, feature = "test-helpers")))]
     #[inline]
     #[doc(hidden)] pub fn pointer_target_at_window(&self, x: f32, y: f32) -> PointerTarget {
         let (core, app) = self.split();

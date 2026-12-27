@@ -14,7 +14,7 @@ use crate::app::Chrome;
 use crate::window::surface::Win;
 #[path = "../../src/window/chrome/tests.rs"]
 mod tests;
-#[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+#[cfg(any(test, all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
 #[doc(hidden)]
 #[path = "../../src/window"]
 pub mod float_on_open {
@@ -23,7 +23,7 @@ pub mod float_on_open {
     #[cfg(not(target_arch = "wasm32"))]
     #[allow(unused_imports)]
     use winit::dpi::{LogicalSize, PhysicalSize, Size};
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     #[allow(unused_imports)]
     use winit::window::Window;
     #[cfg(not(target_arch = "wasm32"))]
@@ -47,7 +47,7 @@ pub mod full_screen {
     #[path = "chrome/full_screen_tests.rs"]
     mod tests;
 }
-#[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+#[cfg(any(test, all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
 #[doc(hidden)]
 #[path = "../../src/window"]
 pub mod linux_wm_state {

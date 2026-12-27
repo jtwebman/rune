@@ -510,7 +510,7 @@ fn standalone_selectable_without_text_input_drags_out_and_excludes_secure_from_h
     assert!(!sec.core().has_drag_out());
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[test]
 #[ignore = "invoked in a fresh child process by selection_only_tree_sets_drag_out_used"]
 fn selection_only_tree_sets_drag_out_used_child() {
@@ -535,7 +535,7 @@ fn selection_only_tree_sets_drag_out_used_child() {
     assert!(crate::drag_out::drag_out_hook_registered());
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[test]
 fn selection_only_tree_sets_drag_out_used() {
     let exe = std::env::current_exe().expect("test binary path");

@@ -323,7 +323,7 @@ impl Renderer {
     /// Whether any custom `El::shader` pipeline for a visible element is still compiling off the
     /// UI thread, so the frame drew unshaded and must not settle `Presented` until the wake fires.
     #[cfg_attr(
-        any(target_arch = "wasm32", target_os = "android", target_os = "ios"),
+        any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"),
         allow(dead_code)
     )]
     pub fn element_shaders_pending(&self) -> bool {
@@ -336,7 +336,7 @@ impl Renderer {
     /// Whether any background pipeline compilation (surfaces, `El::shader`, or LCD) caused
     /// this frame to draw a fallback and must keep `Presented` invalidated until redraw.
     #[cfg_attr(
-        any(target_arch = "wasm32", target_os = "android", target_os = "ios"),
+        any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"),
         allow(dead_code)
     )]
     pub fn async_pipelines_pending(&self) -> bool {

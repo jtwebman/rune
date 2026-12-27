@@ -227,7 +227,7 @@ fn read_local_vtt(path: &Path) -> Option<String> {
         use std::os::unix::fs::OpenOptionsExt as _;
         opts.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
     }
-    #[cfg(any(target_os = "macos", target_os = "ios"))]
+    #[cfg(target_vendor = "apple")]
     {
         use std::os::unix::fs::OpenOptionsExt as _;
         // Darwin ABI: O_NOFOLLOW (0x0100) and O_NONBLOCK (0x0004).

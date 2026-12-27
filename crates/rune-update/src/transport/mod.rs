@@ -12,25 +12,25 @@ use crate::model::{Checksum, UpdateError};
 #[cfg(all(
     debug_assertions,
     feature = "net",
-    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
 ))]
 mod loopback;
 
 #[cfg(all(
     feature = "net",
-    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
 ))]
 mod tls;
 
 #[cfg(all(
     feature = "net",
-    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
 ))]
 mod ureq_net;
 
 #[cfg(all(
     feature = "net",
-    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
 ))]
 pub use ureq_net::UreqTransport;
 
@@ -40,7 +40,7 @@ pub use ureq_net::UreqTransport;
     feature = "ed25519-sign",
     feature = "electron-yaml",
     feature = "in-app",
-    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
 ))]
 pub(crate) use ureq_net::resolve_https_redirect;
 

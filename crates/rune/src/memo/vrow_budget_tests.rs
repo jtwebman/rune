@@ -44,12 +44,12 @@ fn assert_cold_gauge_exact(cache: &MemoCache) {
 
 #[test]
 fn virtual_row_cold_budget_defaults_clamp_preserve_and_drain() {
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     assert_eq!(
         (VIRTUAL_ROW_COLD_MAX_BYTES, VIRTUAL_ROW_COLD_MAX_ENTRIES),
         (512 << 10, 256)
     );
-    #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+    #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
     assert_eq!(
         (VIRTUAL_ROW_COLD_MAX_BYTES, VIRTUAL_ROW_COLD_MAX_ENTRIES),
         (256 << 10, 64)

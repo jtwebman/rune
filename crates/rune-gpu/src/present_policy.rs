@@ -459,7 +459,7 @@ pub fn outline_gliding_for_adapter_with(
     if let Some(explicit) = env_override {
         return explicit;
     }
-    if cfg!(any(target_os = "android", target_os = "ios")) {
+    if cfg!(any(target_os = "android", target_os = "ios", target_os = "tvos")) {
         return false;
     }
     !is_software_rasterizer(info)

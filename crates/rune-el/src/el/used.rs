@@ -39,10 +39,10 @@ use std::sync::atomic::{AtomicBool, Ordering};
 #[cfg(any(feature = "static-html-snapshot", any(test, feature = "test-helpers")))]
 #[doc(hidden)] pub static USED_STATIC_HTML_SNAPSHOT: AtomicBool = AtomicBool::new(false);
 /// Set by file-dialog, photo-picker, and `FileDialogs` builders.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub static USED_FILE_DIALOG: AtomicBool = AtomicBool::new(false);
 /// Set by `PopupMenu` and `Tx::popup_menu*` / `Tx::resolve_popup_menu` builders.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub static USED_POPUP_MENU: AtomicBool = AtomicBool::new(false);
 /// Set by `Share` and `Tx::share` builders.
 #[doc(hidden)] pub static USED_SHARE: AtomicBool = AtomicBool::new(false);
@@ -51,7 +51,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 /// Set by `El::native_view`, `El::native_view_under`, and `NativeView` hosting builders.
 #[doc(hidden)] pub static USED_NATIVE_VIEW: AtomicBool = AtomicBool::new(false);
 /// Set by `DragPayload::new` (and `DragPayload::tagged`).
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub static USED_APP_DRAG: AtomicBool = AtomicBool::new(false);
 /// Set by `El::text_gradient` and `El::set_text_gradient` for non-empty text gradients.
 #[doc(hidden)] pub static USED_TEXT_GRADIENT: AtomicBool = AtomicBool::new(false);
@@ -158,7 +158,7 @@ static USED_RETAINED_REGION: AtomicBool = AtomicBool::new(false);
 /// Marks the file-dialog subsystem used.
 #[inline(always)]
 #[doc(hidden)] pub fn mark_file_dialog() {
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     USED_FILE_DIALOG.store(true, Ordering::Relaxed);
 }
 
@@ -166,7 +166,7 @@ static USED_RETAINED_REGION: AtomicBool = AtomicBool::new(false);
 /// registration (matching `register_popup_menu_cold`).
 #[inline(always)]
 #[doc(hidden)] pub fn mark_popup_menu() {
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     {
         USED_POPUP_MENU.store(true, Ordering::Relaxed);
         rune_core::render_used::mark_layer_isolation();
@@ -194,7 +194,7 @@ static USED_RETAINED_REGION: AtomicBool = AtomicBool::new(false);
 /// Marks the in-app drag subsystem used.
 #[inline(always)]
 #[doc(hidden)] pub fn mark_app_drag() {
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     USED_APP_DRAG.store(true, Ordering::Relaxed);
 }
 
@@ -255,21 +255,21 @@ static USED_RETAINED_REGION: AtomicBool = AtomicBool::new(false);
 }
 
 /// Whether drag-out host hooks are needed (directly or transitively through selection / `text-edit`).
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[inline(always)]
 #[doc(hidden)] pub fn drag_out_used() -> bool {
     USED_DRAG_OUT.load(Ordering::Relaxed) || selection_used()
 }
 
 /// Whether file-dialog presenter hooks are needed.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[inline(always)]
 #[doc(hidden)] pub fn file_dialog_used() -> bool {
     USED_FILE_DIALOG.load(Ordering::Relaxed)
 }
 
 /// Whether popup-menu hooks are needed (directly or transitively through selection / `text-edit`).
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[inline(always)]
 #[doc(hidden)] pub fn popup_menu_used() -> bool {
     USED_POPUP_MENU.load(Ordering::Relaxed) || selection_used()
@@ -289,7 +289,7 @@ static USED_RETAINED_REGION: AtomicBool = AtomicBool::new(false);
 }
 
 /// Whether cross-window in-app drag host hooks are needed.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[inline(always)]
 #[doc(hidden)] pub fn app_drag_used() -> bool {
     USED_APP_DRAG.load(Ordering::Relaxed)

@@ -109,7 +109,7 @@ fn hide_own_windows_for_fast_exit() {
             crate::app::tooling_hooks::flush_interaction();
             crate::platform::ready_signal::clear();
             // Fast exit is only invoked by the desktop event loop (`window::handler::lifecycle`).
-            #[cfg(not(any(target_os = "ios", target_os = "android")))]
+            #[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
             {
                 crate::overlay::runtime_hooks::shell_presenters::clipboard_shutdown();
                 crate::window::shell_hooks::tray_remove_all();

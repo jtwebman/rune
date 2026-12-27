@@ -559,7 +559,7 @@ fn app_and_overlay_builders_wire_map_pointer_and_host_physical_move() {
     assert_eq!(rt.state.clicks_a, 1);
 
     // Exercise the native host DriverBridge physical-point mapping & off-plane release path.
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     {
         use crate::window::DriverBridge as _;
         let spec2 = AppSpec::new("host", (400.0, 200.0), UiState::new, two_pane_view);

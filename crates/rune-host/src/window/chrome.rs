@@ -10,10 +10,10 @@ use crate::runtime::RuntimeCore;
 use crate::app::Chrome;
 use crate::window::surface::Win;
 
-#[cfg(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+#[cfg(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
 #[doc(hidden)] pub mod float_on_open;
 #[doc(hidden)] pub mod full_screen;
-#[cfg(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+#[cfg(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
 #[doc(hidden)] pub mod linux_wm_state;
 #[cfg(target_os = "macos")]
 #[doc(hidden)] pub mod mac;
@@ -72,7 +72,7 @@ fn place_chrome_for(window: &Window, chrome: Chrome, state: full_screen::State) 
 /// Refreshes chrome insets and caption buttons from the window-manager state already stored in
 /// `rt`, without issuing another X11 property query (used on X11 when `sync_wm_state_core` just
 /// ran or when only the desktop button layout changed).
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 #[doc(hidden)] pub fn sync_chrome_without_wm_query(
     rt: &mut RuntimeCore,
     w: &Win,
@@ -98,9 +98,9 @@ fn place_chrome_for(window: &Window, chrome: Chrome, state: full_screen::State) 
     let leading = place_chrome(&w.window, frame);
     rt.set_titlebar_inset(leading);
     let wm = rt.window_manager_state();
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     let (policy, borderless) = rt.resize_edges_config();
-    #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+    #[cfg(not(all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
     let borderless = false;
     let caption = caption(w, resolved, borderless, wm);
     let scale = w.window.scale_factor() as f32;
@@ -119,7 +119,7 @@ fn place_chrome_for(window: &Window, chrome: Chrome, state: full_screen::State) 
     rt.set_caption(caption);
     rt.set_maximized(w.is_maximized());
     rt.set_full_screen(full_screen);
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     {
         let own_frame = linux_uses_own_frame(
             w.native.own_frame,
@@ -131,7 +131,7 @@ fn place_chrome_for(window: &Window, chrome: Chrome, state: full_screen::State) 
         let edges = server_resize_edges(w, wm.decoration_mode, policy, borderless, own_frame || caption.is_some());
         rt.set_server_resize_edges(edges);
     }
-    #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+    #[cfg(not(all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
     rt.set_window_menu_trigger(resolve_window_menu_trigger(false, None, cfg!(target_os = "windows") && caption.is_some()));
 }
 
@@ -141,7 +141,7 @@ fn place_chrome_for(window: &Window, chrome: Chrome, state: full_screen::State) 
 /// honestly leave the state at its default unknown values. On Linux this also updates the titlebar
 /// secondary-click window-menu trigger from the same state read.
 #[doc(hidden)] pub fn sync_wm_state_core(rt: &mut RuntimeCore, w: &Win) -> bool {
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     {
         let wayland = is_wayland_window(&w.window);
         let state = if wayland {
@@ -152,7 +152,7 @@ fn place_chrome_for(window: &Window, chrome: Chrome, state: full_screen::State) 
         rt.set_window_menu_trigger(resolve_window_menu_trigger(wayland, state.actions.window_menu, false));
         rt.sync_window_manager_state(state)
     }
-    #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+    #[cfg(not(all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
     {
         let _ = (rt, w);
         false
@@ -171,7 +171,7 @@ fn lights_right(w: &Win) -> bool {
 /// always `false` for borderless windows, otherwise follows creation-time `own_frame` plus the
 /// Wayland fallback when the compositor confirms `DecorationMode::Client`.
 #[cfg_attr(
-    not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))),
     allow(dead_code)
 )]
 #[doc(hidden)] pub const fn linux_uses_own_frame(
@@ -198,7 +198,7 @@ fn custom_frame(w: &Win, borderless: bool, decoration_mode: crate::DecorationMod
     { let _ = (borderless, decoration_mode); w.native.frame.is_some() }
     #[cfg(target_os = "macos")]
     { let _ = (w, borderless, decoration_mode); true }
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     {
         linux_uses_own_frame(
             w.native.own_frame,
@@ -208,13 +208,13 @@ fn custom_frame(w: &Win, borderless: bool, decoration_mode: crate::DecorationMod
             decoration_mode,
         )
     }
-    #[cfg(not(any(target_os = "macos", target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "android")))))]
+    #[cfg(not(any(target_os = "macos", target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))))]
     { let _ = (w, borderless, decoration_mode); false }
 }
 
 /// Builds a Linux own-frame caption from the window's titlebar, desktop button layout, live
 /// window flags, and synced window-manager state (Wayland configure state or X11 EWMH properties).
-#[cfg(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+#[cfg(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
 #[doc(hidden)] pub fn linux_caption(
     titlebar: crate::Titlebar,
     layout: crate::titlebar::linux::ButtonLayout,
@@ -243,7 +243,7 @@ fn custom_frame(w: &Win, borderless: bool, decoration_mode: crate::DecorationMod
 
 /// Builds Rune's compact 36 pt GPU system headerbar caption for a default Linux/Wayland window
 /// without custom `App::titlebar` on a compositor without server-side decorations.
-#[cfg(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+#[cfg(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
 #[doc(hidden)] pub fn linux_system_caption(
     layout: crate::titlebar::linux::ButtonLayout,
     maximized: bool,
@@ -290,7 +290,7 @@ fn custom_frame(w: &Win, borderless: bool, decoration_mode: crate::DecorationMod
     }
     // Rune's own frame: overlay buttons for `App::titlebar`, or Rune's 36 pt GPU system headerbar
     // for default SSD-less Wayland windows (never on borderless windows).
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     {
         let wayland = is_wayland_window(&w.window);
         if !linux_uses_own_frame(
@@ -334,12 +334,12 @@ fn custom_frame(w: &Win, borderless: bool, decoration_mode: crate::DecorationMod
         );
         Some(caption)
     }
-    #[cfg(not(any(target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))))]
+    #[cfg(not(any(target_os = "windows", all(unix, not(target_vendor = "apple"), not(target_os = "android")))))]
     { let _ = (w, titlebar, borderless, wm); None }
 }
 
 /// Interior resize bands for a Wayland `DecorationMode::Server` window.
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 #[doc(hidden)] pub fn server_resize_edges(
     w: &Win,
     decoration_mode: crate::DecorationMode,
@@ -452,7 +452,7 @@ fn custom_frame(w: &Win, borderless: bool, decoration_mode: crate::DecorationMod
     // Wayland: `xdg_toplevel.show_window_menu`, at the click or the window's top-left corner.
     // X11: `_GTK_SHOW_WINDOW_MENU` when the window manager advertises it, at the click, the
     // pointer, or the window's top-left corner.
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     {
         use crate::runtime::WindowMenu;
         if is_wayland_window(window) {
@@ -460,7 +460,7 @@ fn custom_frame(w: &Win, borderless: bool, decoration_mode: crate::DecorationMod
             window.show_window_menu(winit::dpi::LogicalPosition::new(f64::from(x.max(0.0)), f64::from(y.max(0.0))));
             return;
         }
-        #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+        #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
         {
             use crate::platform::x11::window_menu::{At, show_window_menu};
             let scale = window.scale_factor();
@@ -472,7 +472,7 @@ fn custom_frame(w: &Win, borderless: bool, decoration_mode: crate::DecorationMod
             show_window_menu(window, at);
         }
     }
-    #[cfg(not(any(target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))))]
+    #[cfg(not(any(target_os = "windows", all(unix, not(target_vendor = "apple"), not(target_os = "android")))))]
     let _ = (window, menu, at);
 }
 
@@ -500,19 +500,19 @@ fn custom_frame(w: &Win, borderless: bool, decoration_mode: crate::DecorationMod
 }
 
 /// X11 EWMH/GTK window-manager state, or default unknown state when built without `x11`.
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
 fn x11_wm_state(window: &Window, previous: crate::DecorationMode) -> crate::WindowManagerState {
     crate::platform::x11::wm_state::read(window, previous)
 }
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), not(feature = "x11")))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), not(feature = "x11")))]
 fn x11_wm_state(_: &Window, _: crate::DecorationMode) -> crate::WindowManagerState {
     crate::WindowManagerState::default()
 }
 
 /// Whether the X11 window manager advertises `_GTK_SHOW_WINDOW_MENU` for `window`.
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
 fn x11_window_menu(window: &Window) -> bool { crate::platform::x11::window_menu::has_window_menu(window) }
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), not(feature = "x11")))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), not(feature = "x11")))]
 fn x11_window_menu(_: &Window) -> bool { false }
 
 /// Whether Alt+Space opens this window's window menu when no handler takes it: on Wayland every
@@ -520,13 +520,13 @@ fn x11_window_menu(_: &Window) -> bool { false }
 #[doc(hidden)] pub fn has_window_menu(window: &Window) -> bool {
     #[cfg(target_os = "windows")]
     return crate::platform::win32::has_window_menu(window);
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     return is_wayland_window(window) || x11_window_menu(window);
-    #[cfg(not(any(target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))))]
+    #[cfg(not(any(target_os = "windows", all(unix, not(target_vendor = "apple"), not(target_os = "android")))))]
     { let _ = window; false }
 }
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 fn is_wayland_window(window: &Window) -> bool {
     use winit::platform::wayland::WindowExtWayland;
     window.is_wayland()

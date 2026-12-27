@@ -728,7 +728,7 @@ fn error_response_owned(id: Value, code: i64, message: String, data: Option<Valu
 }
 
 /// Builds the `hello` result payload with transport and background-lock metadata.
-#[cfg_attr(any(target_arch = "wasm32", target_os = "android", target_os = "ios", not(any(feature = "tooling", feature = "hot", all(debug_assertions, feature = "json"), test, feature = "test-hooks"))), allow(dead_code))]
+#[cfg_attr(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos", not(any(feature = "tooling", feature = "hot", all(debug_assertions, feature = "json"), test, feature = "test-hooks"))), allow(dead_code))]
 #[doc(hidden)] pub fn hello_result_with_meta(
     default_window: Option<&str>,
     windows: Vec<Value>,

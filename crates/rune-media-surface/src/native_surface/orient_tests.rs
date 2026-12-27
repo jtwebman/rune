@@ -249,7 +249,7 @@ fn image_rect_places_upright_size_when_orient_swaps() {
     );
 }
 
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(target_vendor = "apple")]
 #[test]
 fn push_oriented_records_orient_and_releases_on_invalid() {
     use std::sync::atomic::AtomicBool;
@@ -390,7 +390,7 @@ fn turned(b: &ByteFrame, o: Orient) -> ByteFrame {
     ByteFrame { width, height, format: b.format, color: b.color, planes }
 }
 fn publish_oriented(s: &NativeSurface, b: ByteFrame, id: u64, native: bool, o: Orient) {
-    #[cfg(any(target_os = "macos", target_os = "ios"))]
+    #[cfg(target_vendor = "apple")]
     if native {
         s.push_oriented(macos::PixelBuffer::from_bytes(&b).unwrap(), id, o).unwrap();
         return;
@@ -420,7 +420,7 @@ on_each_backend!(oriented_frames_draw_like_frames_turned_upright, oriented_frame
 fn oriented_frames_draw_like_frames_turned_upright_on(gpu: Gpu) {
     let mut renderer = SurfaceRenderer::new(&gpu.device, OFFSCREEN_FORMAT);
     let mut id = 0;
-    for native in [false, cfg!(any(target_os = "macos", target_os = "ios"))] {
+    for native in [false, cfg!(target_vendor = "apple")] {
         for m in ORIENTS {
             let o = Orient(m);
             for frame in [bgra_ramp(16, 8).0, synthetic(32, 16, 3)] {

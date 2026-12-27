@@ -36,7 +36,7 @@ rune-time = { workspace = true, optional = true }
 [target.'cfg(target_os = "windows")'.dependencies]
 rune-win32 = { workspace = true, optional = true }
 
-[target.'cfg(any(target_os = "macos", target_os = "ios"))'.dependencies]
+[target.'cfg(target_vendor = "apple")'.dependencies]
 rune-objc = { workspace = true, features = ["foundation"], optional = true }
 
 [target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]

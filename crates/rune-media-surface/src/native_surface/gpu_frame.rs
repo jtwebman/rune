@@ -125,7 +125,7 @@ impl GpuFrameContract {
         {
             Self::MACOS
         }
-        #[cfg(target_os = "ios")]
+        #[cfg(any(target_os = "ios", target_os = "tvos"))]
         {
             Self::IOS
         }
@@ -146,8 +146,7 @@ impl GpuFrameContract {
             Self::WEB
         }
         #[cfg(not(any(
-            target_os = "macos",
-            target_os = "ios",
+            target_vendor = "apple",
             target_os = "linux",
             target_os = "windows",
             target_os = "android",
@@ -168,7 +167,7 @@ impl GpuFrameContract {
 #[non_exhaustive]
 pub enum GpuFrameHandle {
     /// Retained CoreVideo `CVPixelBuffer` (including zero-copy `IOSurface` wrappers) on macOS.
-    #[cfg(any(target_os = "macos", target_os = "ios"))]
+    #[cfg(target_vendor = "apple")]
     PixelBuffer(macos::PixelBuffer),
     /// Finished frame in a Vulkan-imported Linux dmabuf with explicit DRM format modifier.
     #[cfg(target_os = "linux")]
@@ -237,14 +236,14 @@ impl GpuFrame {
     }
 
     /// Wraps a retained macOS or iOS `CVPixelBuffer` (or `IOSurface`-backed `macos::PixelBuffer`).
-    #[cfg(any(target_os = "macos", target_os = "ios"))]
+    #[cfg(target_vendor = "apple")]
     pub fn from_pixel_buffer(buffer: macos::PixelBuffer) -> Self {
         Self::new(GpuFrameHandle::PixelBuffer(buffer))
     }
 
     /// Safe zero-copy constructor from an IOSurface-backed `CFRetained<CVPixelBuffer>` on macOS or iOS.
     /// See [`macos::PixelBuffer::new`].
-    #[cfg(any(target_os = "macos", target_os = "ios"))]
+    #[cfg(target_vendor = "apple")]
     pub fn from_cv_pixel_buffer(
         buffer: macos::CFRetained<macos::CVPixelBuffer>,
     ) -> Result<Self, String> {
@@ -253,7 +252,7 @@ impl GpuFrame {
 
     /// Safe zero-copy constructor from a typed macOS or iOS [`macos::IOSurfaceRef`] tagged with `color`.
     /// See [`macos::PixelBuffer::from_io_surface`].
-    #[cfg(any(target_os = "macos", target_os = "ios"))]
+    #[cfg(target_vendor = "apple")]
     pub fn from_io_surface(
         surface: &macos::IOSurfaceRef,
         color: ColorInfo,
@@ -267,7 +266,7 @@ impl GpuFrame {
     /// `raw` must be a live `IOSurfaceRef` containing complete BGRA, `64RGBAHalf`, `420v`,
     /// `420f`, `x420`, or `xf20` pixels. It must remain immutable through all GPU uses (until
     /// [`Self::on_release`] fires), including through aliases in other processes.
-    #[cfg(any(target_os = "macos", target_os = "ios"))]
+    #[cfg(target_vendor = "apple")]
     #[allow(unsafe_code)]
     pub unsafe fn from_iosurface(
         raw: *mut std::ffi::c_void,
@@ -467,7 +466,7 @@ impl GpuFrame {
     }
 }
 
-#[cfg(any(target_os = "macos", target_os = "ios", target_os = "linux", target_os = "windows", target_os = "android", all(target_arch = "wasm32", target_os = "unknown", feature = "web-video"), test))]
+#[cfg(any(target_vendor = "apple", target_os = "linux", target_os = "windows", target_os = "android", all(target_arch = "wasm32", target_os = "unknown", feature = "web-video"), test))]
 pub(super) fn resolve_hdr_peak_nits(
     transfer: Transfer,
     override_nits: Option<f32>,

@@ -43,7 +43,7 @@ use crate::runtime::Waker;
 /// `KeyPolicy::Exclusive` before Rune releases exclusive keyboard interactivity back to the
 /// compositor.
 #[cfg_attr(
-    not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))),
+    not(all(unix, not(target_vendor = "apple"), not(target_os = "android"))),
     allow(dead_code)
 )]
 #[doc(hidden)] pub const STALL_TIMEOUT: Duration = Duration::from_secs(2);

@@ -33,7 +33,7 @@ use super::*;
 #[cfg(all(not(target_arch = "wasm32"), any(feature = "devtools", test, feature = "test-hooks")))]
 #[path = "headless/inspect.rs"]
 #[doc(hidden)] pub mod inspect;
-#[cfg(all(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")), any(feature = "tooling", feature = "devtools", test, feature = "test-hooks")))]
+#[cfg(all(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")), any(feature = "tooling", feature = "devtools", test, feature = "test-hooks")))]
 #[path = "headless/overlay.rs"]
 #[doc(hidden)] pub mod overlay;
 #[cfg(any(feature = "tooling", feature = "hot", all(feature = "devtools", not(target_arch = "wasm32")), all(test, not(all(target_arch = "wasm32", target_os = "unknown"))), feature = "test-hooks"))]
@@ -80,7 +80,7 @@ pub use timings::{PassTimings, RenderPassTiming};
 #[allow(unused_imports)] use frame::{HeadlessFrame, HeadlessLoop};
 #[cfg(any(feature = "tooling", feature = "hot", all(feature = "devtools", not(target_arch = "wasm32")), test, feature = "test-hooks"))]
 #[doc(hidden)] pub use timeline::Timeline;
-#[cfg(all(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")), any(feature = "tooling", feature = "devtools", test, feature = "test-hooks")))]
+#[cfg(all(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")), any(feature = "tooling", feature = "devtools", test, feature = "test-hooks")))]
 #[cfg_attr(not(any(feature = "tooling", feature = "hot", all(debug_assertions, feature = "json"), test, feature = "test-hooks")), allow(unused_imports))]
 #[doc(hidden)] pub use overlay::headless_overlay_standalone;
 #[cfg(any(feature = "tooling", feature = "hot", all(feature = "devtools", not(target_arch = "wasm32")), all(test, not(all(target_arch = "wasm32", target_os = "unknown"))), feature = "test-hooks"))]
@@ -150,7 +150,7 @@ impl HostedWindow {
         Self
     }
 
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     #[doc(hidden)] pub fn from_overlay(
         _: crate::overlay::OverlayHost,
         _: &Args,
@@ -194,7 +194,7 @@ impl HostedWindow {
     Err(StartError::Window(WITHOUT_TOOLING.into()))
 }
 
-#[cfg(all(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")), debug_assertions, feature = "json", not(any(feature = "tooling", feature = "hot", feature = "devtools", test, feature = "test-hooks"))))]
+#[cfg(all(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")), debug_assertions, feature = "json", not(any(feature = "tooling", feature = "hot", feature = "devtools", test, feature = "test-hooks"))))]
 #[allow(dead_code)]
 #[doc(hidden)] pub fn headless_overlay_standalone(
     _: crate::overlay::OverlayHost,
@@ -308,7 +308,7 @@ impl Drop for DiscardPrewarmOnExit {
 }
 
 #[cfg(all(
-    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios")),
+    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos")),
     any(feature = "tooling", all(debug_assertions, feature = "devtools"), test, feature = "test-hooks"),
 ))]
 #[doc(hidden)] pub fn run_headless_app(

@@ -12,21 +12,21 @@ use crate::macros::opt_ns_str;
 use crate::macros::responds_to;
 use crate::retained::Retained;
 use crate::runtime::AnyObject;
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 use crate::runtime::NSInteger;
 use crate::runtime::{BOOL, NSUInteger, from_objc_bool, objc_bool};
 use crate::{class, msg_send, sel};
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 use super::sys::AVAudioSession;
 #[cfg(feature = "foundation")]
 use super::sys::AVCaptureDeviceDiscoverySession;
-#[cfg(all(feature = "foundation", target_os = "ios"))]
+#[cfg(all(feature = "foundation", any(target_os = "ios", target_os = "tvos")))]
 use super::sys::finish_bool_err;
 #[cfg(feature = "foundation")]
 use super::sys::finish_retained_err;
 use super::sys::{AVAudioRecorder, AVCaptureDevice};
-#[cfg(all(feature = "foundation", target_os = "ios"))]
+#[cfg(all(feature = "foundation", any(target_os = "ios", target_os = "tvos")))]
 use super::types::{AVAudioSessionCategoryOptions, AVAudioSessionSetActiveOptions};
 use super::types::{AVAuthorizationStatus, AVBoolCompletionBlock, AVCaptureDevicePosition};
 
@@ -298,7 +298,7 @@ impl AVAudioRecorder {
     }
 }
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 impl AVAudioSession {
     /// Returns the retained process-wide `AVAudioSession` singleton
     /// (`+[AVAudioSession sharedInstance]`; iOS only).

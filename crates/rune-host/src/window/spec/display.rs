@@ -27,7 +27,7 @@ impl PlaceRequest {
                 |id| crate::DisplayTarget::Native(crate::NativeDisplayId::MacOS(id))); }
             #[cfg(target_os = "windows")]
             { request.pointer = crate::platform::win32::pointer_position(); }
-            #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+            #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
             { request.pointer = crate::platform::x11::overlay::pointer_position(); }
         }
         request
@@ -40,7 +40,7 @@ impl PlaceRequest {
 
 pub use rune_el::window::resize::{ResizeAnchor, ResizeEdge};
 
-#[cfg(all(not(any(target_os = "ios", target_os = "android")), any(test, feature = "test-hooks", not(any(target_arch = "wasm32", target_os = "macos")))))]
+#[cfg(all(not(any(target_os = "ios", target_os = "tvos", target_os = "android")), any(test, feature = "test-hooks", not(any(target_arch = "wasm32", target_os = "macos")))))]
 #[doc(hidden)] pub const fn resize_direction(edge: ResizeEdge) -> winit::window::ResizeDirection {
     match edge {
         ResizeEdge::North => winit::window::ResizeDirection::North,
@@ -124,7 +124,7 @@ impl Display {
         {
             return work;
         }
-        #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+        #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
         if matches!(
             self.native_id(),
             Some(crate::NativeDisplayId::X11Crtc(_) | crate::NativeDisplayId::X11Output(_))

@@ -901,7 +901,7 @@ fn window_map_and_app_drag_step_map_report_pending_steps() {
     assert!(!steps.has_pending_steps());
 }
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 mod unix_pipe_tests {
     use std::io::Write;
     use std::os::fd::OwnedFd;

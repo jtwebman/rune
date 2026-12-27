@@ -26,9 +26,9 @@ fn shrink_cache_uses_1_25x_hysteresis_and_keeps_layouts_gauge_exact() {
     // Advance past the active trim age window without re-touching commit 0's entries so
     // `trim_unused()` drops the 160 unheld entries and retains the 160 held ones
     // (`len == 160`, `1.25x == 200 <= 224`).
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     let age_commits = super::super::evict::TRIM_MAX_AGE_COMMITS + 1;
-    #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+    #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
     let age_commits = 1;
     for _ in 0..age_commits {
         text.touch_kept_layouts();
@@ -60,9 +60,9 @@ fn trim_unused_evicts_unreferenced_stale_layouts_while_keeping_held_and_last_com
 
     // Commit 0: keep one mounted layout Rc alive and drop enough stale paragraphs to fit cleanly
     // inside each target's STALE_BYTES (desktop 5 MiB / mobile+wasm 384 KiB).
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     let stale_count = 300usize;
-    #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+    #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
     let stale_count = 56usize;
     let held = text.layout_rich(
         "Mounted memoized label from earlier commit",
@@ -83,7 +83,7 @@ fn trim_unused_evicts_unreferenced_stale_layouts_while_keeping_held_and_last_com
     text.end_commit();
     assert_eq!(text.cached_layout_count(), stale_count + 2);
 
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     {
         // Desktop active trim keeps recent unreferenced inactive-tab layouts warm within
         // (STALE_BYTES, TRIM_MAX_AGE_COMMITS) instead of wiping them on every 30 s tick.
@@ -127,7 +127,7 @@ fn trim_unused_evicts_unreferenced_stale_layouts_while_keeping_held_and_last_com
         text.trim_unused();
         assert!(!text.engine_scratch.is_oversized(), "desktop trim_unused must reset oversized layout_cx scratch",);
     }
-    #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+    #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
     {
         // Mobile/wasm32 active trim drops unreferenced stale layouts immediately.
         text.trim_unused();
@@ -163,9 +163,9 @@ fn trim_after_view_close_reclaims_sub_2mib_stale_layouts_and_oversized_scratch_p
         Some(400.0),
     );
     let body = "fn render_code_line(idx: usize, payload: &str) -> usize { payload.len() + idx } ";
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     let target_stale_bytes: u64 = 1_700_000;
-    #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+    #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
     let target_stale_bytes: u64 = 128 << 10;
     let mut i = 0usize;
     while text.cached_layout_bytes() < target_stale_bytes {
@@ -186,7 +186,7 @@ fn trim_after_view_close_reclaims_sub_2mib_stale_layouts_and_oversized_scratch_p
         "expected >= {target_stale_bytes} stale bytes before trim, got {before_bytes}",
     );
 
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     {
         assert!(
             text.layouts.heap_bytes() <= super::super::STALE_BYTES,
@@ -268,9 +268,9 @@ fn active_soft_clears_layout_hints_and_aux_caches_attribute_to_caches_gauge() {
     // ActiveSoft keeps LayoutHints warm on desktop while still clearing family_stacks,
     // and clears LayoutHints immediately on mobile/web.
     text.trim_unused();
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     assert!(text.layouts.has_hints(), "desktop ActiveSoft must keep LayoutHints warm");
-    #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+    #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
     assert!(!text.layouts.has_hints(), "mobile/web ActiveSoft must clear LayoutHints");
     assert_eq!(text.family_stacks.gauge_bytes(), 0);
     if procwatch::gauges_enabled() {
@@ -385,7 +385,7 @@ fn broken_layout_recycle_pool_accounts_gauge_and_clears_on_trim_and_rest() {
     assert!(text.layouts.recycled_gauge_bytes() > 0);
 
     text.trim_unused();
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     {
         assert_eq!(
             text.layouts.recycled_count(),
@@ -397,7 +397,7 @@ fn broken_layout_recycle_pool_accounts_gauge_and_clears_on_trim_and_rest() {
         assert_eq!(text.layouts.recycled_count(), 0, "ColdTrim must drop recycled buffers");
         assert_eq!(text.layouts.recycled_gauge_bytes(), 0);
     }
-    #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+    #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
     {
         assert_eq!(text.layouts.recycled_count(), 0, "mobile/web trim_unused must drop recycled buffers");
         assert_eq!(text.layouts.recycled_gauge_bytes(), 0);
@@ -747,9 +747,9 @@ fn shared_stale_budget_lets_paragraphs_exceed_old_silo_and_slru_resists_one_shot
     let mut scratch = TextSystem::default();
     let style = TextStyle::new(13.0, 400.0);
     let g = text.generation;
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     let (target_entries, old_silo) = (45u64, 512usize << 10); // ~935 KiB > old 512 KiB silo
-    #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+    #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
     let (target_entries, old_silo) = (8u64, 96usize << 10); // ~166 KiB > old 96 KiB silo
     for i in 0..target_entries {
         let s = format!("para {i}\nline two");

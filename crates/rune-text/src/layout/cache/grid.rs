@@ -7,25 +7,25 @@ use std::rc::Rc;
 use super::{Cache, Entry, LayoutTrackerHandle};
 use crate::BrokenParagraph;
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 pub(crate) const GRID_MAX_ENTRIES: usize = 2_048;
-#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
 pub(crate) const GRID_MAX_ENTRIES: usize = 512;
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 pub(crate) const GRID_MAX_BYTES: usize = 2 << 20;
-#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
 pub(crate) const GRID_MAX_BYTES: usize = 384 << 10;
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 pub(crate) const GRID_COLD_TRIM_BYTES: usize = 256 << 10;
-#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
 #[cfg_attr(not(test), allow(dead_code))]
 pub(crate) const GRID_COLD_TRIM_BYTES: usize = 0;
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 pub(crate) const GRID_COLD_TRIM_ENTRIES: usize = 512;
-#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
 #[cfg_attr(not(test), allow(dead_code))]
 pub(crate) const GRID_COLD_TRIM_ENTRIES: usize = 0;
 
@@ -134,7 +134,7 @@ impl GridLayoutCache {
     /// Retains mounted entries (`strong_count > 1`), evicts unheld LRU entries down to
     /// `GRID_COLD_TRIM_BYTES` / `GRID_COLD_TRIM_ENTRIES`, and shrinks sparse capacity.
     pub(crate) fn trim_cold(&mut self) {
-        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
         {
             if self.inner.len() > GRID_COLD_TRIM_ENTRIES
                 || self.inner.heap_bytes() > GRID_COLD_TRIM_BYTES
@@ -143,14 +143,14 @@ impl GridLayoutCache {
             }
             self.shrink_sparse(0);
         }
-        #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+        #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
         self.trim_idle();
     }
 
     /// Periodic active soft trim: enforces caps and shrinks sparse capacity (`floor = 64`) on
     /// desktop; retains only mounted entries (`strong_count > 1`) on mobile/web.
     pub(crate) fn trim_active_soft(&mut self) {
-        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
         {
             if self.inner.len() > GRID_MAX_ENTRIES || self.inner.heap_bytes() > GRID_MAX_BYTES {
                 self.evict_lru_to(GRID_MAX_BYTES, GRID_MAX_ENTRIES, true);
@@ -158,7 +158,7 @@ impl GridLayoutCache {
             self.shrink_sparse(64);
             self.inner.prune_detached();
         }
-        #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+        #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
         self.trim_idle();
     }
 

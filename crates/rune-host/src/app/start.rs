@@ -242,7 +242,7 @@ impl StartError {
 /// Resolves a fallible `try_run*` outcome without exiting the process.
 #[cfg(any(test, feature = "test-hooks"))]
 #[cfg_attr(
-    any(target_arch = "wasm32", target_os = "android", target_os = "ios"),
+    any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"),
     allow(dead_code)
 )]
 #[doc(hidden)] pub fn finish_try_start(result: Result<(), StartError>) -> Result<(), String> {

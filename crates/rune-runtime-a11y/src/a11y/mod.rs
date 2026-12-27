@@ -4,12 +4,12 @@
 //! queue what they heard and wake the host, whose thread then activates the runtime's tree
 //! (`a11y/tree.rs`), runs the actions and sends tree updates. Until a client asks, the runtime
 //! builds nothing.
-#![cfg_attr(not(all(feature = "accessibility", any(target_os = "windows", target_os = "macos", target_os = "linux", target_os = "android", target_os = "ios"))), allow(dead_code))]
+#![cfg_attr(not(all(feature = "accessibility", any(target_os = "windows", target_os = "macos", target_os = "linux", target_os = "android", target_os = "ios", target_os = "tvos"))), allow(dead_code))]
 
 #[doc(hidden)] pub use semantic::{SemanticActionFence, SemanticActionRejection, SemanticRevision};
 
 #[doc(hidden)] pub mod actions;
-#[cfg(any(target_os = "android", target_os = "ios", any(test, feature = "test-helpers")))]
+#[cfg(any(target_os = "android", target_os = "ios", target_os = "tvos", any(test, feature = "test-helpers")))]
 #[doc(hidden)] pub mod android;
 #[doc(hidden)] pub mod audit;
 pub use audit::{A11yAuditOptions, A11yAuditRule, A11yIssue};
@@ -19,7 +19,7 @@ pub use config::env_a11y_disabled;
 use config::log;
 #[doc(hidden)] pub use rune_runtime::a11y::covered;
 #[doc(hidden)] pub mod dump;
-#[cfg(any(target_os = "ios", any(test, feature = "test-helpers")))]
+#[cfg(any(target_os = "ios", target_os = "tvos", any(test, feature = "test-helpers")))]
 #[doc(hidden)] pub mod ios;
 #[doc(hidden)] pub mod key_index;
 #[doc(hidden)] pub mod node;

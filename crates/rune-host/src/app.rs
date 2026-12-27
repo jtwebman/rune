@@ -148,7 +148,7 @@ pub struct App<S: 'static> {
     #[doc(hidden)] pub argv: Option<Vec<String>>,
     #[doc(hidden)] pub open: bool,
     #[doc(hidden)] pub release_gpu: bool,
-    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "android"), allow(dead_code))]
+    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"), allow(dead_code))]
     #[doc(hidden)] pub release_gpu_minimized: Option<std::time::Duration>,
     #[doc(hidden)] pub cpu_first: crate::CpuFirst,
     #[doc(hidden)] pub keyboard_dispatch: crate::KeyboardDispatch,
@@ -182,14 +182,14 @@ pub struct App<S: 'static> {
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     #[doc(hidden)] pub keep_visible_during_quit_cleanup: bool,
     #[doc(hidden)] pub on_rest: Option<fn(&mut S, &mut Tx) -> bool>,
-    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "android"), allow(dead_code))]
+    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"), allow(dead_code))]
     #[doc(hidden)] pub on_active_trim: Option<fn(&mut S, &mut Tx) -> bool>,
-    #[cfg_attr(not(any(target_os = "ios", target_os = "android", test, feature = "test-hooks")), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "ios", target_os = "tvos", target_os = "android", test, feature = "test-hooks")), allow(dead_code))]
     #[doc(hidden)] pub on_memory_warning: Option<fn(&mut S, &mut Tx) -> bool>,
     #[doc(hidden)] pub on_reopen: Option<fn(&mut S, bool, &mut Tx) -> bool>,
     #[doc(hidden)] pub on_power: Option<OnPower<S>>,
     #[doc(hidden)] pub on_clipboard_change: Option<OnClipboardChange<S>>,
-    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "android"), allow(dead_code))]
+    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"), allow(dead_code))]
     #[doc(hidden)] pub on_active_space: Option<OnActiveSpace<S>>,
     #[doc(hidden)] pub on_open_url: Option<OnOpenUrl<S>>,
     #[doc(hidden)] pub on_open_files: Option<OnOpenFiles<S>>,
@@ -197,9 +197,9 @@ pub struct App<S: 'static> {
     #[doc(hidden)] pub on_spotlight_open: Option<OnSpotlightOpen<S>>,
     #[doc(hidden)] pub on_share: Option<OnShare<S>>,
     #[doc(hidden)] pub on_services: service::ServiceHandlers<S>,
-    #[cfg_attr(not(any(target_os = "ios", test, feature = "test-hooks")), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "ios", target_os = "tvos", test, feature = "test-hooks")), allow(dead_code))]
     #[doc(hidden)] pub on_remote_notification_token: Option<remote_notification::OnRemoteNotificationToken<S>>,
-    #[cfg_attr(not(any(target_os = "ios", test, feature = "test-hooks")), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "ios", target_os = "tvos", test, feature = "test-hooks")), allow(dead_code))]
     #[doc(hidden)] pub on_remote_notification: Option<remote_notification::OnRemoteNotification<S>>,
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     #[doc(hidden)] pub single_instance_dbus: bool,
@@ -208,7 +208,7 @@ pub struct App<S: 'static> {
     /// windows over `S` at startup.
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     #[doc(hidden)] pub shared_state: Option<std::rc::Rc<crate::runtime::SharedState<S>>>,
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     #[doc(hidden)] pub overlays: Vec<Box<dyn crate::overlay::PendingOverlay>>,
     #[cfg(target_arch = "wasm32")]
     #[doc(hidden)] pub web_overlays: Vec<PendingWebOverlay>,
@@ -234,16 +234,16 @@ pub struct App<S: 'static> {
     #[doc(hidden)] pub on_frame_presented: Option<crate::frame::presented::OnFramePresented>,
     #[doc(hidden)] pub on_frame_drawn: Option<crate::frame::encoded::OnFrameDrawn<S>>,
     #[doc(hidden)] pub observability: crate::frame::stage::WindowObservability,
-    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "android"), allow(dead_code))]
+    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"), allow(dead_code))]
     #[doc(hidden)] pub stall_watchdog: Option<std::time::Duration>,
     #[cfg_attr(not(any(target_os = "macos", test, feature = "test-hooks")), allow(dead_code))]
     #[doc(hidden)] pub ambient_period: Option<std::time::Duration>,
     #[cfg_attr(not(any(target_os = "macos", test, feature = "test-hooks")), allow(dead_code))]
     #[doc(hidden)] pub unfocused_period: Option<std::time::Duration>,
     /// `App::layout_seed`'s seed and keeper; only desktop windows use them.
-    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "android"), allow(dead_code))]
+    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"), allow(dead_code))]
     #[doc(hidden)] pub layout_seed: Option<crate::LayoutSeed>,
-    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "android"), allow(dead_code))]
+    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"), allow(dead_code))]
     #[doc(hidden)] pub keep_layout: Option<Box<dyn FnMut(crate::LayoutSeed)>>,
     #[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
     #[allow(clippy::type_complexity)]
@@ -319,11 +319,11 @@ pub struct App<S: 'static> {
     #[doc(hidden)] pub attach_playground: Option<tooling_hooks::AttachPlayground<S>>,
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     #[doc(hidden)] pub settle_ready: Option<settle::SettleReady<S>>,
-    #[cfg_attr(any(target_arch = "wasm32", target_os = "android", target_os = "ios", not(any(feature = "tooling", all(debug_assertions, feature = "json")))), allow(dead_code))]
+    #[cfg_attr(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos", not(any(feature = "tooling", all(debug_assertions, feature = "json")))), allow(dead_code))]
     #[doc(hidden)] pub frame_sink: Option<Box<dyn FrameSink>>,
-    #[cfg_attr(any(target_arch = "wasm32", target_os = "android", target_os = "ios", not(any(feature = "tooling", all(debug_assertions, feature = "json")))), allow(dead_code))]
+    #[cfg_attr(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos", not(any(feature = "tooling", all(debug_assertions, feature = "json")))), allow(dead_code))]
     #[doc(hidden)] pub gpu_frame_sink: Option<Box<dyn GpuFrameSink>>,
-    #[cfg_attr(not(any(target_os = "android", target_os = "ios", test, feature = "test-hooks")), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "android", target_os = "ios", target_os = "tvos", test, feature = "test-hooks")), allow(dead_code))]
     #[doc(hidden)] pub inspect_socket: Option<String>,
     #[cfg(debug_assertions)]
     #[cfg_attr(target_os = "android", allow(dead_code))]
@@ -389,7 +389,7 @@ impl<S: 'static> App<S> {
             single_instance_dbus: true,
             shared,
             shared_state: None,
-            #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+            #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
             overlays: Vec::new(),
             #[cfg(target_arch = "wasm32")]
             web_overlays: Vec::new(),
@@ -498,7 +498,7 @@ impl<S: 'static> App<S> {
     /// Headless runs host overlays under `spec.name` (listed by `--list-windows`,
     /// selectable with `--window` and script `"window"`, and composited on `--desktop`).
     pub fn overlay<T: 'static>(&mut self, spec: crate::OverlaySpec<T>, state: T) -> crate::overlay::OverlayHandle<T> {
-        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
         {
             let mut spec = spec;
             if spec.runtime.emoji_family.is_none() {
@@ -534,7 +534,7 @@ impl<S: 'static> App<S> {
             self.web_overlays.push(pending);
             handle
         }
-        #[cfg(any(target_os = "ios", target_os = "android"))]
+        #[cfg(any(target_os = "ios", target_os = "tvos", target_os = "android"))]
         {
             let _ = (spec, state);
             crate::overlay::OverlayHandle::disconnected()
@@ -560,9 +560,9 @@ impl<S: 'static> App<S> {
 
     #[cfg_attr(not(any(feature = "tooling", feature = "devtools", test, feature = "test-hooks")), allow(dead_code))]
     #[doc(hidden)] pub fn has_pending_headless_overlays(&self) -> bool {
-        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
         { !self.overlays.is_empty() || self.shared.core.has_overlays() }
-        #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+        #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
         false
     }
 

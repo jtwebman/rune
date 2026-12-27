@@ -7,7 +7,7 @@
 //! protocol request and teardown so a dead or cleanly disconnected `wl_display` never calls into
 //! `libwayland-client`.
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 mod wire {
     use std::sync::Arc;
 
@@ -193,5 +193,5 @@ mod wire {
     }
 }
 
-#[cfg(any(all(any(test, feature = "test-hooks"), unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")), all(target_os = "linux", feature = "dbus")))]
+#[cfg(any(all(any(test, feature = "test-hooks"), unix, not(target_vendor = "apple"), not(target_os = "android")), all(target_os = "linux", feature = "dbus")))]
 #[doc(hidden)] pub use wire::SurfaceAppMenu;

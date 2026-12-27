@@ -278,7 +278,7 @@ fn take_sync_configure_error(_surface: &rune_gpu::Surface) -> Option<String> {
 /// Only live GPU-backed X11 and Windows windows defer here: CPU-first windows and windows between
 /// surfaces during `Host::reattach` update `config` directly with zero GPU work, while Wayland and
 /// macOS keep their existing immediate-configure paths.
-#[cfg(any(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"), target_os = "windows", test, feature = "test-hooks"))]
+#[cfg(any(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"), target_os = "windows", test, feature = "test-hooks"))]
 #[inline]
 #[doc(hidden)] pub const fn should_defer_surface_configure(
     defer: bool,
@@ -298,13 +298,13 @@ fn take_sync_configure_error(_surface: &rune_gpu::Surface) -> Option<String> {
 /// reconfigure per presented frame, cancels round-trip bursts (`A -> B -> A`) before paint with
 /// zero reconfigurations, and skips synchronous swap-chain allocation while the window is hidden,
 /// covered, minimized, or gated for the current tick.
-#[cfg(any(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"), target_os = "windows", test, feature = "test-hooks"))]
+#[cfg(any(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"), target_os = "windows", test, feature = "test-hooks"))]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[doc(hidden)] pub struct PendingSurfaceResize {
     target: Option<(u32, u32)>,
 }
 
-#[cfg(any(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"), target_os = "windows", test, feature = "test-hooks"))]
+#[cfg(any(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"), target_os = "windows", test, feature = "test-hooks"))]
 impl PendingSurfaceResize {
     /// Returns the latest staged extent if one is pending, otherwise `configured`.
     #[inline]
@@ -350,9 +350,9 @@ impl PendingSurfaceResize {
     }
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 impl super::Win {
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+    #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
     #[inline]
     fn pending_surface_resize(&self) -> &PendingSurfaceResize {
         &self.native.x11_pending_resize
@@ -364,7 +364,7 @@ impl super::Win {
         &self.native.win32_pending_resize
     }
 
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+    #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
     #[inline]
     fn pending_surface_resize_mut(&mut self) -> &mut PendingSurfaceResize {
         &mut self.native.x11_pending_resize
@@ -389,7 +389,7 @@ impl super::Win {
         defer_configure: bool,
         meter: &mut crate::frame::surface_stats::SurfaceMeter,
     ) -> (bool, (u32, u32)) {
-        #[cfg(any(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"), target_os = "windows"))]
+        #[cfg(any(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"), target_os = "windows"))]
         if should_defer_surface_configure(defer_configure, self.surface.is_some(), gpu.is_some()) {
             let configured = (self.config.width, self.config.height);
             let prev = self.pending_surface_resize().effective(configured);
@@ -408,21 +408,21 @@ impl super::Win {
             }
             return (changed, target);
         }
-        #[cfg(not(any(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"), target_os = "windows")))]
+        #[cfg(not(any(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"), target_os = "windows")))]
         let _defer_configure = defer_configure;
         let changed = self.resize_surface(gpu, size, meter);
         (changed, (self.config.width, self.config.height))
     }
 
     /// Whether a resize has been staged and not yet applied to `self.config`.
-    #[cfg(any(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"), target_os = "windows"))]
+    #[cfg(any(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"), target_os = "windows"))]
     #[inline]
     #[doc(hidden)] pub fn has_pending_surface_resize(&self) -> bool {
         self.pending_surface_resize().is_pending()
     }
 
     /// Consumes any staged resize extent once `WindowFrame::acquire` inspects live geometry.
-    #[cfg(any(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"), target_os = "windows"))]
+    #[cfg(any(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"), target_os = "windows"))]
     #[inline]
     #[doc(hidden)] pub fn take_pending_surface_resize(&mut self) -> Option<(u32, u32)> {
         self.pending_surface_resize_mut().take()
@@ -430,7 +430,7 @@ impl super::Win {
 
     /// Clears any staged resize after a direct configure, surface replacement, or zero-size
     /// minimize.
-    #[cfg(any(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"), target_os = "windows"))]
+    #[cfg(any(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"), target_os = "windows"))]
     #[inline]
     #[doc(hidden)] pub fn clear_pending_surface_resize(&mut self) {
         self.pending_surface_resize_mut().clear();

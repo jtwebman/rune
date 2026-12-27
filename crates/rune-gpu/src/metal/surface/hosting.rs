@@ -3,19 +3,19 @@
 #[cfg(target_os = "macos")]
 use std::sync::atomic::Ordering;
 
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(target_vendor = "apple")]
 use rune_objc::foundation::{NSObject, NSThread};
 use rune_objc::quartz_core::CALayer;
 #[cfg(target_os = "macos")]
 use rune_objc::{AnyObject, Weak};
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(target_vendor = "apple")]
 use rune_objc::{Retained, autoreleasepool, msg_send, sel};
 
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(target_vendor = "apple")]
 #[derive(Clone, Copy)]
 struct MainThreadMarker(());
 
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(target_vendor = "apple")]
 impl MainThreadMarker {
     #[inline]
     fn new() -> Option<Self> {
@@ -118,7 +118,7 @@ impl MetalSurface {
 ///
 /// Caller must ensure AppKit / UIKit main-thread access when walking a layer hosted by a real
 /// `NSView` or `UIView` (production callers go through [`hosting_window_on_main`]).
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(target_vendor = "apple")]
 pub(in crate::metal) fn hosting_window(layer: &CALayer) -> Option<Retained<NSObject>> {
     // SAFETY: `layer` is a valid live `CALayer`.
     let mut current = unsafe { Retained::retain_raw(layer.as_ptr()) };
@@ -140,7 +140,7 @@ pub(in crate::metal) fn hosting_window(layer: &CALayer) -> Option<Retained<NSObj
 
 /// Returns `MainThreadMarker` on the main thread, or logs once via `warn_once` and returns `None`
 /// when called off the main thread.
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(target_vendor = "apple")]
 fn require_main_thread(
     warn_once: &std::sync::Once,
     method: &str,
@@ -160,7 +160,7 @@ fn require_main_thread(
 
 /// Main-thread-witnessed wrapper around [`hosting_window`] so AppKit / UIKit callers prove
 /// `MainThreadMarker` before messaging a view delegate.
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(target_vendor = "apple")]
 fn hosting_window_on_main(
     layer: &CALayer,
     _mtm: MainThreadMarker,
@@ -237,7 +237,7 @@ pub(super) fn display_hdr_info_for_layer(layer: &CALayer) -> Option<crate::types
     read_ns_screen_hdr_info(&screen)
 }
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 pub(super) fn display_hdr_info_for_layer(layer: &CALayer) -> Option<crate::types::DisplayHdrInfo> {
     use rune_objc::CGFloat;
     // `UIView`, `UIWindow`, `UIWindowScene`, and `UIScreen` are main-thread-only.
@@ -295,7 +295,7 @@ pub(super) fn display_hdr_info_for_layer(layer: &CALayer) -> Option<crate::types
     ))
 }
 
-#[cfg(not(any(target_os = "macos", target_os = "ios")))]
+#[cfg(not(target_vendor = "apple"))]
 pub(super) fn display_hdr_info_for_layer(_: &CALayer) -> Option<crate::types::DisplayHdrInfo> {
     None
 }

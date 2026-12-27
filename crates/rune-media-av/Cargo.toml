@@ -79,7 +79,7 @@ js-sys = { workspace = true, optional = true }
 wasm-bindgen = { workspace = true, optional = true }
 web-sys = { workspace = true, optional = true, features = ["Blob", "BlobPropertyBag", "Document", "Element", "Event", "EventTarget", "HtmlElement", "HtmlMediaElement", "MediaError", "Url", "Window"] }
 
-[target.'cfg(any(target_os = "macos", target_os = "ios"))'.dependencies]
+[target.'cfg(target_vendor = "apple")'.dependencies]
 # Video playback (`Player`), duplex voice audio (`voice`), and macOS recording (`Recorder`):
 # first-party Objective-C runtime, Clang blocks, CoreFoundation, Foundation, CoreGraphics,
 # CoreVideo, IOSurface, and Metal (plus opt-in `av-foundation` and `core-media` via

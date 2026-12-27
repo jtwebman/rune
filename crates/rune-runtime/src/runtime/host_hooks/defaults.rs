@@ -10,7 +10,7 @@ use rune_el::open_path::{OpenPathError, TrashError};
 
 #[cfg(feature = "media")]
 use super::{MEDIA_HEADLESS, MediaHeadlessHooks};
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 use super::{SHARE_HOST, ShareHostHooks};
 use super::{
     PLATFORM, PlatformRuntimeHooks, SUBTREE_CPU, SubtreeCpuHooks, WINDOW, WindowRuntimeHooks,
@@ -43,7 +43,7 @@ fn default_open_url_unsupported(
 
 #[cfg(all(
     unix,
-    not(any(target_os = "macos", target_os = "ios", target_os = "android")),
+    not(any(target_vendor = "apple", target_os = "android")),
 ))]
 #[cold]
 #[inline(never)]
@@ -97,7 +97,7 @@ static DEFAULT_PLATFORM: PlatformRuntimeHooks = PlatformRuntimeHooks {
     wayland_primary_dispatch_pending: || false,
     #[cfg(target_os = "linux")]
     wayland_primary_needs_wake: || false,
-    #[cfg(any(target_os = "ios", target_os = "macos"))]
+    #[cfg(target_vendor = "apple")]
     ios_register_remote_notifications: || {},
     take_foreground_requests: rune_el::runtime_pods::foreground::take_requests,
     live_page_url_gen: || 0,
@@ -123,7 +123,7 @@ static DEFAULT_PLATFORM: PlatformRuntimeHooks = PlatformRuntimeHooks {
     open_url_system: default_open_url_unsupported,
     #[cfg(all(
         unix,
-        not(any(target_os = "macos", target_os = "ios", target_os = "android")),
+        not(any(target_vendor = "apple", target_os = "android")),
     ))]
     open_url_system_with_token: default_open_url_with_token_unsupported,
     url_scheme_dispatch_native: |_| {},
@@ -153,7 +153,7 @@ static DEFAULT_WINDOW: WindowRuntimeHooks = WindowRuntimeHooks {
     reject_shared_window_requests: |_, _| {},
 };
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 static DEFAULT_SHARE_HOST: ShareHostHooks = ShareHostHooks {
     show_in_window: |_, _, _| false,
     #[cfg(target_os = "macos")]
@@ -173,7 +173,7 @@ static DEFAULT_MEDIA_HEADLESS: MediaHeadlessHooks = MediaHeadlessHooks {
 
 static PLATFORM_BOOTSTRAP: OnceLock<fn() -> &'static PlatformRuntimeHooks> = OnceLock::new();
 static WINDOW_BOOTSTRAP: OnceLock<fn() -> &'static WindowRuntimeHooks> = OnceLock::new();
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 static SHARE_HOST_BOOTSTRAP: OnceLock<fn() -> &'static ShareHostHooks> = OnceLock::new();
 static SUBTREE_CPU_BOOTSTRAP: OnceLock<fn() -> &'static SubtreeCpuHooks> = OnceLock::new();
 #[cfg(feature = "media")]
@@ -181,7 +181,7 @@ static MEDIA_HEADLESS_BOOTSTRAP: OnceLock<fn() -> &'static MediaHeadlessHooks> =
 #[cfg(all(feature = "hot", not(target_arch = "wasm32")))]
 static HOT_DLOPEN_BOOTSTRAP: OnceLock<fn()> = OnceLock::new();
 static RUNTIME_TOOLING_BOOTSTRAP: OnceLock<fn()> = OnceLock::new();
-#[cfg(any(target_os = "android", target_os = "ios"))]
+#[cfg(any(target_os = "android", target_os = "ios", target_os = "tvos"))]
 static MOBILE_INSPECT_BOOTSTRAP: OnceLock<fn()> = OnceLock::new();
 
 /// Registers the lazy platform-hook bootstrap callback; the first registration wins.
@@ -197,7 +197,7 @@ pub fn register_window_bootstrap(boot: fn() -> &'static WindowRuntimeHooks) {
 }
 
 /// Registers the lazy share-sheet host-hook bootstrap callback; the first registration wins.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)]
 pub fn register_share_host_bootstrap(boot: fn() -> &'static ShareHostHooks) {
     SHARE_HOST_BOOTSTRAP.get_or_init(|| boot);
@@ -230,7 +230,7 @@ pub fn register_runtime_tooling_bootstrap(boot: fn()) {
 }
 
 /// Registers the lazy mobile-inspect bootstrap callback; the first registration wins.
-#[cfg(any(target_os = "android", target_os = "ios"))]
+#[cfg(any(target_os = "android", target_os = "ios", target_os = "tvos"))]
 #[doc(hidden)]
 pub fn register_mobile_inspect_bootstrap(boot: fn()) {
     MOBILE_INSPECT_BOOTSTRAP.get_or_init(|| boot);
@@ -255,7 +255,7 @@ pub fn ensure_runtime_tooling_hooks() {
     }
 }
 
-#[cfg(any(target_os = "android", target_os = "ios"))]
+#[cfg(any(target_os = "android", target_os = "ios", target_os = "tvos"))]
 #[cold]
 #[inline(never)]
 #[doc(hidden)]
@@ -278,7 +278,7 @@ pub fn register_window(hooks: WindowRuntimeHooks) -> &'static WindowRuntimeHooks
 }
 
 /// Registers the lazy share-sheet host hook table; the first registration wins.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)]
 pub fn register_share_host(hooks: ShareHostHooks) -> &'static ShareHostHooks {
     SHARE_HOST.get_or_init(|| hooks)
@@ -315,7 +315,7 @@ pub(super) fn window_cold() -> &'static WindowRuntimeHooks {
     &DEFAULT_WINDOW
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[cold]
 #[inline(never)]
 pub(super) fn share_host_cold() -> &'static ShareHostHooks {

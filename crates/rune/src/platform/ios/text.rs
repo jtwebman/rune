@@ -18,7 +18,7 @@
 pub(crate) mod adaptive_glyph;
 pub(crate) mod doc;
 pub(crate) mod geometry;
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 pub(crate) mod input;
 pub(crate) mod lazy_lines;
 pub(crate) mod session;

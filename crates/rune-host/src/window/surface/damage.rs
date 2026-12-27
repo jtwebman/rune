@@ -63,7 +63,7 @@ use diff::{bounds, changed, changed_general, changed_with_prefix, middle_union};
 /// Returns [`LOW_UMA_MOST_PCT`] on [`rune_render_core::damaged::RetainedDamagePolicy::LowFillRateUma`]
 /// adapters and [`MOST_PCT`] on all other policies.
 #[cfg_attr(
-    any(target_arch = "wasm32", target_os = "ios", target_os = "android"),
+    any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"),
     allow(dead_code)
 )]
 #[inline]
@@ -144,7 +144,7 @@ fn fade_stops_bits(stops: [f32; 2]) -> [u32; 2] {
     #[doc(hidden)] pub synthetic_present: bool,
     /// Cached adapter-aware partial-damage percentage cap keyed by GPU device identity.
     #[cfg(not(target_arch = "wasm32"))]
-    #[cfg_attr(any(target_os = "ios", target_os = "android"), allow(dead_code))]
+    #[cfg_attr(any(target_os = "ios", target_os = "tvos", target_os = "android"), allow(dead_code))]
     #[doc(hidden)] pub most_pct_cache: Option<(crate::compose::DeviceKey, u32)>,
     #[doc(hidden)] pub scratch: Scratch,
     #[cfg(not(target_arch = "wasm32"))]

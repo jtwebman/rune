@@ -40,7 +40,7 @@ pub mod cursor {
         #[path = "cursor/image_tests.rs"]
         mod tests;
     }
-    #[cfg(not(any(target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
     #[doc(hidden)]
     #[path = "."]
     pub mod os {
@@ -70,7 +70,7 @@ pub mod cursor {
 pub mod dead_key {
     #[allow(unused_imports, ambiguous_glob_reexports)]
     pub use rune_host::input::dead_key::*;
-    #[cfg(not(any(target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
     #[allow(unused_imports)]
     use winit::keyboard::{Key as WKey, NamedKey};
     #[allow(unused_imports)]
@@ -83,18 +83,18 @@ pub mod dead_key {
 pub mod host_events {
     #[allow(unused_imports, ambiguous_glob_reexports)]
     pub use rune_host::input::host_events::*;
-    #[cfg(not(any(target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
     #[allow(unused_imports)]
     use winit::event::{ElementState, MouseScrollDelta, TouchPhase};
-    #[cfg(not(any(target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
     #[allow(unused_imports)]
     use winit::keyboard::{ModifiersState, PhysicalKey};
     #[allow(unused_imports)]
     use crate::runtime::RuntimeCore;
-    #[cfg(not(any(target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
     #[allow(unused_imports)]
     use crate::runtime::{AppDriver, Unhandled};
-    #[cfg(not(any(target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
     #[allow(unused_imports)]
     use crate::window::{
         consumed_mods_for_key, key_base_from, key_without_modifiers_ref, map_key_event_with_mods,
@@ -110,7 +110,7 @@ pub mod host_events {
     mod gesture_cancel_tests;
     #[path = "key_commands_tests.rs"]
     mod key_commands_tests;
-    #[cfg(not(any(target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
     #[doc(hidden)]
     #[path = "."]
     pub mod ime {
@@ -140,7 +140,7 @@ pub mod host_events {
         use super::*;
         #[allow(unused_imports)]
         use notch::BROWSER_ZOOMS;
-        #[cfg(all(test, not(any(target_os = "ios", target_os = "android"))))]
+        #[cfg(all(test, not(any(target_os = "ios", target_os = "tvos", target_os = "android"))))]
         #[path = "host_events/wheel_source_tests.rs"]
         mod source_tests;
     }
@@ -238,7 +238,7 @@ pub mod window_event {
     #[path = "window_event_tests.rs"]
     mod tests;
 }
-#[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+#[cfg(any(test, all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
 #[doc(hidden)]
 #[path = "../../src/input"]
 pub mod xkb_mods {

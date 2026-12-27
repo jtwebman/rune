@@ -113,13 +113,13 @@ use crate::{DisplayTarget, OverlayOptions, OverlayPlacement};
         let _ = event_loop;
         crate::platform::win32::pointer_position()
     }
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+    #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
     {
         (!crate::window::is_wayland(event_loop))
             .then(crate::platform::x11::overlay::pointer_position)
             .flatten()
     }
-    #[cfg(not(any(target_os = "windows", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))))]
+    #[cfg(not(any(target_os = "windows", all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))))]
     {
         let _ = event_loop;
         None
@@ -348,7 +348,7 @@ fn clamp_i32(v: i64) -> i32 {
 ) -> (f32, f32) {
     #[cfg(all(
         unix,
-        not(any(target_os = "macos", target_os = "ios", target_os = "android"))
+        not(any(target_vendor = "apple", target_os = "android"))
     ))]
     if crate::window::is_wayland(event_loop) {
         use winit::platform::wayland::{ActiveEventLoopExtWayland, MonitorHandleExtWayland};
@@ -370,7 +370,7 @@ fn clamp_i32(v: i64) -> i32 {
     }
     #[cfg(not(all(
         unix,
-        not(any(target_os = "macos", target_os = "ios", target_os = "android"))
+        not(any(target_vendor = "apple", target_os = "android"))
     )))]
     let _ = event_loop;
     let area = monitor.size().to_logical::<f32>(monitor.scale_factor());
@@ -386,7 +386,7 @@ fn clamp_i32(v: i64) -> i32 {
     let primary = event_loop
         .primary_monitor()
         .and_then(|p| monitors.iter().position(|m| crate::overlay::options::same_monitor(m, &p)));
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+    #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
     let resolved = if let DisplayTarget::Native(crate::NativeDisplayId::X11Output(output)) = target
     {
         if !crate::window::is_wayland(event_loop) {
@@ -398,7 +398,7 @@ fn clamp_i32(v: i64) -> i32 {
     } else {
         None
     };
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+    #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
     let target = resolved.as_ref().unwrap_or(target);
     let requested = match target {
         DisplayTarget::Id(id) => monitors.iter().position(|m| id.matches_monitor(m)),
@@ -411,7 +411,7 @@ fn clamp_i32(v: i64) -> i32 {
     };
     #[cfg(all(
         unix,
-        not(any(target_os = "macos", target_os = "ios", target_os = "android"))
+        not(any(target_vendor = "apple", target_os = "android"))
     ))]
     if *target == DisplayTarget::UnderPointer
         && sampled.is_none()

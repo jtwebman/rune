@@ -14,7 +14,7 @@ pub(crate) use crate::open_url::incoming::sanitize_incoming_url;
 /// Validates an outgoing link (`http:`, `https:`, or `mailto:`) and percent-encodes non-ASCII
 /// bytes outside an `http(s)` host so Foundation's `NSURL` / `NSURLComponents` IDNA-encodes the
 /// host without mangling existing `%XX` escapes.
-#[cfg_attr(not(any(target_os = "ios", test)), allow(dead_code))]
+#[cfg_attr(not(any(target_os = "ios", target_os = "tvos", test)), allow(dead_code))]
 pub(crate) fn prepare_outgoing_url(url: &str) -> Result<String, OpenUrlError> {
     let checked = open_url::check(url)?;
     Ok(open_url::encode_outside_host(&checked).into_owned())
@@ -22,7 +22,7 @@ pub(crate) fn prepare_outgoing_url(url: &str) -> Result<String, OpenUrlError> {
 
 /// Formats the iOS asynchronous `UIApplication.openURL` completion failure line without leaking
 /// sensitive URL components (or omitting the URL completely when `redact_logs` is set).
-#[cfg_attr(not(any(target_os = "ios", test)), allow(dead_code))]
+#[cfg_attr(not(any(target_os = "ios", target_os = "tvos", test)), allow(dead_code))]
 pub(crate) fn format_open_failure(url: &str, redact_logs: bool) -> String {
     open_url::format_failure_log(url, redact_logs, &"UIApplication failed to open URL")
 }
@@ -36,7 +36,7 @@ pub(crate) fn dispatch_incoming_url(inbox: &Inbox<String>, raw: &str) -> bool {
     inbox.try_receive(url)
 }
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 #[allow(unsafe_code)]
 mod native {
     use rune_objc::foundation::{
@@ -195,11 +195,11 @@ mod native {
     }
 }
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 pub use native::handle_open_url;
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 pub(crate) use native::open_url;
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 pub(super) use native::{
     handle_nsurl, handle_nsurl_or_nsstring, handle_url_contexts, handle_user_activity,
 };

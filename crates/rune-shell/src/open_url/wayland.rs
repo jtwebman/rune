@@ -15,7 +15,7 @@
 //!   a token.
 
 #![cfg_attr(
-    not(any(test, feature = "test-hooks", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))),
+    not(any(test, feature = "test-hooks", all(unix, not(any(target_vendor = "apple", target_os = "android"))))),
     allow(dead_code)
 )]
 
@@ -53,7 +53,7 @@
 
 /// Spawns `xdg-open` non-blockingly and reaps the child in a detached thread so it never blocks
 /// the UI thread or lingers as a zombie.
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
 #[doc(hidden)] pub fn open_xdg(url: &str, activation_token: Option<&str>) -> Result<(), super::OpenUrlError> {
     let mut child = build_xdg_open_command(url, activation_token)
         .spawn()

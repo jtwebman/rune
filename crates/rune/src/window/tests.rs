@@ -272,8 +272,7 @@ fn a_requested_frame_latency_only_lowers_the_default() {
     };
 
     let expected_allow = cfg!(any(
-        target_os = "macos",
-        target_os = "ios",
+        target_vendor = "apple",
         target_os = "windows",
         all(unix, not(target_os = "android")),
     ));
@@ -320,7 +319,7 @@ fn a_requested_frame_latency_only_lowers_the_default() {
     assert_eq!(frame_latency(Some(2)), FRAME_LATENCY);
     assert_eq!(frame_latency(Some(9)), FRAME_LATENCY);
 
-    #[cfg(any(target_os = "macos", target_os = "ios", target_os = "linux", target_os = "windows"))]
+    #[cfg(any(target_vendor = "apple", target_os = "linux", target_os = "windows"))]
     {
         assert_eq!(FRAME_LATENCY, 2);
         assert!(ALLOW_FRAME_LATENCY);

@@ -91,9 +91,9 @@ impl UploadedImageTexture {
     }
 }
 
-#[cfg(all(not(target_arch = "wasm32"), any(target_os = "ios", target_os = "android")))]
+#[cfg(all(not(target_arch = "wasm32"), any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 const DEFAULT_MAX_RESIDENT_BYTES: u64 = 32 * 1024 * 1024;
-#[cfg(all(not(target_arch = "wasm32"), not(any(target_os = "ios", target_os = "android"))))]
+#[cfg(all(not(target_arch = "wasm32"), not(any(target_os = "ios", target_os = "tvos", target_os = "android"))))]
 const DEFAULT_MAX_RESIDENT_BYTES: u64 = 96 * 1024 * 1024;
 #[cfg(not(target_arch = "wasm32"))]
 const DEFAULT_MAX_RESIDENT_ENTRIES: usize = 128;

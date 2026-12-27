@@ -1050,7 +1050,7 @@ fn trash_batch_dispatch_and_platform_helpers() {
         assert_eq!(flags & 0x0614, 0x0614, "FOF_NO_UI");
     }
 
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+    #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
     {
         let base = std::env::temp_dir().join(format!("rune-trash-test-{}", std::process::id()));
         std::fs::remove_dir_all(&base).ok();

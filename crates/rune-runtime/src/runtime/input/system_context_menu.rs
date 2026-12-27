@@ -195,7 +195,7 @@ impl<S: 'static> Runtime<S> {
 
     /// Hit-tests `(x, y)` in logical window points (mapping through the active pointer map or
     /// zoom) and projects `rect` and `corner_radius` into logical window points for iOS UIKit.
-    #[cfg(any(target_os = "ios", any(test, feature = "test-helpers")))]
+    #[cfg(any(target_os = "ios", target_os = "tvos", any(test, feature = "test-helpers")))]
     #[inline]
     #[doc(hidden)] pub fn system_context_menu_at_window(
         &self,

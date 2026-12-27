@@ -7,7 +7,7 @@
 #![cfg_attr(
     not(any(
         test, feature = "test-hooks",
-        all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")),
+        all(unix, not(target_vendor = "apple"), not(target_os = "android")),
     )),
     allow(dead_code)
 )]
@@ -182,7 +182,7 @@ impl LinuxSlotMachine {
 
 /// Integer physical-pixel rectangle `(x, y, w, h)` in X11 host-window coordinates.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))), allow(dead_code))]
 #[doc(hidden)] pub struct X11Rect {
     #[doc(hidden)] pub x: i32,
     #[doc(hidden)] pub y: i32,
@@ -190,7 +190,7 @@ impl LinuxSlotMachine {
     #[doc(hidden)] pub h: i32,
 }
 
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))), allow(dead_code))]
 impl X11Rect {
     #[inline]
     #[doc(hidden)] pub const fn new(x: i32, y: i32, w: i32, h: i32) -> Self {
@@ -226,7 +226,7 @@ impl X11Rect {
 
 /// Pure-Rust mirror of `x11rb::protocol::xproto::Rectangle` for SHAPE region planning.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))), allow(dead_code))]
 #[doc(hidden)] pub struct X11ShapeRect {
     #[doc(hidden)] pub x: i16,
     #[doc(hidden)] pub y: i16,
@@ -234,7 +234,7 @@ impl X11Rect {
     #[doc(hidden)] pub h: u16,
 }
 
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))), allow(dead_code))]
 impl X11ShapeRect {
     #[inline]
     #[doc(hidden)] pub const fn new(x: i16, y: i16, w: u16, h: u16) -> Self {
@@ -244,7 +244,7 @@ impl X11ShapeRect {
 
 /// X11 SHAPE extension capabilities reported by `shape_query_version`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))), allow(dead_code))]
 #[doc(hidden)] pub struct X11Capabilities {
     /// X SHAPE >= 1.0: `SK::BOUNDING` (clips both visuals and pointer input).
     #[doc(hidden)] pub shape_bounding: bool,
@@ -252,7 +252,7 @@ impl X11ShapeRect {
     #[doc(hidden)] pub shape_input: bool,
 }
 
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))), allow(dead_code))]
 impl X11Capabilities {
     #[doc(hidden)] pub const NONE: Self = Self { shape_bounding: false, shape_input: false };
 
@@ -268,7 +268,7 @@ impl X11Capabilities {
 /// Why an X11-backed slot must stay hidden (unmapped) for a frame rather than misclipping or
 /// leaking input above Rune content.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))), allow(dead_code))]
 #[doc(hidden)] pub enum X11HideReason {
     /// Either the clip rect or full rect collapsed to zero area after rounding.
     EmptyRect,
@@ -282,7 +282,7 @@ impl X11Capabilities {
 
 /// Last-applied X11 physical-pixel properties for one visible hosted slot.
 #[derive(Clone, Debug, PartialEq, Eq)]
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))), allow(dead_code))]
 #[doc(hidden)] pub struct X11AppliedState {
     #[doc(hidden)] pub view_id: NativeViewId,
     #[doc(hidden)] pub clip_rect: X11Rect,
@@ -297,7 +297,7 @@ impl X11Capabilities {
 
 /// Per-slot X11 presentation decision for one frame.
 #[derive(Clone, Debug, PartialEq, Eq)]
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))), allow(dead_code))]
 #[doc(hidden)] pub enum X11SlotPlan {
     Visible(X11AppliedState),
     Hidden(#[cfg_attr(not(any(test, feature = "test-hooks")), allow(dead_code))] X11HideReason),
@@ -305,7 +305,7 @@ impl X11Capabilities {
 
 /// Property-level change flags between a slot's previous and next [`X11AppliedState`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))), allow(dead_code))]
 #[doc(hidden)] pub struct X11SlotDiff {
     #[doc(hidden)] pub newly_shown: bool,
     #[doc(hidden)] pub clip_changed: bool,
@@ -316,7 +316,7 @@ impl X11Capabilities {
     #[doc(hidden)] pub went_inert: bool,
 }
 
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))), allow(dead_code))]
 impl X11SlotDiff {
     #[doc(hidden)] pub fn compute(prev: Option<&X11AppliedState>, next: &X11AppliedState) -> Self {
         match prev {
@@ -348,7 +348,7 @@ fn sanitize_px(v: f32) -> f32 {
 }
 
 #[inline]
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))), allow(dead_code))]
 pub(super) fn edge_rounded_rect(r: [f32; 4]) -> X11Rect {
     let left_f = sanitize_px(r[0]);
     let top_f = sanitize_px(r[1]);
@@ -371,7 +371,7 @@ pub(super) fn edge_rounded_rect(r: [f32; 4]) -> X11Rect {
 /// - `inner_rect`: inner `container_win` frame relative to `clip_rect`, keeping the full
 ///   unclipped size so scrolling clips instead of resizing the hosted child window.
 #[inline]
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))), allow(dead_code))]
 #[doc(hidden)] pub fn clip_and_inner_physical(
     rect: [f32; 4],
     clip: Option<[f32; 4]>,
@@ -394,7 +394,7 @@ pub(super) fn edge_rounded_rect(r: [f32; 4]) -> X11Rect {
 
 /// Computes compact YX-banded SHAPE rectangles approximating a rounded rectangle
 /// `(0, 0, width, height)` with corner radius `radius_px`, or `None` when rectangular.
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))), allow(dead_code))]
 #[doc(hidden)] pub fn rounded_rect_bands(
     width: i32,
     height: i32,
@@ -475,7 +475,7 @@ pub(super) fn edge_rounded_rect(r: [f32; 4]) -> X11Rect {
 /// - Returns `Some(empty)` when occluders cover the entire `clip_rect` or exceed
 ///   [`MAX_SHAPE_RECTS`] (caller hides the slot rather than misclipping).
 /// - Returns `Some(rects)` with the remaining visible rectangles otherwise.
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))), allow(dead_code))]
 #[doc(hidden)] pub fn subtract_occluders(
     clip_rect: X11Rect,
     occluders: &[Occluder],
@@ -566,7 +566,7 @@ pub(super) fn edge_rounded_rect(r: [f32; 4]) -> X11Rect {
 
 /// Plans X11 visibility, two-window geometry, rounded-corner SHAPE bands, and occluder cutouts
 /// for one [`NativeViewDraw`] under `caps`.
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))), allow(dead_code))]
 #[doc(hidden)] pub fn plan_x11_slot(draw: &NativeViewDraw, caps: X11Capabilities) -> X11SlotPlan {
     let (clip_rect, inner_rect) = clip_and_inner_physical(draw.rect, draw.clip);
     if clip_rect.is_empty() || inner_rect.is_empty() {
@@ -610,7 +610,7 @@ pub(super) fn edge_rounded_rect(r: [f32; 4]) -> X11Rect {
 
 /// Whether `shown` (currently mapped X11 slots in back-to-front paint order) exactly matches
 /// `draws` under `caps`.
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))), allow(dead_code))]
 #[doc(hidden)] pub fn shown_matches_x11_draws(
     shown: &[X11AppliedState],
     draws: &[NativeViewDraw],
@@ -631,7 +631,7 @@ pub(super) fn edge_rounded_rect(r: [f32; 4]) -> X11Rect {
 
 /// Whether `current_bottom_to_top` (as returned by X11 `query_tree`) already contains
 /// `wanted_bottom_to_top` in exact ascending back-to-front relative stacking order.
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))), allow(dead_code))]
 #[doc(hidden)] pub fn x11_z_order_matches(
     current_bottom_to_top: &[u32],
     wanted_bottom_to_top: &[u32],
@@ -650,7 +650,7 @@ pub(super) fn edge_rounded_rect(r: [f32; 4]) -> X11Rect {
 
 /// Produces `(window, place_above_sibling)` stacking steps in back-to-front order so each hosted
 /// `clip_win` stacks strictly above its predecessor via `ConfigureWindow(sibling, ABOVE)`.
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))), allow(dead_code))]
 #[doc(hidden)] pub fn x11_z_order_steps(wanted_bottom_to_top: &[u32]) -> Vec<(u32, u32)> {
     wanted_bottom_to_top
         .windows(2)

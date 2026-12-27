@@ -43,9 +43,9 @@ pub use rune_el::open_url::{HistoryAction, HistoryRequest, OpenUrlError};
     } else {
         open(&link.url)
     };
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     let opened = rune_host::platform::target_hooks::ios_open_url(&link.url, link.redact_logs);
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos")))]
     let opened = open(&link.url);
     if let Err(e) = &opened {
         eprintln!("{}", format_failure_log(&link.url, link.redact_logs, e));
@@ -54,7 +54,7 @@ pub use rune_el::open_url::{HistoryAction, HistoryRequest, OpenUrlError};
 }
 
 /// Opens `link` on Unix desktop with an optional Wayland `XDG_ACTIVATION_TOKEN` and logs failures.
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
 #[doc(hidden)] pub fn open_system_with_token(link: &Link, token: Option<&str>) -> Result<(), OpenUrlError> {
     let opened = wayland::open_xdg(&link.url, token);
     if let Err(e) = &opened {
@@ -135,7 +135,7 @@ pub use rune_el::open_url::{HistoryAction, HistoryRequest, OpenUrlError};
     if result as usize > 32 { Ok(()) } else { Err(OpenUrlError::Failed(format!("ShellExecute returned {}", result as usize))) }
 }
 
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
 #[doc(hidden)] pub fn open(url: &str) -> Result<(), OpenUrlError> {
     wayland::open_xdg(url, None)
 }
@@ -145,5 +145,5 @@ pub use rune_el::open_url::{HistoryAction, HistoryRequest, OpenUrlError};
     rune_host::platform::target_hooks::android_open_url(url).map_err(OpenUrlError::Failed)
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "macos", target_os = "ios", target_os = "windows", target_os = "android", all(unix, not(any(target_os = "ios", target_os = "android"))))))]
+#[cfg(not(any(target_arch = "wasm32", target_vendor = "apple", target_os = "windows", target_os = "android", all(unix, not(any(target_os = "ios", target_os = "tvos", target_os = "android"))))))]
 #[doc(hidden)] pub fn open(_: &str) -> Result<(), OpenUrlError> { Err(OpenUrlError::Failed("this platform can't open links".into())) }

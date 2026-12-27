@@ -233,7 +233,7 @@ impl EditMenuContent {
         }
     }
 
-    #[cfg_attr(not(target_os = "ios"), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "ios", target_os = "tvos")), allow(dead_code))]
     pub(crate) fn from_popup_menu(menu: &PopupMenu, can_select_all: bool) -> Self {
         match EditMenuPlan::from_popup_menu(menu, can_select_all) {
             Some(plan) => Self::Popup(Arc::new(plan)),
@@ -647,12 +647,12 @@ pub(crate) const fn standard_menu_allows_writing_tools(
 
 // ── UIKit `UIEditMenuInteraction` (iOS 16+) with iOS 15 `UIMenuController` fallback ─────────
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 #[allow(unsafe_code)]
 mod suggested;
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 #[allow(unsafe_code)]
 mod uikit;
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 pub(in crate::platform::ios) use uikit::EditMenuHost;

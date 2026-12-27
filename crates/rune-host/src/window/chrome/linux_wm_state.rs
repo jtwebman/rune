@@ -99,7 +99,7 @@ use crate::window::wm_state::{DecorationMode, TiledEdges, WindowActions, WindowM
 }
 
 /// Reads confirmed Wayland `xdg_toplevel` / `xdg-decoration` state from `window`.
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 #[doc(hidden)] pub fn read_wayland(window: &winit::window::Window) -> WindowManagerState {
     use winit::platform::wayland::WindowExtWayland as _;
     use winit::window::WindowButtons;

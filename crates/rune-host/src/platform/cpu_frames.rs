@@ -117,7 +117,7 @@ impl<'a> Put<'a> {
 // Without the `x11` feature a test build's only other variant is the small `Fake`; one `Frames`
 // per window, so the size difference costs nothing worth a box.
 #[cfg(any(target_os = "linux", target_os = "macos"))]
-#[cfg_attr(all(any(test, feature = "test-hooks"), unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), not(feature = "x11")), allow(clippy::large_enum_variant))]
+#[cfg_attr(all(any(test, feature = "test-hooks"), unix, not(any(target_vendor = "apple", target_os = "android")), not(feature = "x11")), allow(clippy::large_enum_variant))]
 #[doc(hidden)] pub enum Frames {
     #[cfg(target_os = "linux")]
     Wayland(wayland::Frames),
@@ -173,7 +173,7 @@ impl Frames {
             )
             .map(Frames::Wayland);
         }
-        #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+        #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
         if let (Some(xwin), Some(visual)) = (window.x11_window_id(), window.x11_visual_id()) {
             return x11::Frames::new(xwin, visual, alpha).map(Frames::X11);
         }
@@ -309,11 +309,11 @@ impl Frames {
     /// Expose; the server keeps nothing of a window that was covered or not yet mapped).
     /// `wait`: every request the display has had so far is answered first (a round trip).
     #[cfg(target_os = "linux")]
-    #[cfg_attr(not(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11")), allow(unused_variables))]
+    #[cfg_attr(not(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11")), allow(unused_variables))]
     #[doc(hidden)] pub fn exposed(&mut self, wait: bool) -> bool {
         match self {
             Frames::Wayland(_) => false,
-            #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+            #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
             Frames::X11(frames) => frames.exposed(wait),
             #[cfg(any(test, feature = "test-hooks"))]
             Frames::Fake(_) => false,
@@ -326,7 +326,7 @@ impl Frames {
     #[doc(hidden)] pub fn commit(&self) {
         match self {
             Frames::Wayland(frames) => frames.commit(),
-            #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+            #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
             Frames::X11(_) => {}
             #[cfg(any(test, feature = "test-hooks"))]
             Frames::Fake(_) => {}
@@ -353,9 +353,9 @@ impl Frames {
     /// server has every frame sent so far, so what the driver's connection draws lands after
     /// them. Wayland: one connection, nothing to wait for.
     #[cfg(target_os = "linux")]
-    #[cfg_attr(not(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11")), allow(unused_mut))]
+    #[cfg_attr(not(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11")), allow(unused_mut))]
     #[doc(hidden)] pub fn retire(mut self) -> Retired {
-        #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+        #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
         if let Frames::X11(frames) = &mut self { frames.exposed(true); }
         Retired(self)
     }
@@ -366,7 +366,7 @@ impl Frames {
     fn explicit_sync(&self) -> bool {
         match self {
             Frames::Wayland(frames) => frames.explicit_sync(),
-            #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+            #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
             Frames::X11(_) => false,
             #[cfg(all(any(test, feature = "test-hooks"), target_os = "linux"))]
             Frames::Fake(frames) => frames.explicit_sync,
@@ -395,7 +395,7 @@ impl Frames {
 }
 
 /// The smallest rectangle around `rects`, cut to `size`; None when it's empty.
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"), target_os = "macos")), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"), target_os = "macos")), allow(dead_code))]
 #[doc(hidden)] pub fn bounds(rects: &[[u32; 4]], size: (u32, u32)) -> Option<[u32; 4]> {
     let all = rects.iter().fold([u32::MAX, u32::MAX, 0, 0], |u, r| [u[0].min(r[0]), u[1].min(r[1]), u[2].max(r[2]), u[3].max(r[3])]);
     let cut = [all[0].min(size.0), all[1].min(size.1), all[2].min(size.0), all[3].min(size.1)];

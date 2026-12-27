@@ -28,7 +28,7 @@ fn press_shift<S: 'static>(rt: &mut Runtime<S>, key: Key) {
 }
 
 fn press_primary<S: 'static>(rt: &mut Runtime<S>, key: Key) {
-    let mods = if cfg!(any(target_os = "macos", target_os = "ios")) {
+    let mods = if cfg!(target_vendor = "apple") {
         Mods { cmd: true, logo: true, ..Mods::default() }
     } else {
         Mods { cmd: true, ctrl: true, ..Mods::default() }

@@ -61,7 +61,7 @@ impl Host {
             }
             #[cfg(target_os = "macos")]
             w.native.slot_wake.detach_surface(w.surface.as_ref());
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
             if let Some(wp) = w.native.wayland_present.as_mut() {
                 wp.reset();
             }
@@ -411,7 +411,7 @@ impl Host {
         };
         w.surface = Some(surface);
         w.config = config;
-        #[cfg(any(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"), target_os = "windows"))]
+        #[cfg(any(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"), target_os = "windows"))]
         w.clear_pending_surface_resize();
         w.surface_ok = true;
         w.bump_swap_generation();

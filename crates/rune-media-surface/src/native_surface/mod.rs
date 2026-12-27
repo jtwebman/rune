@@ -41,7 +41,7 @@ mod importer_tests;
 pub mod linux;
 #[doc(hidden)]
 pub mod lock;
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(target_vendor = "apple")]
 pub mod macos;
 #[cfg(any(not(all(target_arch = "wasm32", target_os = "unknown")), feature = "web-surface", test))]
 mod metal;
@@ -445,14 +445,14 @@ impl NativeSurface {
         Ok(())
     }
 
-    #[cfg(any(target_os = "macos", target_os = "ios"))]
+    #[cfg(target_vendor = "apple")]
     pub fn push(&self, buffer: macos::PixelBuffer, frame_id: u64) -> Result<(), String> {
         self.push_oriented(buffer, frame_id, Orient::UP)
     }
 
     /// Like [`Self::push`], turning or flipping the frame with `orient` while sampling.
     /// Placement uses `orient.upright(size)`; see [`Orient`].
-    #[cfg(any(target_os = "macos", target_os = "ios"))]
+    #[cfg(target_vendor = "apple")]
     pub fn push_oriented(
         &self,
         buffer: macos::PixelBuffer,

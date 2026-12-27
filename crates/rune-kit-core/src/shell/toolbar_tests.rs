@@ -397,7 +397,7 @@ fn find_a11y<'a>(v: &'a rune::rune_json::Value, key: &str) -> Option<&'a rune::r
 fn probe_drag<S: 'static>(rt: &mut Runtime<S>, x: f32, y: f32) -> Option<TitlebarAction> {
     rt.pointer_move(x, y);
     rt.pointer_down(x, y);
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     {
         if rt.take_titlebar_action().is_none() {
             rt.pointer_move(x + 10.0, y);

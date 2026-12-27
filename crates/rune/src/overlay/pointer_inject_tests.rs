@@ -752,7 +752,7 @@ fn blur_and_layer_focus_loss_reset_pointer_ownership_and_flush_deferred_input() 
     assert_eq!(overlay.core.pending_input, None);
 
     // 5. Layer-shell Input::Focus(false) runs the same cleanup on focused and repeat-unfocused blurs.
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+    #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
     {
         use crate::platform::layer_shell::Input;
 

@@ -703,7 +703,7 @@ fn acquire_checked_inner(
     not(target_arch = "wasm32"),
     any(
         target_os = "windows",
-        all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")),
+        all(unix, not(target_vendor = "apple"), not(target_os = "android")),
     )
 ))]
 #[doc(hidden)] pub use crate::window::host::draw::settle_pace::UnpacedPresent;

@@ -6,7 +6,7 @@
 //! (`canPerformAction:withSender:`) and copy/cut/paste/select-all/undo/redo dispatch are verified
 //! on host targets without an iOS device or simulator.
 
-#[cfg(any(target_os = "ios", test))]
+#[cfg(any(target_os = "ios", target_os = "tvos", test))]
 pub(crate) use crate::runtime::EditAction;
 
 /// Maps an Objective-C `UIResponderStandardEditActions` selector name to a Rune [`EditAction`].
@@ -14,7 +14,7 @@ pub(crate) use crate::runtime::EditAction;
 /// Unrecognized selectors return `None` so `RuneView` delegates them to
 /// `[super canPerformAction:withSender:]`.
 #[inline]
-#[cfg(any(target_os = "ios", test))]
+#[cfg(any(target_os = "ios", target_os = "tvos", test))]
 pub(crate) fn from_selector_name(name: &str) -> Option<EditAction> {
     match name {
         "copy:" => Some(EditAction::Copy),
@@ -28,14 +28,14 @@ pub(crate) fn from_selector_name(name: &str) -> Option<EditAction> {
 }
 
 /// USB HID Keyboard/Keypad usage code for `V` (`0x19`).
-#[cfg(any(target_os = "ios", test))]
+#[cfg(any(target_os = "ios", target_os = "tvos", test))]
 const HID_KEYBOARD_V: isize = 0x19;
 
 /// Whether `raw` is a pure `⌘V` hardware-keyboard chord (`UIKeyModifierCommand` without
 /// Control, Option/Alt, or Shift, matching `'v'`/`'V'` or USB HID `0x19` on non-ASCII layouts)
 /// that should pass through `[super pressesBegan:withEvent:]` so UIKit authenticates `paste:`
 /// without showing the iOS 16+ "Allow Paste" alert.
-#[cfg(any(target_os = "ios", test))]
+#[cfg(any(target_os = "ios", target_os = "tvos", test))]
 #[inline]
 pub(crate) fn is_pure_cmd_v(raw: &super::keys::RawUiKey) -> bool {
     use super::keys::{
@@ -82,7 +82,7 @@ pub(crate) fn perform_responder_paste_on<S: 'static>(
     rt.perform_edit_action(EditAction::Paste)
 }
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 pub(crate) fn perform_responder_paste_erased(
     state: &mut dyn crate::platform::target_hooks::IosAppState,
     from_open_popup: bool,
@@ -99,7 +99,7 @@ pub(crate) fn perform_responder_paste_erased(
     state.perform_edit_action(EditAction::Paste)
 }
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 #[allow(unsafe_code)]
 mod uikit {
     use rune_objc::{AnyObject, BOOL, ClassBuilder, NO, Sel, lookup_class, msg_send_super, objc_bool, sel};
@@ -195,5 +195,5 @@ mod uikit {
     }
 }
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 pub(super) use uikit::register_methods;

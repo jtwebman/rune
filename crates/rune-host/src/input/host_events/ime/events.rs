@@ -39,8 +39,7 @@ use super::{ImeOutcome, ImeSync, PlatformIme};
 fn is_x11_window(window: &Window) -> bool {
     #[cfg(all(
         unix,
-        not(target_os = "macos"),
-        not(target_os = "ios"),
+        not(target_vendor = "apple"),
         not(target_os = "android")
     ))]
     {
@@ -49,8 +48,7 @@ fn is_x11_window(window: &Window) -> bool {
     }
     #[cfg(not(all(
         unix,
-        not(target_os = "macos"),
-        not(target_os = "ios"),
+        not(target_vendor = "apple"),
         not(target_os = "android")
     )))]
     {
@@ -196,7 +194,7 @@ fn is_x11_window(window: &Window) -> bool {
 
 /// Translates a winit `Ime` event (plus any native reconversion range and clauses) into the
 /// runtime, returning whether the host must wake/redraw or resend its cursor area.
-#[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "android"), allow(dead_code))]
+#[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"), allow(dead_code))]
 #[inline]
 #[doc(hidden)] pub fn ime(
     rt: &mut RuntimeCore,
@@ -208,7 +206,7 @@ fn is_x11_window(window: &Window) -> bool {
     super::super::ime_hooks::host_ime(rt, has_on_ime, window, ime_state, ime)
 }
 
-#[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "android"), allow(dead_code))]
+#[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"), allow(dead_code))]
 #[doc(hidden)] pub fn ime_impl(
     rt: &mut RuntimeCore,
     has_on_ime: bool,
@@ -218,8 +216,7 @@ fn is_x11_window(window: &Window) -> bool {
 ) -> ImeOutcome {
     #[cfg(all(
         unix,
-        not(target_os = "macos"),
-        not(target_os = "ios"),
+        not(target_vendor = "apple"),
         not(target_os = "android")
     ))]
     let is_text_event = matches!(ime, WIme::Preedit(..) | WIme::Commit(_));
@@ -246,8 +243,7 @@ fn is_x11_window(window: &Window) -> bool {
     );
     #[cfg(all(
         unix,
-        not(target_os = "macos"),
-        not(target_os = "ios"),
+        not(target_vendor = "apple"),
         not(target_os = "android")
     ))]
     if outcome.redraw && is_text_event {

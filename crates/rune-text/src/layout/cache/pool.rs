@@ -17,9 +17,9 @@ use crate::{BrokenParagraph, ParagraphLayout, ShapedParagraph};
 /// Maximum single-owner `Rc<BrokenParagraph>` boxes held in the recycle pool.
 pub(super) const RECYCLE_POOL_MAX_SLOTS: usize = 256;
 /// Total retained capacity byte ceiling for `BrokenParagraphPool`, accounted to `LAYOUTS_GAUGE`.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 pub(super) const RECYCLE_POOL_MAX_BYTES: usize = 512 << 10;
-#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
 pub(super) const RECYCLE_POOL_MAX_BYTES: usize = 128 << 10;
 /// Floor used when rejecting disproportionate recycled buffers (`cap > 4 * est.max(4096)`).
 const RECYCLE_MIN_EST_BYTES: usize = 5120;

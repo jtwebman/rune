@@ -23,7 +23,7 @@ mod wide_color_compact_tests;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 #[path = "../../src/window/surface/wide_color_tests.rs"]
 mod wide_color_tests;
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)]
 #[path = "../../src/window"]
 pub mod corners {
@@ -78,7 +78,7 @@ pub mod damage {
     #[cfg(all(test, not(target_arch = "wasm32"), feature = "cpu-boot"))]
     #[path = "surface/spatial_damage_tests.rs"]
     mod spatial_damage_tests;
-    #[cfg(all(test, not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")), feature = "cpu-boot"))]
+    #[cfg(all(test, not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")), feature = "cpu-boot"))]
     #[path = "surface/spatial_damage_identity_tests.rs"]
     mod spatial_damage_identity_tests;
     #[path = "surface/damage_tests.rs"]
@@ -147,7 +147,7 @@ pub mod damage {
         mod tests;
     }
 }
-#[cfg(any(test, target_os = "macos", target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "android"))))]
+#[cfg(any(test, target_os = "macos", target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
 #[doc(hidden)]
 #[path = "../../src/window"]
 pub mod frame_cap {
@@ -157,8 +157,7 @@ pub mod frame_cap {
         target_os = "windows",
         all(
         unix,
-        not(target_os = "macos"),
-        not(target_os = "ios"),
+        not(target_vendor = "apple"),
         not(target_os = "android")
     ),
     ))]
@@ -204,7 +203,7 @@ pub mod launch_drawables {
     #[path = "surface/launch_drawables_tests.rs"]
     mod tests;
 }
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)]
 #[path = "../../src/window"]
 pub mod loop_frame {
@@ -226,7 +225,7 @@ pub mod metal_alpha {
     #[path = "surface/metal_alpha_tests.rs"]
     mod tests;
 }
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)]
 #[path = "../../src/window"]
 pub mod native {
@@ -308,7 +307,7 @@ pub mod presented {
     #[path = "surface/presented_tooltip_fade_tests.rs"]
     mod tooltip_fade_tests;
 }
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)]
 #[path = "../../src/window"]
 pub mod redraw {
@@ -347,7 +346,7 @@ pub mod usage {
     #[path = "surface/usage_tests.rs"]
     mod tests;
 }
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)]
 #[path = "../../src/window"]
 pub mod win {

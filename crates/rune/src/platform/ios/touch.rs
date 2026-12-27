@@ -129,7 +129,7 @@ pub(crate) fn phase_from_raw(raw: isize) -> Option<TouchPhase> {
 /// Converts a live `UITouch *` pointer address into a stable Rune touch identifier.
 /// UIKit reuses the same `UITouch` object for the entire lifetime of one contact.
 #[inline]
-#[cfg_attr(not(any(test, target_os = "ios")), allow(dead_code))]
+#[cfg_attr(not(any(test, target_os = "ios", target_os = "tvos")), allow(dead_code))]
 pub(crate) fn touch_id_from_ptr(ptr: usize) -> u64 {
     ptr as u64
 }

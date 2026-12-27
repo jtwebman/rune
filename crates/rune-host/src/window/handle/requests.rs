@@ -170,13 +170,13 @@ impl WindowHandle {
         );
         None
     }
-    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "android"), allow(dead_code))]
+    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"), allow(dead_code))]
     #[doc(hidden)] pub fn mark_click_through_committed(&self, click_through: bool) {
         let mut st = crate::sync::lock_unpoisoned(&self.native.click_through_state);
         st.committed = encode_click_through_slot(click_through);
         st.committed_gen = st.generation;
     }
-    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "android"), allow(dead_code))]
+    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"), allow(dead_code))]
     #[doc(hidden)] pub fn seed_click_through(&self, default: bool) -> bool {
         let mut st = crate::sync::lock_unpoisoned(&self.native.click_through_state);
         if let Some(existing) = decode_click_through_slot(st.desired) {
@@ -190,7 +190,7 @@ impl WindowHandle {
         self.native.click_through.store(default, Ordering::Release);
         default
     }
-    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "android"), allow(dead_code))]
+    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"), allow(dead_code))]
     #[doc(hidden)] pub fn resolve_click_through(&self, fallback: bool) -> bool {
         decode_click_through_slot(self.read_click_through_state().desired).unwrap_or(fallback)
     }
@@ -217,7 +217,7 @@ impl WindowHandle {
     /// Publishes `click_through` before invoking `apply` (without holding a lock across `apply`),
     /// converges onto any newer generation written in flight, and on a stable-generation failure
     /// restores the last committed state (never an uncommitted concurrent write) and returns `Err`.
-    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "android"), allow(dead_code))]
+    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"), allow(dead_code))]
     #[doc(hidden)] pub fn apply_click_through_with(
         &self,
         click_through: bool,
@@ -228,7 +228,7 @@ impl WindowHandle {
     }
     /// Applies the latest recorded click-through state (or `fallback` when unset), retrying until
     /// the generation stops advancing so a stale wake cannot overwrite a concurrent setter.
-    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "android"), allow(dead_code))]
+    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"), allow(dead_code))]
     #[doc(hidden)] pub fn sync_click_through_with(
         &self,
         fallback: bool,
@@ -236,7 +236,7 @@ impl WindowHandle {
     ) -> Result<bool, String> {
         self.converge_click_through_with(self.read_click_through_state(), fallback, apply)
     }
-    #[cfg(not(any(target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
     fn apply_cursor_hittest(&self, window: &Window, click_through: bool) -> Result<(), String> {
         let hittest = appearance::accepts_pointer_hittest_for(
             click_through,
@@ -247,11 +247,11 @@ impl WindowHandle {
         self.reapply_win32_styles(window);
         Ok(())
     }
-    #[cfg(not(any(target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
     #[doc(hidden)] pub fn apply_click_through_to_window(&self, window: &Window, click_through: bool) -> Result<(), String> {
         self.apply_click_through_with(click_through, |target| self.apply_cursor_hittest(window, target))
     }
-    #[cfg(not(any(target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     #[doc(hidden)] pub fn sync_click_through_to_window(&self, window: &Window, fallback: bool) -> Result<bool, String> {
         self.sync_click_through_with(fallback, |target| self.apply_cursor_hittest(window, target))
@@ -260,7 +260,7 @@ impl WindowHandle {
     #[doc(hidden)] pub fn should_queue_click_through_off_thread(&self) -> bool {
         *crate::sync::lock_unpoisoned(&self.native.owner_thread) != Some(std::thread::current().id())
     }
-    #[cfg(not(any(target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
     #[doc(hidden)] pub fn queue_click_through_with(&self, click_through: bool, dispatch: impl FnOnce() -> bool) -> Result<(), String> {
         if self.is_closed() {
             return Err("window is closed".into());
@@ -273,7 +273,7 @@ impl WindowHandle {
             Err("window is closed".into())
         }
     }
-    #[cfg(not(any(target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
     fn queue_click_through(&self, click_through: bool) -> Result<(), String> {
         #[cfg(not(target_arch = "wasm32"))]
         { self.queue_click_through_with(click_through, || self.try_send(move |slot| WakeEvent::ClickThrough(slot, click_through))) }
@@ -298,12 +298,12 @@ impl WindowHandle {
             self.record_click_through_committed(click_through);
             return Ok(());
         }
-        #[cfg(any(target_os = "ios", target_os = "android"))]
+        #[cfg(any(target_os = "ios", target_os = "tvos", target_os = "android"))]
         {
             let _ = click_through;
             Err("window is closed".into())
         }
-        #[cfg(not(any(target_os = "ios", target_os = "android")))]
+        #[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
         {
             if let Ok(window) = self.window() {
                 #[cfg(target_os = "windows")]
@@ -504,9 +504,9 @@ impl WindowHandle {
     /// Borrow a raw native handle while alive. Platform thread restrictions still apply;
     /// do not retain an extracted pointer beyond the callback.
     pub fn with_raw_handle<R>(&self, f: impl for<'a> FnOnce(crate::raw_window_handle::WindowHandle<'a>) -> R) -> Result<R, String> {
-        #[cfg(any(target_os = "ios", target_os = "android"))]
+        #[cfg(any(target_os = "ios", target_os = "tvos", target_os = "android"))]
         { let _ = f; Err("window is closed".into()) }
-        #[cfg(not(any(target_os = "ios", target_os = "android")))]
+        #[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
         {
             let window = self.window()?;
             let handle = window.window_handle().map_err(|e| e.to_string())?;
@@ -543,9 +543,9 @@ impl WindowHandle {
         &self,
         f: impl for<'a> FnOnce(crate::raw_window_handle::DisplayHandle<'a>) -> R,
     ) -> Result<R, String> {
-        #[cfg(any(target_os = "ios", target_os = "android"))]
+        #[cfg(any(target_os = "ios", target_os = "tvos", target_os = "android"))]
         { let _ = f; Err("window is closed".into()) }
-        #[cfg(not(any(target_os = "ios", target_os = "android")))]
+        #[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
         {
             use crate::raw_window_handle::HasDisplayHandle;
             let window = self.window()?;

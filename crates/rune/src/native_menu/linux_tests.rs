@@ -141,7 +141,7 @@ fn shortcuts_serialize_for_dbusmenu_and_match_enabled_accelerators_only() {
 
     let mods = Mods {
         ctrl: true,
-        cmd: !cfg!(any(target_os = "macos", target_os = "ios")),
+        cmd: !cfg!(target_vendor = "apple"),
         ..Mods::default()
     };
     let ev_s = KeyEvent { key: Key::Command('s'), mods };

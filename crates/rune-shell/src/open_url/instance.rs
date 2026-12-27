@@ -575,7 +575,7 @@ pub use frame::LaunchArgs;
 
 /// Lazily populates [`crate::window::shell_hooks`] on first use by desktop `crate::window` and
 /// `crate::overlay`, registered through [`crate::window::shell_hooks::register_bootstrap`].
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub fn ensure_window_shell_hooks() {
     crate::window::shell_hooks::register(crate::window::shell_hooks::WindowShellHooks {
         #[cfg(feature = "desktop-shell")]
@@ -648,8 +648,7 @@ pub use frame::LaunchArgs;
         new_native_views: || Box::new(crate::native_view::windows::NativeViews::default()),
         #[cfg(all(
             unix,
-            not(target_os = "macos"),
-            not(target_os = "ios"),
+            not(target_vendor = "apple"),
             not(target_os = "android")
         ))]
         new_native_views: || Box::new(crate::native_view::linux::NativeViews::default()),
@@ -660,7 +659,7 @@ pub use frame::LaunchArgs;
 #[cfg(any(
     target_os = "macos",
     target_os = "windows",
-    all(unix, not(any(target_os = "ios", target_os = "android"))),
+    all(unix, not(any(target_os = "ios", target_os = "tvos", target_os = "android"))),
 ))]
 #[doc(hidden)] pub extern "C" fn register_window_shell_hooks_bootstrap_ctor() {
     crate::window::shell_hooks::register_bootstrap(ensure_window_shell_hooks);
@@ -671,7 +670,7 @@ pub use frame::LaunchArgs;
 // uncontended `OnceLock` slot with zero heap allocation, TLS, or OS syscalls.
 #[cfg(all(
     unix,
-    not(any(target_os = "macos", target_os = "ios", target_os = "android"))
+    not(any(target_vendor = "apple", target_os = "android"))
 ))]
 #[allow(unsafe_code)]
 #[used]

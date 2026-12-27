@@ -160,7 +160,7 @@ fn placement_helpers_and_scale_under_guard_non_finite_and_overflow() {
     assert_eq!(scale_under([1920.0, 0.0, 1e20, 100.0], &[([1e20, 0.0, 1920.0, 1080.0], 2.0)]), Some(2.0));
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[test]
 fn display_id_stays_stable_across_mode_changes_and_distinguishes_outputs() {
     use std::cmp::Ordering;
@@ -347,7 +347,7 @@ fn display_id_stays_stable_across_mode_changes_and_distinguishes_outputs() {
         other => panic!("expected single Changed event, got {other:?}"),
     }
 
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+    #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
     {
         assert_eq!(
             DisplayId::from_monitor(before_mon.clone(), true),

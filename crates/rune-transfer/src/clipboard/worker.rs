@@ -3,7 +3,7 @@
 //! Restartable native clipboard worker slot, idle keep-alive retirement, and shared Linux
 //! selection-ownership wake tracking.
 
-#[cfg(any(target_os = "ios", test))]
+#[cfg(any(target_os = "ios", target_os = "tvos", test))]
 use rune_core::Waker;
 
 use super::request::{InFlightWriteGuard, TrackedRequest};
@@ -12,14 +12,14 @@ use super::*;
 
 /// Shared ownership flag for Linux Wayland/X11 clipboard backends: tracks whether the backend
 /// holds an active selection or in-flight transfer and wakes the clipboard worker on `true -> false`.
-#[cfg(any(test, all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")))))]
+#[cfg(any(test, all(unix, not(any(target_vendor = "apple", target_os = "android")))))]
 #[derive(Default)]
 pub(super) struct SelectionOwnership {
     active: AtomicBool,
     wake: Mutex<Option<Arc<dyn Fn() + Send + Sync>>>,
 }
 
-#[cfg(any(test, all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")))))]
+#[cfg(any(test, all(unix, not(any(target_vendor = "apple", target_os = "android")))))]
 impl SelectionOwnership {
     pub(super) fn is_active(&self) -> bool { self.active.load(Ordering::Acquire) }
 
@@ -201,7 +201,7 @@ impl WorkerSlot {
     /// Advances the write generation after a direct UI-thread write (Wayland focused
     /// `wl_data_device`) atomically with enqueueing `SupersedeWrite` under the slot lock so a
     /// concurrent worker write cannot interleave and have its own state cleared.
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+    #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
     pub(super) fn note_external_write(&self) {
         self.slot.with_existing_sender(|sender| {
             self.latest_write.fetch_add(1, Ordering::AcqRel);
@@ -224,7 +224,7 @@ impl WorkerSlot {
         self.slot.shutdown(TrackedRequest::untracked(Request::Shutdown));
     }
 
-    #[cfg(any(test, target_os = "macos", target_os = "ios", target_os = "windows", all(unix, not(target_os = "android"))))]
+    #[cfg(any(test, target_vendor = "apple", target_os = "windows", all(unix, not(target_os = "android"))))]
     pub(super) fn is_running(&self) -> bool {
         self.slot.is_running()
     }
@@ -244,7 +244,7 @@ impl WorkerSlot {
         self.slot.with_existing_sender(|_| self.latest_write.load(Ordering::Acquire))
     }
 
-    #[cfg(any(target_os = "ios", test))]
+    #[cfg(any(target_os = "ios", target_os = "tvos", test))]
     fn queue_read(&self, purpose: Purpose, reply: mpsc::Sender<Reply>, wake: Waker) -> bool {
         self.slot.with_sender(|sender| {
             sender.is_some_and(|tx| {
@@ -253,7 +253,7 @@ impl WorkerSlot {
         })
     }
 
-    #[cfg(any(target_os = "ios", test))]
+    #[cfg(any(target_os = "ios", target_os = "tvos", test))]
     fn finish_prefetched_read(
         &self,
         purpose: Purpose,
@@ -311,7 +311,7 @@ impl WorkerSlot {
     /// returning `Immediate` when the worker is not running or queuing `Request::ReadPrefetched`
     /// when running so `Core` reconciles `own_pills` without off-thread `UIPasteboard` reads.
     /// Falls back to queuing FIFO `Request::Read` whenever `in_flight_writes > 0`.
-    #[cfg(any(target_os = "ios", test))]
+    #[cfg(any(target_os = "ios", target_os = "tvos", test))]
     pub(super) fn try_read_sync_with(
         &self,
         purpose: Purpose,
@@ -469,7 +469,7 @@ fn reply_no_clipboard(request: Request) {
         }
         #[cfg(any(target_os = "linux", test))]
         Request::ReadPrimaryDirect { reply } => { reply.send(None).ok(); }
-        #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+        #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
         Request::SupersedeWrite => {}
         Request::Clear(_) | Request::Shutdown | Request::Wake => {}
     }
@@ -593,7 +593,7 @@ fn run_worker<B: Backend>(
         if matches!(request, Request::Shutdown) { break; }
         if matches!(request, Request::Wake) { continue; }
         let is_mutating = request.is_mutating();
-        #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+        #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
         if matches!(request, Request::SupersedeWrite) && clipboard.is_none() && core.is_idle() {
             core.mutation_gen = core.mutation_gen.wrapping_add(1);
             idle_since = Some(rune_core::time::now());

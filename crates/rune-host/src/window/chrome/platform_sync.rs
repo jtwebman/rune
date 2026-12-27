@@ -90,7 +90,7 @@ fn sync_platform_core_inner(l: &mut Win, rt: &mut RuntimeCore, secure_input: &mu
             }
         }
     }
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     {
         let publish = should_publish_drop_feedback(rt.files_held());
         if l.native.drop_target.is_some() {
@@ -121,7 +121,7 @@ fn sync_platform_core_inner(l: &mut Win, rt: &mut RuntimeCore, secure_input: &mu
             l.native.native_views.schedule_focus(cmd);
         }
     }
-    #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+    #[cfg(not(all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
     let _ = rt.take_drop_finishes();
     clipboard.flush_core(rt);
     if !ime_waits { host_events::sync_ime(&l.window, rt, ime, focused); }
@@ -139,7 +139,7 @@ pub fn should_publish_drop_feedback(files_held: bool) -> bool {
 
 /// Maps runtime [`DropFeedback`] to the X11 XDND action atom reported in `XdndStatus` and
 /// `XdndFinished` (`None` when the target rejects the drag).
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"), feature = "x11"))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android"), feature = "x11"))]
 #[inline]
 pub(crate) fn x11_dnd_action_from_feedback(
     fb: &crate::el::DropFeedback,

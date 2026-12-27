@@ -11,7 +11,7 @@ use rune_objc::core_graphics::{
     kCGColorSpaceExtendedSRGB, kCGColorSpaceSRGB,
 };
 use rune_objc::quartz_core::{CAEDRMetadata, CAMetalLayer};
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(target_vendor = "apple")]
 use rune_objc::lookup_class;
 use rune_objc::{CFData, CFString, CfRef, Retained, autoreleasepool, sel};
 
@@ -209,7 +209,7 @@ pub(in super::super) fn set_edr_metadata(
     surface: &crate::Surface<'_>,
     metadata: Option<&EdrMetadata>,
 ) -> bool {
-    #[cfg(any(target_os = "macos", target_os = "ios"))]
+    #[cfg(target_vendor = "apple")]
     {
         crate::with_layer(surface, |layer| {
             let Some(cls) = lookup_class(c"CAMetalLayer") else {
@@ -224,7 +224,7 @@ pub(in super::super) fn set_edr_metadata(
         })
         .unwrap_or(false)
     }
-    #[cfg(not(any(target_os = "macos", target_os = "ios")))]
+    #[cfg(not(target_vendor = "apple"))]
     {
         super::super::as_metal_surface(surface)
             .is_some_and(|s| apply_edr_metadata_to_layer(s.layer(), metadata))

@@ -8,14 +8,14 @@ use crate::runtime::RuntimeCore;
 #[cfg(not(target_arch = "wasm32"))]
 #[doc(hidden)] pub mod backoff;
 #[doc(hidden)] pub mod configure;
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub mod corners;
 #[cfg(any(feature = "partial-damage", test, feature = "test-hooks"))]
 #[doc(hidden)] pub mod damage;
 #[cfg(not(any(feature = "partial-damage", test, feature = "test-hooks")))]
 #[path = "surface/damage/stub.rs"]
 #[doc(hidden)] pub mod damage;
-#[cfg(any(test, feature = "test-hooks", target_os = "macos", target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "android"))))]
+#[cfg(any(test, feature = "test-hooks", target_os = "macos", target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
 #[doc(hidden)] pub mod frame_cap;
 #[cfg(all(not(target_arch = "wasm32"), any(test, feature = "test-hooks", target_os = "macos")))]
 #[doc(hidden)] pub mod hidden_drawable;
@@ -23,11 +23,11 @@ use crate::runtime::RuntimeCore;
 #[doc(hidden)] pub mod launch_display;
 #[cfg(all(not(target_arch = "wasm32"), any(test, feature = "test-hooks", target_os = "macos")))]
 #[doc(hidden)] pub mod launch_drawables;
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub mod loop_frame;
 #[cfg(all(not(target_arch = "wasm32"), any(test, feature = "test-hooks", target_os = "macos")))]
 #[doc(hidden)] pub mod metal_alpha;
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub mod native;
 #[doc(hidden)] pub mod pacing;
 #[cfg(not(target_arch = "wasm32"))]
@@ -35,9 +35,9 @@ use crate::runtime::RuntimeCore;
 #[cfg(not(target_arch = "wasm32"))]
 #[doc(hidden)] pub mod poll_pace;
 #[doc(hidden)] pub mod presented;
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub mod redraw;
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub mod retries;
 #[cfg(not(target_arch = "wasm32"))]
 #[doc(hidden)] pub mod setup;
@@ -47,11 +47,11 @@ use crate::runtime::RuntimeCore;
 #[doc(hidden)] pub mod usage;
 #[cfg(any(
     all(test, not(target_arch = "wasm32")),
-    all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"), feature = "wayland-hdr10"),
+    all(unix, not(target_vendor = "apple"), not(target_os = "android"), feature = "wayland-hdr10"),
 ))]
 #[doc(hidden)] pub mod wayland_hdr10;
 #[doc(hidden)] pub mod wide_color;
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub mod win;
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -60,7 +60,7 @@ use crate::runtime::RuntimeCore;
 #[doc(hidden)] pub use configure::{ConfigureError, configure, configure_checked, generation as surface_generation};
 #[cfg(any(test, feature = "test-hooks"))]
 #[doc(hidden)] pub use configure::{ConfigureErrorKind, classify_scope_error};
-#[cfg(any(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"), test, feature = "test-hooks"))]
+#[cfg(any(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"), test, feature = "test-hooks"))]
 #[doc(hidden)] pub use configure::{PendingSurfaceResize, should_defer_surface_configure};
 #[cfg(target_arch = "wasm32")]
 #[doc(hidden)] pub use configure::configure_then;
@@ -73,9 +73,9 @@ use crate::runtime::RuntimeCore;
 };
 #[cfg(all(not(target_arch = "wasm32"), any(test, feature = "test-hooks", target_os = "macos")))]
 #[doc(hidden)] pub use launch_drawables::LaunchDrawables;
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub use loop_frame::{FrameDecision, LoopFrame, LoopGate, PoseGate, TouchKind, decide_frame_path};
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub use native::Native;
 #[cfg(not(target_arch = "wasm32"))]
 #[doc(hidden)] pub use pacing::{
@@ -90,7 +90,7 @@ use crate::runtime::RuntimeCore;
     not(target_arch = "wasm32"),
     any(
         target_os = "windows",
-        all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")),
+        all(unix, not(target_vendor = "apple"), not(target_os = "android")),
     )
 ))]
 #[doc(hidden)] pub use pacing::UnpacedPresent;
@@ -148,7 +148,7 @@ use crate::runtime::RuntimeCore;
 #[doc(hidden)] pub use usage::COPY_SRC_IDLE_FRAMES;
 #[cfg(any(test, feature = "test-hooks"))]
 #[doc(hidden)] pub use presented::composing;
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub use redraw::{Redraw, RedrawEffect, RedrawEvent};
 pub use wide_color::{WideColorBlend, WideColorDepth};
 #[cfg(not(target_arch = "wasm32"))]
@@ -163,7 +163,7 @@ pub use wide_color::{WideColorBlend, WideColorDepth};
     resolve_wide_color_reblend, select_surface_format, supports_wide_color,
     supports_wide_color_srgb,
 };
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub use win::{SurfaceRetries, SurfaceStep, SURFACE_TRIES, Win};
 
 
@@ -182,8 +182,7 @@ pub use wide_color::{WideColorBlend, WideColorDepth};
 /// the web ignore it.
 #[cfg(not(target_arch = "wasm32"))]
 #[doc(hidden)] pub const ALLOW_FRAME_LATENCY: bool = cfg!(any(
-    target_os = "macos",
-    target_os = "ios",
+    target_vendor = "apple",
     target_os = "windows",
     all(unix, not(target_os = "android")),
 ));
@@ -241,7 +240,7 @@ pub use wide_color::{WideColorBlend, WideColorDepth};
 }
 
 /// Resolves `requested` for `window`'s surface on the current platform.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub fn window_frame_latency(requested: Option<u32>, _window: &winit::window::Window) -> u32 {
     frame_latency(requested)
 }

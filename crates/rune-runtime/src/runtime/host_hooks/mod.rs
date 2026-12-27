@@ -11,7 +11,7 @@
 
 #![forbid(unsafe_code)]
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 use std::any::Any;
 use std::marker::PhantomData;
 use std::rc::Rc;
@@ -24,7 +24,7 @@ use rune_el::el::SharedWindowRequest;
 use rune_el::open_path::{OpenPathError, OpenWithReply, OpenWithRequest, PathRequest, TrashError, TrashReply};
 
 use crate::frame::profile::Phase;
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 use crate::runtime::Waker;
 use crate::runtime::{HostState, RuntimeCore};
 
@@ -32,11 +32,11 @@ mod defaults;
 
 #[cfg(all(feature = "hot", not(target_arch = "wasm32")))]
 #[doc(hidden)] pub use defaults::{ensure_hot_dlopen_hooks, register_hot_dlopen_bootstrap};
-#[cfg(any(target_os = "android", target_os = "ios"))]
+#[cfg(any(target_os = "android", target_os = "ios", target_os = "tvos"))]
 #[doc(hidden)] pub use defaults::{ensure_mobile_inspect_hooks, register_mobile_inspect_bootstrap};
 #[cfg(feature = "media")]
 #[doc(hidden)] pub use defaults::{register_media_headless, register_media_headless_bootstrap};
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub use defaults::{register_share_host, register_share_host_bootstrap};
 #[doc(hidden)] pub use defaults::{
     ensure_runtime_tooling_hooks, register_platform, register_platform_bootstrap,
@@ -91,7 +91,7 @@ mod defaults;
     #[doc(hidden)] pub wayland_primary_dispatch_pending: fn() -> bool,
     #[cfg(target_os = "linux")]
     #[doc(hidden)] pub wayland_primary_needs_wake: fn() -> bool,
-    #[cfg(any(target_os = "ios", target_os = "macos"))]
+    #[cfg(target_vendor = "apple")]
     #[doc(hidden)] pub ios_register_remote_notifications: fn(),
     #[doc(hidden)] pub take_foreground_requests: fn() -> Vec<crate::ForegroundRequest>,
     #[doc(hidden)] pub live_page_url_gen: fn() -> u64,
@@ -119,7 +119,7 @@ mod defaults;
     #[doc(hidden)] pub open_url_system: fn(&rune_el::open_url::Link) -> Result<(), crate::OpenUrlError>,
     #[cfg(all(
         unix,
-        not(any(target_os = "macos", target_os = "ios", target_os = "android")),
+        not(any(target_vendor = "apple", target_os = "android")),
     ))]
     #[doc(hidden)] pub open_url_system_with_token:
         fn(&rune_el::open_url::Link, Option<&str>) -> Result<(), crate::OpenUrlError>,
@@ -161,7 +161,7 @@ mod defaults;
 /// Lazy host share-sheet callbacks with `&winit::window::Window` erased to `&dyn Any`.
 ///
 /// Populated only when `runtime::hooks::shell` initializes `SHARE_HOOK`.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub struct ShareHostHooks {
     #[doc(hidden)] pub show_in_window: fn(&mut RuntimeCore, Option<&dyn Any>, Waker) -> bool,
     #[cfg(target_os = "macos")]
@@ -178,7 +178,7 @@ mod defaults;
 
 static PLATFORM: OnceLock<PlatformRuntimeHooks> = OnceLock::new();
 static WINDOW: OnceLock<WindowRuntimeHooks> = OnceLock::new();
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 static SHARE_HOST: OnceLock<ShareHostHooks> = OnceLock::new();
 static SUBTREE_CPU: OnceLock<SubtreeCpuHooks> = OnceLock::new();
 #[cfg(feature = "media")]
@@ -201,7 +201,7 @@ fn window() -> &'static WindowRuntimeHooks {
 }
 
 /// Returns the lazy share-sheet host callbacks, populating them on first share registration.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[inline]
 #[doc(hidden)]
 pub fn share_host() -> &'static ShareHostHooks {
@@ -485,7 +485,7 @@ pub fn wayland_primary_needs_wake() -> bool {
     (platform().wayland_primary_needs_wake)()
 }
 
-#[cfg(any(target_os = "ios", target_os = "macos"))]
+#[cfg(target_vendor = "apple")]
 #[inline]
 #[doc(hidden)]
 pub fn ios_register_remote_notifications() {
@@ -596,7 +596,7 @@ pub fn open_url_system(link: &rune_el::open_url::Link) -> Result<(), crate::Open
 
 #[cfg(all(
     unix,
-    not(any(target_os = "macos", target_os = "ios", target_os = "android")),
+    not(any(target_vendor = "apple", target_os = "android")),
 ))]
 #[inline]
 #[doc(hidden)]

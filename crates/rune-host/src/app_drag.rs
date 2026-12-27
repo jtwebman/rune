@@ -20,18 +20,16 @@ pub use rune_el::app_drag::{
     test, feature = "test-hooks",
     all(
         unix,
-        not(target_os = "macos"),
-        not(target_os = "ios"),
+        not(target_vendor = "apple"),
         not(target_os = "android"),
     ),
 ))]
 #[doc(hidden)] pub use crate::runtime::hooks::app_drag_global::push_pending_end;
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub use crate::runtime::hooks::app_drag_global::has_pending_ends;
 #[cfg(all(
     unix,
-    not(target_os = "macos"),
-    not(target_os = "ios"),
+    not(target_vendor = "apple"),
     not(target_os = "android"),
 ))]
 #[doc(hidden)] pub use crate::runtime::hooks::app_drag_global::take_global_if_id;

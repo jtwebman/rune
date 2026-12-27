@@ -99,8 +99,7 @@ impl Host {
     #[doc(hidden)] pub fn is_x11_window(&self) -> bool {
         #[cfg(all(
             unix,
-            not(target_os = "macos"),
-            not(target_os = "ios"),
+            not(target_vendor = "apple"),
             not(target_os = "android")
         ))]
         {
@@ -108,8 +107,7 @@ impl Host {
         }
         #[cfg(not(all(
             unix,
-            not(target_os = "macos"),
-            not(target_os = "ios"),
+            not(target_vendor = "apple"),
             not(target_os = "android")
         )))]
         {
@@ -190,9 +188,9 @@ impl Host {
         let video_ok = true;
         #[cfg(target_os = "windows")]
         let video_ok = video_ok && !w.native.under_alpha.opaque_due(now);
-        #[cfg(any(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"), target_os = "windows"))]
+        #[cfg(any(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"), target_os = "windows"))]
         let resize_ok = !w.has_pending_surface_resize();
-        #[cfg(not(any(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"), target_os = "windows")))]
+        #[cfg(not(any(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"), target_os = "windows")))]
         let resize_ok = true;
         let rt = self.app.rt();
         !w.minimized()
@@ -336,9 +334,9 @@ impl WindowFrame<'_> {
             QuietOrigin::Timer => true,
             QuietOrigin::App => {
                 let surface = presented_surface(l, self.state.corners);
-                #[cfg(any(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"), target_os = "windows"))]
+                #[cfg(any(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"), target_os = "windows"))]
                 let resize_ok = !l.has_pending_surface_resize();
-                #[cfg(not(any(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"), target_os = "windows")))]
+                #[cfg(not(any(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"), target_os = "windows")))]
                 let resize_ok = true;
                 #[cfg(all(target_os = "windows", feature = "media"))]
                 let video_ok = !l.native.video_layers.needs_frame();
@@ -377,7 +375,7 @@ impl WindowFrame<'_> {
         if !l.surface_ok || surface.swap == 0 {
             return false;
         }
-        #[cfg(any(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"), target_os = "windows"))]
+        #[cfg(any(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"), target_os = "windows"))]
         if l.has_pending_surface_resize() {
             return false;
         }

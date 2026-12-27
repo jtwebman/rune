@@ -283,7 +283,7 @@ impl RuntimeCore {
 /// boxes in window points (after scroll and zoom). Used by iOS `UITextInput` geometry queries
 /// (`firstRectForRange:`, `caretRectForPosition:`, `selectionRectsForRange:`,
 /// `closestPositionToPoint:`, `characterRangeAtPoint:`).
-#[cfg_attr(not(any(target_os = "ios", any(test, feature = "test-helpers"))), allow(dead_code))]
+#[cfg_attr(not(any(target_os = "ios", target_os = "tvos", any(test, feature = "test-helpers"))), allow(dead_code))]
 #[derive(Clone, Debug, PartialEq)]
 #[doc(hidden)] pub struct FieldLine {
     /// Byte range in the focused field's drawn text covered by this visual run.
@@ -304,13 +304,13 @@ impl RuntimeCore {
 
 /// Reuses `vec`'s buffer when it holds exactly `n` elements with no spare capacity; otherwise
 /// copies only the first `n` elements into a tight `Vec` so retained snapshots keep no slack.
-#[cfg_attr(not(any(target_os = "ios", any(test, feature = "test-helpers"))), allow(dead_code))]
+#[cfg_attr(not(any(target_os = "ios", target_os = "tvos", any(test, feature = "test-helpers"))), allow(dead_code))]
 #[inline]
 fn take_exact_prefix<T: Copy>(vec: Vec<T>, n: usize) -> Vec<T> {
     if vec.len() == n && vec.capacity() == n { vec } else { vec[..n].to_vec() }
 }
 
-#[cfg_attr(not(any(target_os = "ios", any(test, feature = "test-helpers"))), allow(dead_code))]
+#[cfg_attr(not(any(target_os = "ios", target_os = "tvos", any(test, feature = "test-helpers"))), allow(dead_code))]
 #[doc(hidden)] pub fn field_line_from_run(run: crate::runtime::semantic::Line, zoom: f32) -> FieldLine {
     let rect = [
         run.rect[0] * zoom,
@@ -407,7 +407,7 @@ impl RuntimeCore {
     /// Per-character visual lines of the currently focused non-secure `text_input`, in window
     /// points (after scrolling and zoom). Returns `None` when no field is focused or when the
     /// focused field is exiting, disabled, secure, or not yet laid out.
-    #[cfg_attr(not(any(target_os = "ios", any(test, feature = "test-helpers"))), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "ios", target_os = "tvos", any(test, feature = "test-helpers"))), allow(dead_code))]
     #[doc(hidden)] pub fn focused_field_lines(&self) -> Option<Vec<FieldLine>> {
         let i = self.focused_index()?;
         if self.subtree_exiting(i) || self.node_disabled(i) {
@@ -772,7 +772,7 @@ impl RuntimeCore {
     /// [`FieldLinesStamp`] and the exact live display bytes. Deferred (`waiting()`) layouts remain
     /// eligible because every clone, fill, eviction, split, splice, or fallback rebuild bumps
     /// `ParagraphLayout::id()`.
-    #[cfg_attr(not(any(target_os = "ios", any(test, feature = "test-helpers"))), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "ios", target_os = "tvos", any(test, feature = "test-helpers"))), allow(dead_code))]
     #[doc(hidden)] pub fn focused_field_lines_with_reuse(
         &self,
         previous: Option<(FieldLinesStamp, &[u8])>,

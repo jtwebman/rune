@@ -28,7 +28,7 @@ use super::{UNSET, decode, encode};
 static CACHED: AtomicU8 = AtomicU8::new(UNSET);
 #[cfg(target_os = "macos")]
 static WINDOWS: Mutex<Vec<Weak<Window>>> = Mutex::new(Vec::new());
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 static WAKERS: Mutex<Vec<crate::Waker>> = Mutex::new(Vec::new());
 
 /// Reads Apple's live 12/24-hour preference via
@@ -93,7 +93,7 @@ fn notify_all() {
             window.request_redraw();
         }
     }
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     {
         let wakers: Vec<_> = WAKERS.lock().unwrap_or_else(|e| e.into_inner()).clone();
         for wake in wakers {
@@ -171,7 +171,7 @@ fn ensure_observers() {
     ensure_observers();
 }
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 #[doc(hidden)] pub fn follow_waker(waker: crate::Waker) {
     WAKERS.lock().unwrap_or_else(|e| e.into_inner()).push(waker);
     ensure_observers();

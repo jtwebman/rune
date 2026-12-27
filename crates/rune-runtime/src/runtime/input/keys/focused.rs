@@ -534,7 +534,7 @@ impl RuntimeCore {
     }
 
     /// Whether the focused secure field currently contains non-empty text (without revealing it).
-    #[cfg_attr(not(any(target_os = "ios", any(test, feature = "test-helpers"))), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "ios", target_os = "tvos", any(test, feature = "test-helpers"))), allow(dead_code))]
     #[doc(hidden)] pub fn focused_secure_nonempty(&self) -> bool {
         self.focused_ime_is_secure()
             && self.focused_input().is_some_and(|i| !i.edit.text.is_empty())
@@ -545,7 +545,7 @@ impl RuntimeCore {
     /// Returns `None` when no editable field is focused, or when the focused field is read-only,
     /// disabled, authored-hidden, or exiting.
     #[cfg_attr(
-        not(any(target_os = "android", target_os = "ios", target_os = "windows", any(test, feature = "test-helpers"))),
+        not(any(target_os = "android", target_os = "ios", target_os = "tvos", target_os = "windows", any(test, feature = "test-helpers"))),
         allow(dead_code)
     )]
     #[doc(hidden)] pub fn focused_editable_input(&self) -> Option<(crate::InputMode, bool, bool)> {
@@ -585,7 +585,7 @@ impl RuntimeCore {
     /// kept focus.
     #[inline]
     #[cfg_attr(
-        not(any(target_os = "android", target_os = "ios", target_os = "windows", any(test, feature = "test-helpers"))),
+        not(any(target_os = "android", target_os = "ios", target_os = "tvos", target_os = "windows", any(test, feature = "test-helpers"))),
         allow(dead_code)
     )]
     #[doc(hidden)] pub fn take_field_tap(&mut self) -> bool {

@@ -84,7 +84,7 @@ impl HostState {
     }
 
     #[inline]
-    #[cfg_attr(any(target_arch = "wasm32", target_os = "android", target_os = "ios"), allow(dead_code))]
+    #[cfg_attr(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"), allow(dead_code))]
     #[doc(hidden)] pub fn set_theme_override(&mut self, scheme: Option<crate::ColorScheme>) {
         self.theme_override = scheme;
     }

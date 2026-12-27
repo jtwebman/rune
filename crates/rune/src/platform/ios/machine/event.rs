@@ -38,7 +38,7 @@ pub(crate) enum Event {
     MemoryWarning,
     /// `NSSystemTimeZoneDidChangeNotification`, `NSSystemClockDidChangeNotification`, or
     /// `UIApplicationSignificantTimeChangeNotification`.
-    #[cfg_attr(not(target_os = "ios"), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "ios", target_os = "tvos")), allow(dead_code))]
     ClockChanged(crate::ClockChangeKind),
     /// `UIApplicationWillTerminateNotification`.
     WillTerminate,
@@ -84,7 +84,7 @@ pub(crate) enum Event {
     /// `UIContentSizeCategoryDidChangeNotification` or `traitCollectionDidChange:` Dynamic Type.
     TextScaleChanged(f32),
     /// `NSCurrentLocaleDidChangeNotification`, `NSSystemClockDidChangeNotification`, or foreground sync.
-    #[cfg_attr(not(target_os = "ios"), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "ios", target_os = "tvos")), allow(dead_code))]
     HourCycleChanged(crate::HourCycle),
     /// `UILargeContentViewerInteractionEnabledStatusDidChangeNotification` (or sync).
     LargeContentViewerEnabledChanged(bool),

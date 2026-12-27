@@ -40,13 +40,13 @@
 
 #[cfg(any(
     all(target_os = "macos", feature = "macos-media"),
-    all(target_os = "ios", feature = "ios-media"),
+    all(any(target_os = "ios", target_os = "tvos"), feature = "ios-media"),
     test
 ))]
 #[cfg_attr(
     not(any(
         all(target_os = "macos", feature = "macos-media"),
-        all(target_os = "ios", feature = "ios-media")
+        all(any(target_os = "ios", target_os = "tvos"), feature = "ios-media")
     )),
     allow(dead_code)
 )]
@@ -62,7 +62,7 @@ mod tests;
 mod types;
 #[cfg(not(any(
     all(target_os = "macos", feature = "macos-media"),
-    all(target_os = "ios", feature = "ios-media"),
+    all(any(target_os = "ios", target_os = "tvos"), feature = "ios-media"),
     all(target_os = "windows", feature = "windows-media"),
     target_os = "linux",
     all(
@@ -112,12 +112,12 @@ use self::web as backend;
 use self::windows as backend;
 #[cfg(any(
     all(target_os = "macos", feature = "macos-media"),
-    all(target_os = "ios", feature = "ios-media")
+    all(any(target_os = "ios", target_os = "tvos"), feature = "ios-media")
 ))]
 use apple as backend;
 #[cfg(not(any(
     all(target_os = "macos", feature = "macos-media"),
-    all(target_os = "ios", feature = "ios-media"),
+    all(any(target_os = "ios", target_os = "tvos"), feature = "ios-media"),
     all(target_os = "windows", feature = "windows-media"),
     target_os = "linux",
     all(
@@ -181,7 +181,7 @@ enum ActiveBackend {
     Fake(#[allow(dead_code)] fake::FakeSessionHandle),
     #[cfg(any(
         all(target_os = "macos", feature = "macos-media"),
-        all(target_os = "ios", feature = "ios-media")
+        all(any(target_os = "ios", target_os = "tvos"), feature = "ios-media")
     ))]
     Apple(#[allow(dead_code)] apple::AppleSession),
     #[cfg(all(target_os = "windows", feature = "windows-media"))]
@@ -263,7 +263,7 @@ fn use_real_devices() -> bool {
 
 #[cfg(any(
     all(target_os = "macos", feature = "macos-media"),
-    all(target_os = "ios", feature = "ios-media")
+    all(any(target_os = "ios", target_os = "tvos"), feature = "ios-media")
 ))]
 fn start_platform(
     config: &CameraConfig,
@@ -307,7 +307,7 @@ fn start_platform(
 
 #[cfg(not(any(
     all(target_os = "macos", feature = "macos-media"),
-    all(target_os = "ios", feature = "ios-media"),
+    all(any(target_os = "ios", target_os = "tvos"), feature = "ios-media"),
     all(target_os = "windows", feature = "windows-media"),
     target_os = "linux",
     all(

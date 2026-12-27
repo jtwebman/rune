@@ -83,11 +83,10 @@ impl RuntimeCore {
     /// containers (`Enter` or `Reclaim`).
     #[cfg_attr(
         not(any(
-            target_os = "macos",
-            target_os = "ios",
+            target_vendor = "apple",
             target_os = "windows",
             target_arch = "wasm32",
-            all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")),
+            all(unix, not(target_vendor = "apple"), not(target_os = "android")),
             any(test, feature = "test-helpers")
         )),
         allow(dead_code)
@@ -103,11 +102,10 @@ impl RuntimeCore {
     /// Returns `true` when focus or focus-ring visibility changed and a repaint is needed.
     #[cfg_attr(
         not(any(
-            target_os = "macos",
-            target_os = "ios",
+            target_vendor = "apple",
             target_os = "windows",
             target_arch = "wasm32",
-            all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")),
+            all(unix, not(target_vendor = "apple"), not(target_os = "android")),
             any(test, feature = "test-helpers")
         )),
         allow(dead_code)
@@ -154,7 +152,7 @@ impl RuntimeCore {
                 PlatformFocusEvent::TabbedOut { view, dir } => {
                     let focused_view = self.focused_native_view_id();
                     let ios_tap_in =
-                        cfg!(target_os = "ios") && self.find_live_native_view_node(view).is_some();
+                        cfg!(any(target_os = "ios", target_os = "tvos")) && self.find_live_native_view_node(view).is_some();
                     if !self
                         .kbd
                         .native_view_focus

@@ -391,13 +391,13 @@ impl ErasedFrame<'_, '_, '_> {
                 let opacity = self.app.overlay_opacity();
                 let rt = self.app.rt_mut();
                 let clear = rt.clear_color_for([wp as f32, hp as f32]);
-                #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+                #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
                 if opacity < 1.0 - 1e-4 {
                     crate::overlay::headless::draw_ui_faded(&mut g.renderer, &g.gpu, &mut prepared.encoder, view, rt, (wp, hp), clear, opacity);
                 } else {
                     draw_ui(&mut g.renderer, &g.gpu, &mut prepared.encoder, view, rt, (wp, hp), clear);
                 }
-                #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+                #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
                 {
                     let _ = opacity;
                     draw_ui(&mut g.renderer, &g.gpu, &mut prepared.encoder, view, rt, (wp, hp), clear);
@@ -532,7 +532,7 @@ impl ErasedFrame<'_, '_, '_> {
         for id in rt.take_after_presented() {
             rt.answer_after_presented(id, crate::PresentedOutcome::Presented(None));
         }
-        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
         if let Some(ov) = self.app.overlay_mut() {
             ov.deliver_committed_headless();
         }

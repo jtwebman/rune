@@ -12,30 +12,30 @@ use crate::KeyboardCurve;
 use super::insets;
 
 /// `UIKeyboardWillChangeFrameNotification` name.
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 pub(crate) const KEYBOARD_WILL_CHANGE_FRAME: &str = "UIKeyboardWillChangeFrameNotification";
 /// `UIKeyboardWillShowNotification` name.
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 pub(crate) const KEYBOARD_WILL_SHOW: &str = "UIKeyboardWillShowNotification";
 /// `UIKeyboardWillHideNotification` name.
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 pub(crate) const KEYBOARD_WILL_HIDE: &str = "UIKeyboardWillHideNotification";
 /// `UIKeyboardFrameBeginUserInfoKey` dictionary key.
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 pub(crate) const KEYBOARD_FRAME_BEGIN_KEY: &str = "UIKeyboardFrameBeginUserInfoKey";
 /// `UIKeyboardFrameEndUserInfoKey` dictionary key.
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 pub(crate) const KEYBOARD_FRAME_END_KEY: &str = "UIKeyboardFrameEndUserInfoKey";
 /// `UIKeyboardAnimationDurationUserInfoKey` dictionary key.
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 pub(crate) const KEYBOARD_ANIMATION_DURATION_KEY: &str = "UIKeyboardAnimationDurationUserInfoKey";
 /// `UIKeyboardAnimationCurveUserInfoKey` dictionary key.
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 pub(crate) const KEYBOARD_ANIMATION_CURVE_KEY: &str = "UIKeyboardAnimationCurveUserInfoKey";
 
 /// Parsed payload of a UIKit keyboard frame/show/hide notification in logical view points.
 #[derive(Clone, Copy, Debug, PartialEq)]
-#[cfg_attr(not(any(target_os = "ios", test)), allow(dead_code))]
+#[cfg_attr(not(any(target_os = "ios", target_os = "tvos", test)), allow(dead_code))]
 pub(crate) struct KeyboardNotification {
     /// Bottom overlap at the start of the transition (`UIKeyboardFrameBeginUserInfoKey`).
     pub(crate) begin_inset: f32,
@@ -79,7 +79,7 @@ pub(crate) fn keyboard_inset_from_rects(view_bounds: [f32; 4], kb_in_view: [f32;
 }
 
 /// Converts a UIKit `UIKeyboardAnimationCurveUserInfoKey` raw `NSInteger` into [`KeyboardCurve`].
-#[cfg_attr(not(any(target_os = "ios", test)), allow(dead_code))]
+#[cfg_attr(not(any(target_os = "ios", target_os = "tvos", test)), allow(dead_code))]
 #[inline]
 pub(crate) const fn curve_from_uikit_raw(raw: isize) -> KeyboardCurve {
     KeyboardCurve::from_uikit_raw(raw)
@@ -99,7 +99,7 @@ pub(crate) fn sanitize_animation_duration(secs: f64) -> f32 {
 /// Resolves a pure [`KeyboardNotification`] from view-space begin/end rects and raw UIKit
 /// duration/curve user-info values. For hide notifications (`is_hide == true`), `end_inset` is
 /// forced to `0.0` while preserving `begin_inset`, `duration_secs`, and `curve`.
-#[cfg_attr(not(any(target_os = "ios", test)), allow(dead_code))]
+#[cfg_attr(not(any(target_os = "ios", target_os = "tvos", test)), allow(dead_code))]
 pub(crate) fn keyboard_notification_from_rects(
     view_bounds: [f32; 4],
     begin_in_view: Option<[f32; 4]>,
@@ -134,7 +134,7 @@ pub(crate) fn keyboard_notification_from_rects(
 /// `-inputView` up the responder chain, `RuneView` must delegate to `[super inputView]` whenever
 /// it is not itself first responder (or while tearing down), so editable text fields still receive
 /// the system keyboard.
-#[cfg_attr(not(any(target_os = "ios", test)), allow(dead_code))]
+#[cfg_attr(not(any(target_os = "ios", target_os = "tvos", test)), allow(dead_code))]
 #[inline]
 pub(crate) const fn should_use_empty_input_view(
     view_is_first_responder: bool,
@@ -156,7 +156,7 @@ pub(crate) fn objc_type_is_cgrect(objc_type: &str) -> bool {
     )
 }
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 #[allow(unsafe_code)]
 mod uikit {
     use std::ffi::c_void;
@@ -355,5 +355,5 @@ mod uikit {
     }
 }
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 pub(super) use uikit::register_observers;

@@ -13,9 +13,9 @@
 
 use std::cmp::Ordering;
 
-#[cfg(any(test, not(any(target_os = "macos", target_os = "ios"))))]
+#[cfg(any(test, not(target_vendor = "apple")))]
 mod fallback;
-#[cfg(any(test, not(any(target_os = "macos", target_os = "ios"))))]
+#[cfg(any(test, not(target_vendor = "apple")))]
 mod latin;
 #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 mod unix;
@@ -79,7 +79,7 @@ fn collate(a: &str, b: &str) -> Ordering {
     })
 }
 
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(target_vendor = "apple")]
 #[allow(unsafe_code)]
 fn collate(a: &str, b: &str) -> Ordering {
     use std::cell::RefCell;
@@ -148,8 +148,7 @@ fn collate(a: &str, b: &str) -> Ordering {
 
 #[cfg(not(any(
     windows,
-    target_os = "macos",
-    target_os = "ios",
+    target_vendor = "apple",
     all(all(target_arch = "wasm32", target_os = "unknown"), feature = "web-browser"),
     all(unix, not(target_vendor = "apple"), not(target_os = "android")),
 )))]

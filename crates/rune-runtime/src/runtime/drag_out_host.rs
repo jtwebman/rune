@@ -40,7 +40,7 @@ impl RuntimeCore {
     /// Whether the live, allowed view tree currently mounts any `El::drag_out` element while the
     /// host supports OS drags. Matches `has_drop_targets`: exiting subtrees and elements behind an
     /// active modal do not count.
-    #[cfg_attr(not(any(any(test, feature = "test-helpers"), all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(any(test, feature = "test-helpers"), all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
     #[doc(hidden)] pub fn has_drag_out(&self) -> bool {
         self.pointer.os_drag
             && self.tree.walk_nodes().any(|(i, n)| {
@@ -52,7 +52,7 @@ impl RuntimeCore {
     }
 
     /// Whether an outgoing OS drag session started from this runtime is still awaiting `on_drag_end`.
-    #[cfg_attr(not(any(any(test, feature = "test-helpers"), all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(any(test, feature = "test-helpers"), all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
     #[doc(hidden)] pub fn has_active_drag_out(&self) -> bool {
         self.pointer.drags_open > 0
     }
@@ -64,7 +64,7 @@ impl RuntimeCore {
     /// `El::on_drag_start` fires, drops any held press/hover, and returns the `DragOutStart`
     /// with geometry scaled to window points. Returns `None` when no draggable element matches or
     /// its closure yields `None` / an empty `DragItem`.
-    #[cfg(any(target_os = "ios", any(test, feature = "test-helpers")))]
+    #[cfg(any(target_os = "ios", target_os = "tvos", any(test, feature = "test-helpers")))]
     #[doc(hidden)] pub fn begin_drag_out_at(
         &mut self,
         app: &dyn ViewDriver,
@@ -134,7 +134,7 @@ impl RuntimeCore {
 
     /// Reports completion of an outgoing OS drag session for `path` so `El::on_drag_end` runs on
     /// the next frame.
-    #[cfg(any(target_os = "ios", any(test, feature = "test-helpers")))]
+    #[cfg(any(target_os = "ios", target_os = "tvos", any(test, feature = "test-helpers")))]
     #[doc(hidden)] pub fn finish_drag_out(&mut self, path: String, outcome: crate::DragOutcome) {
         self.pointer.drag_ends.borrow_mut().push((path, outcome));
     }

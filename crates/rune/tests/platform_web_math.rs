@@ -156,18 +156,18 @@ pub mod input {
     pub mod host_events {
         #[allow(unused_imports, ambiguous_glob_reexports)]
         pub use rune_host::input::host_events::*;
-        #[cfg(not(any(target_os = "ios", target_os = "android")))]
+        #[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
         #[allow(unused_imports)]
         use winit::event::{ElementState, MouseScrollDelta, TouchPhase};
-        #[cfg(not(any(target_os = "ios", target_os = "android")))]
+        #[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
         #[allow(unused_imports)]
         use winit::keyboard::{ModifiersState, PhysicalKey};
         #[allow(unused_imports)]
         use crate::runtime::RuntimeCore;
-        #[cfg(not(any(target_os = "ios", target_os = "android")))]
+        #[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
         #[allow(unused_imports)]
         use crate::runtime::{AppDriver, Unhandled};
-        #[cfg(not(any(target_os = "ios", target_os = "android")))]
+        #[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
         #[allow(unused_imports)]
         use crate::window::{
             consumed_mods_for_key, key_base_from, key_without_modifiers_ref, map_key_event_with_mods,

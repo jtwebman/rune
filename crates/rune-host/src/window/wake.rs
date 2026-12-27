@@ -5,7 +5,7 @@ use super::*;
 
 // Slot indices on shared headless/desktop variants are only read by the native event loop;
 // wasm32's virtual_desktop matches by variant.
-#[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "android"), allow(dead_code))]
+#[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"), allow(dead_code))]
 #[doc(hidden)] pub enum WakeEvent {
     #[cfg(not(target_arch = "wasm32"))]
     DisplayTick(usize),
@@ -85,7 +85,7 @@ use super::*;
     #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
     Paste(usize),
     /// Wayland: native `wl_data_device` drop events or pipe reads are ready for `Host::flush_files`.
-    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(dead_code))]
+    #[cfg_attr(not(all(unix, not(target_vendor = "apple"), not(target_os = "android"))), allow(dead_code))]
     FileDrop,
     /// Wayland: a live layer surface already has events queued in libwayland from a mid-turn read;
     /// wakes the immediate next turn so `about_to_wait` drains it without entering `ControlFlow::Poll`.
@@ -162,7 +162,7 @@ use super::*;
 }
 
 /// What `Windows` needs of a host, whatever its state type: an app window or an overlay.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub trait AnyHost {
     fn new_events(&mut self, _event_loop: &ActiveEventLoop, _cause: StartCause) {}
     fn wake_deadline(&self) -> Option<Instant> { None }
@@ -205,15 +205,15 @@ use super::*;
     /// Wayland layer surface whose queue filled during a mid-turn read).
     fn has_pending_platform_events(&self) -> bool { false }
     /// Reconciles an opt-in Wayland `flash(true)` close/quit wait; returns whether still blocking.
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     fn reconcile_wayland_flash(&mut self, _event_loop: &ActiveEventLoop, _mode: crate::platform::wayland::flash::FlashReconcile) -> bool { false }
     /// Called when the Wayland compositor cancels our owned primary-selection source so the
     /// runtime clears its last claimed selection's key.
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     fn primary_selection_lost(&mut self) {}
     /// Called when a peer asks for the text of the backend's primary-selection `source`: the
     /// host whose runtime claimed it builds and hands it over in this turn, and returns true.
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     fn primary_text_wanted(&mut self, _source: u64) -> bool { false }
     /// The turn ends: the next frame it wants is asked for, or a paint put off runs (`redraw`).
     fn turn_ends(&mut self, _event_loop: &ActiveEventLoop, _now: Instant) {}
@@ -284,7 +284,7 @@ use super::*;
     /// Releases this host's native Wayland surfaces (window or layer surface and attached GPU
     /// surface) without tearing down app state or the GPU device, so fast exit destroys every
     /// `wl_surface` cleanly before `_exit`.
-    #[cfg(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+    #[cfg(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
     fn release_wayland_surface(&mut self) {}
     /// The close about to come ends the app (`Host::close`).
     fn closing_ends_app(&mut self) {}
@@ -366,7 +366,7 @@ use super::*;
 }
 
 /// Snapshot of a host's parked `(Arc<Gpu>, Renderer)` slot for multi-window reconciliation.
-#[cfg(not(any(target_os = "macos", target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "macos", target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[doc(hidden)] pub struct ParkedGpuInfo {
     /// Raw pointer identity of the parked `Arc<Gpu>`.
@@ -397,7 +397,7 @@ impl WakeGate {
     }
 
     /// Returns whether a coalesced wake is currently in flight (sent and not yet cleared).
-    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "android"), allow(dead_code))]
+    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"), allow(dead_code))]
     #[doc(hidden)] pub fn is_pending(&self) -> bool {
         self.pending.load(Ordering::Acquire)
     }

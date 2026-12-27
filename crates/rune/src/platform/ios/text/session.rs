@@ -141,7 +141,7 @@ pub(crate) struct ActiveSession {
 impl ActiveSession {
     /// Takes the pre-reconcile shadow document snapshot recorded before
     /// [`SessionEffect::NotifyDocumentChanged`], if any.
-    #[cfg_attr(not(any(target_os = "ios", test)), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "ios", target_os = "tvos", test)), allow(dead_code))]
     pub(crate) fn take_prev_doc(&self) -> Option<TextDoc> {
         self.prev_doc.borrow_mut().take()
     }
@@ -154,7 +154,7 @@ impl ActiveSession {
         }
     }
 
-    #[cfg_attr(not(any(target_os = "ios", test)), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "ios", target_os = "tvos", test)), allow(dead_code))]
     pub(crate) fn first_rect_for_range(&self, start_u16: usize, end_u16: usize) -> [f32; 4] {
         match &self.lines_lazy {
             Some(lazy) => lazy.first_rect_for_range(&self.doc, self.caret_rect, start_u16, end_u16),
@@ -162,7 +162,7 @@ impl ActiveSession {
         }
     }
 
-    #[cfg_attr(not(any(target_os = "ios", test)), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "ios", target_os = "tvos", test)), allow(dead_code))]
     pub(crate) fn caret_rect_for_position(&self, pos_u16: usize) -> [f32; 4] {
         match &self.lines_lazy {
             Some(lazy) => lazy.caret_rect_for_position(&self.doc, self.caret_rect, pos_u16),
@@ -170,7 +170,7 @@ impl ActiveSession {
         }
     }
 
-    #[cfg_attr(not(any(target_os = "ios", test)), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "ios", target_os = "tvos", test)), allow(dead_code))]
     pub(crate) fn selection_rects_for_range(&self, start_u16: usize, end_u16: usize) -> Vec<SelectionRect> {
         match &self.lines_lazy {
             Some(lazy) => lazy.selection_rects_for_range(&self.doc, start_u16, end_u16),
@@ -178,7 +178,7 @@ impl ActiveSession {
         }
     }
 
-    #[cfg_attr(not(any(target_os = "ios", test)), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "ios", target_os = "tvos", test)), allow(dead_code))]
     pub(crate) fn closest_position_to_point(&self, point: (f32, f32), clamp_range: Option<(usize, usize)>) -> usize {
         match &self.lines_lazy {
             Some(lazy) => lazy.closest_position_to_point(&self.doc, point, clamp_range),
@@ -186,7 +186,7 @@ impl ActiveSession {
         }
     }
 
-    #[cfg_attr(not(any(target_os = "ios", test)), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "ios", target_os = "tvos", test)), allow(dead_code))]
     pub(crate) fn character_range_at_point(&self, point: (f32, f32)) -> Option<(usize, usize)> {
         match &self.lines_lazy {
             Some(lazy) => lazy.character_range_at_point(&self.doc, point),
@@ -208,7 +208,7 @@ impl ActiveSession {
         self.lines_lazy.as_ref().map_or(self.lines.as_ptr() as usize, LazyFieldLines::identity_ptr)
     }
 
-    #[cfg_attr(not(any(target_os = "ios", test)), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "ios", target_os = "tvos", test)), allow(dead_code))]
     #[inline]
     pub(crate) fn needs_layout_rebind(&self) -> bool {
         self.lines_lazy.as_ref().is_some_and(LazyFieldLines::needs_layout_rebind)
@@ -399,21 +399,21 @@ fn doc_kind_for(target: &KeyboardTarget, traits: TextTraits) -> DocKind {
 impl SessionManager {
     /// Returns the active session, if any.
     #[inline]
-    #[cfg_attr(not(any(target_os = "ios", test)), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "ios", target_os = "tvos", test)), allow(dead_code))]
     pub(crate) fn active(&self) -> Option<&ActiveSession> {
         self.active.as_ref()
     }
 
     /// Returns the active session only if its id matches `id` (rejecting retired responders).
     #[inline]
-    #[cfg_attr(not(any(target_os = "ios", test)), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "ios", target_os = "tvos", test)), allow(dead_code))]
     pub(crate) fn active_for(&self, id: SessionId) -> Option<&ActiveSession> {
         self.active.as_ref().filter(|s| s.id == id)
     }
 
     /// Detaches any weak layout handle held by the active lazy session so `Rc::weak_count` stays
     /// zero across a runtime frame step (allowing in-place fill and eviction).
-    #[cfg_attr(not(any(target_os = "ios", test)), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "ios", target_os = "tvos", test)), allow(dead_code))]
     #[inline]
     pub(crate) fn detach_layout_refs(&self) {
         if let Some(lazy) = self.active.as_ref().and_then(|s| s.lines_lazy.as_ref()) {
@@ -423,7 +423,7 @@ impl SessionManager {
 
     /// Re-attaches the active lazy session's weak layout handle from `rt` when stamp and exact
     /// display bytes still match (used when a query runs after a skipped frame).
-    #[cfg_attr(not(any(target_os = "ios", test)), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "ios", target_os = "tvos", test)), allow(dead_code))]
     pub(crate) fn rebind_active_from(&self, id: SessionId, rt: &RuntimeCore) {
         if let Some(lazy) = self.active_for(id).and_then(|s| s.lines_lazy.as_ref())
             && lazy.needs_layout_rebind()
@@ -604,7 +604,7 @@ impl SessionManager {
 
     /// Closes any active session (on `WindowDetached` or `Destroy`), returning retirement effects
     /// and any closed target.
-    #[cfg_attr(not(target_os = "ios"), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "ios", target_os = "tvos")), allow(dead_code))]
     pub(crate) fn close_all(&mut self) -> SyncOutput {
         let mut out = SyncOutput::default();
         if let Some(old) = self.active.take() {
@@ -666,7 +666,7 @@ impl SessionManager {
 
     /// Dismisses the active soft-keyboard responder without retiring the session (triggered by a
     /// scroll viewport's `KeyboardDismissMode::OnDrag` or `Interactive` gesture).
-    #[cfg_attr(not(any(target_os = "ios", test)), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "ios", target_os = "tvos", test)), allow(dead_code))]
     pub(crate) fn dismiss_active(&mut self) -> Option<SessionEffect> {
         let cur = self.active.as_mut()?;
         if cur.responder != ResponderState::Active {

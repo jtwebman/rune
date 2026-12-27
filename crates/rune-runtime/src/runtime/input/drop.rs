@@ -360,7 +360,7 @@ impl RuntimeCore {
     /// Reuses the cached frame `feedback` (including any `Tx::set_drop_operation` override) when
     /// it matches the current position, metadata, and commit; otherwise evaluates the hit chain
     /// and `El::drop_feedback` immediately.
-    #[cfg(any(target_os = "ios", any(test, feature = "test-helpers")))]
+    #[cfg(any(target_os = "ios", target_os = "tvos", any(test, feature = "test-helpers")))]
     #[doc(hidden)] pub fn evaluate_drop_operation(&self, app: &dyn ViewDriver) -> Option<DragOperation> {
         let over = self.pointer.file_drag.over.as_ref()?;
         if let Some(fb) = &over.feedback
@@ -404,7 +404,7 @@ impl RuntimeCore {
     #[doc(hidden)] pub fn set_has_on_file_drag(&mut self, on: bool) { self.pointer.file_drag.has_window_hook = on; }
 
     /// Returns `(has_file_targets, has_text_targets)` for the live, allowed view tree.
-    #[cfg_attr(not(any(any(test, feature = "test-helpers"), target_os = "ios", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(any(test, feature = "test-helpers"), target_os = "ios", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
     #[doc(hidden)] pub fn drop_target_kinds(&self) -> (bool, bool) {
         let mut files = self.pointer.file_drag.has_window_hook;
         let mut text = false;
@@ -424,7 +424,7 @@ impl RuntimeCore {
         (files, text)
     }
 
-    #[cfg_attr(not(any(any(test, feature = "test-helpers"), target_os = "ios", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(any(test, feature = "test-helpers"), target_os = "ios", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
     #[doc(hidden)] pub fn has_drop_targets(&self) -> bool {
         let (files, text) = self.drop_target_kinds();
         files || text

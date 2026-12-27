@@ -252,7 +252,7 @@ fn surface_renderer_shares_cache_between_prepare_and_surface_texture() {
     assert_eq!(renderer.cached_import_count(), 0);
 }
 
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(target_vendor = "apple")]
 #[test]
 fn surface_importer_imports_macos_iosurface_pixel_buffer_zero_copy() {
     let Some(gpu) = Gpu::headless_wgpu() else { return };

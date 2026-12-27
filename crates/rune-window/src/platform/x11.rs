@@ -10,9 +10,9 @@ use crate::window::{Window, WindowAttributes, WindowLevel};
 
 macro_rules! if_x11 {
     ($then:expr, else $fallback:expr) => {{
-        #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android", target_os = "redox")), feature = "x11"))]
+        #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android", target_os = "redox")), feature = "x11"))]
         { $then }
-        #[cfg(not(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android", target_os = "redox")), feature = "x11")))]
+        #[cfg(not(all(unix, not(any(target_vendor = "apple", target_os = "android", target_os = "redox")), feature = "x11")))]
         { $fallback }
     }};
 }
@@ -24,7 +24,7 @@ pub(crate) use super::x11_dnd::{
     pack_dnd_drop_root, plan_dnd_enter_cleanup, unpack_dnd_drop_root,
 };
 
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android", target_os = "redox")), feature = "x11"))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android", target_os = "redox")), feature = "x11"))]
 use crate::unix::x11::{X11Window, connection::XConnection, ops as x11_ops};
 
 /// X11 visual identifier (`VisualID`).
@@ -40,7 +40,7 @@ pub type XWindow = u32;
 /// even if another `X11EventLoop` is constructed later.
 #[derive(Clone)]
 pub struct X11ConnectionHandle {
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android", target_os = "redox")), feature = "x11"))]
+    #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android", target_os = "redox")), feature = "x11"))]
     xconn: std::sync::Arc<XConnection>,
 }
 
@@ -184,7 +184,7 @@ impl WindowAttributesExtX11 for WindowAttributes {
     fn with_embed_parent_window(mut self, parent_window_id: XWindow) -> Self { self.x11.embed_parent_window = Some(parent_window_id); self }
 }
 
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android", target_os = "redox")), feature = "x11"))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android", target_os = "redox")), feature = "x11"))]
 #[inline]
 fn as_x11_window(window: &Window) -> Option<&X11Window> {
     window.inner.as_x11()
@@ -404,8 +404,7 @@ pub fn x11_xsettings_and_resources(screen: Option<usize>) -> Option<(Option<Vec<
     not(all(
         unix,
         not(any(
-            target_os = "macos",
-            target_os = "ios",
+            target_vendor = "apple",
             target_os = "android",
             target_os = "redox",
         )),

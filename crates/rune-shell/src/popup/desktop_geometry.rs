@@ -28,12 +28,12 @@ impl DesktopPhysicalRect {
         }
     }
 
-    #[cfg(any(test, feature = "test-hooks", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11")))]
+    #[cfg(any(test, feature = "test-hooks", all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11")))]
     #[doc(hidden)] pub const fn right(self) -> i64 {
         self.x as i64 + self.width as i64
     }
 
-    #[cfg(any(test, feature = "test-hooks", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11")))]
+    #[cfg(any(test, feature = "test-hooks", all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11")))]
     #[doc(hidden)] pub const fn bottom(self) -> i64 {
         self.y as i64 + self.height as i64
     }
@@ -172,7 +172,7 @@ impl DesktopWorkArea {
 /// Computes physical surface pixel dimensions for a popup whose logical card size is
 /// `(logical_w, logical_h)` with symmetric logical `effective_bleed`, matching
 /// [`expand_physical_rect_for_shadow`].
-#[cfg_attr(not(any(target_os = "windows", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))), allow(dead_code))]
+#[cfg_attr(not(any(target_os = "windows", all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))), allow(dead_code))]
 #[doc(hidden)] pub fn surface_physical_size(
     logical_w: f32,
     logical_h: f32,

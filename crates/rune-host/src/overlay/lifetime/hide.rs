@@ -229,7 +229,7 @@ impl OverlayCore {
         let pending_destroyed = self.cancel_pending_layer();
         let Some(live) = self.surface.live() else { return pending_destroyed };
         #[cfg_attr(
-            not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))),
+            not(all(unix, not(target_vendor = "apple"), not(target_os = "android"))),
             allow(unused_mut)
         )]
         let mut surface_destroyed = pending_destroyed;
@@ -239,7 +239,7 @@ impl OverlayCore {
                     crate::platform::ime::cancel(window);
                     window.set_ime_allowed(false);
                 }
-                #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+                #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
                 if let Some(x11) = &self.x11 { x11.hide(); }
                 #[cfg(target_os = "windows")]
                 {
@@ -257,7 +257,7 @@ impl OverlayCore {
                 #[cfg(not(target_os = "windows"))]
                 window.set_visible(false);
                 // Wayland can't hide a toplevel: it goes with the hide, as a layer surface does.
-                #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+                #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
                 if toplevel::is_toplevel(window) {
                     crate::platform::wayland::pointer::clear_window_focus(window);
                     self.surface.take_live();
@@ -268,7 +268,7 @@ impl OverlayCore {
                     surface_destroyed = true;
                 }
             }
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
             Backing::Layer(_) => {
                 self.wayland_resize.step(sizing::WaylandResizeEvent::Reset);
                 self.staged_layer_deadline = None;
@@ -279,7 +279,7 @@ impl OverlayCore {
                 self.drop_hidden_images(app);
                 surface_destroyed = true;
             }
-            #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+            #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
             Backing::Xwayland(_) => {
                 self.wayland_resize.step(sizing::WaylandResizeEvent::Reset);
                 self.surface.take_live();
@@ -295,7 +295,7 @@ impl OverlayCore {
     /// Drops the last shown frame's `Pixels` references, CPU image atlas pages and GPU image
     /// textures when a Wayland overlay's surface is destroyed on hide. The next show rebuilds
     /// the view and uploads whatever images it still draws.
-    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
     #[doc(hidden)] pub fn drop_hidden_images(&mut self, app: &mut dyn OverlayApp) {
         app.rt_mut().drop_images();
         let dropped_gpu = self.renderer.as_mut().is_some_and(|r| r.clear_images());

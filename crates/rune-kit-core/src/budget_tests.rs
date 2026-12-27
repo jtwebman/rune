@@ -337,9 +337,9 @@ fn wall_clock_trim_unused_evicts_abandoned_at_zero_commit_delta_and_protects_liv
         assert!(per_rt.peek("live_tab").is_some(), "per-runtime current entry must stay warm");
         assert_eq!(per_rt.gauge_bytes(), 256 + per_rt.table_bytes());
 
-        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
         assert_eq!(STALE_WALL_AGE, Duration::from_secs(60));
-        #[cfg(any(target_os = "ios", target_os = "android"))]
+        #[cfg(any(target_os = "ios", target_os = "tvos", target_os = "android"))]
         assert_eq!(STALE_WALL_AGE, Duration::from_secs(15));
 
         // Hit-refresh test: touching at t = 10 s keeps an entry alive past STALE_WALL_AGE + 5 s

@@ -79,7 +79,7 @@ pub const LINUX_GAMMA: [f32; 2] = [1.02, 0.83];
         APPLE.with(|apple| *apple)
     }
     #[cfg(not(all(all(target_arch = "wasm32", target_os = "unknown"), feature = "web-browser")))]
-    { cfg!(any(target_os = "macos", target_os = "ios")) }
+    { cfg!(target_vendor = "apple") }
 }
 
 /// Whether a browser's `navigator` platform is an Apple one: `MacIntel`, `iPhone`, `iPad`,

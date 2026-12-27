@@ -28,7 +28,7 @@ mod linux;
 mod win32;
 
 use std::net::IpAddr;
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 use std::sync::atomic::AtomicU64;
 #[cfg(not(target_arch = "wasm32"))]
 use std::sync::{
@@ -146,7 +146,7 @@ const PACK_KIND_MASK: u32 = 0xF;
 
 /// Unpacks a `u64` produced by [`pack_snapshot`].
 #[cfg_attr(
-    any(target_arch = "wasm32", target_os = "ios", target_os = "android"),
+    any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"),
     allow(dead_code)
 )]
 #[inline]
@@ -740,7 +740,7 @@ fn linux_iface_is_usable(iface: &LinuxIfaceInfo) -> bool {
     NetworkStatus::new(true, expensive, save_data, kind)
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[derive(Default)]
 #[allow(dead_code)] // Variants own RAII platform monitors for their Drop impls.
 #[doc(hidden)] pub enum PlatformNetworkWatch {
@@ -760,7 +760,7 @@ fn linux_iface_is_usable(iface: &LinuxIfaceInfo) -> bool {
 /// or commits a view that reads [`Cx::network_status`](crate::Cx::network_status), caches the
 /// latest observed status atomically for newly opened hosts, and tears down cleanly when no live
 /// host watches network status or when the event loop exits.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[derive(Default)]
 #[doc(hidden)] pub struct NetworkWatch {
     #[doc(hidden)] pub started: bool,
@@ -770,7 +770,7 @@ fn linux_iface_is_usable(iface: &LinuxIfaceInfo) -> bool {
     #[doc(hidden)] pub platform: PlatformNetworkWatch,
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 impl NetworkWatch {
     /// Returns the most recent OS-reported [`NetworkStatus`], if the monitor has reported one.
     #[inline]

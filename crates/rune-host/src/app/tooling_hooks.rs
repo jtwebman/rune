@@ -85,7 +85,7 @@ macro_rules! patched_or_original {
     #[doc(hidden)] pub try_parse_process_split: fn() -> Result<(Args, Vec<String>), StartError>,
 
     #[cfg(all(
-        not(any(target_arch = "wasm32", target_os = "android", target_os = "ios")),
+        not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos")),
         any(feature = "tooling", all(debug_assertions, feature = "devtools"), test, feature = "test-hooks")
     ))]
     #[doc(hidden)] pub run_headless_app: fn(
@@ -257,7 +257,7 @@ fn process_argv() -> Vec<String> {
 }
 
 #[cfg(all(
-    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios")),
+    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos")),
     any(feature = "tooling", all(debug_assertions, feature = "devtools"), test, feature = "test-hooks")
 ))]
 #[inline]
@@ -509,7 +509,7 @@ impl<S: 'static> ErasedPlayground<S> {
 }
 
 #[cfg_attr(
-    any(target_arch = "wasm32", target_os = "android", target_os = "ios"),
+    any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"),
     allow(dead_code)
 )]
 fn apply_prefer(prefer: PreferPrefs, rt: &mut RuntimeCore) {
@@ -679,7 +679,7 @@ impl Args {
     }
 
     #[cfg_attr(
-        any(target_arch = "wasm32", target_os = "android", target_os = "ios"),
+        any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"),
         allow(dead_code)
     )]
     #[doc(hidden)] pub fn apply_accessibility_preferences(&self, rt: &mut RuntimeCore) {

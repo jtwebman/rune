@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::sync::{Arc, Mutex, OnceLock};
 
 use crate::Click;
-#[cfg(any(target_os = "ios", test))]
+#[cfg(any(target_os = "ios", target_os = "tvos", test))]
 use crate::ios_format;
 
 /// Shared rather than owned, so a click takes its handler out from under the lock instead of
@@ -17,7 +17,7 @@ pub(super) fn handler() -> &'static Mutex<Option<Handler>> {
     HANDLER.get_or_init(|| Mutex::new(None))
 }
 
-#[cfg(any(target_os = "ios", test))]
+#[cfg(any(target_os = "ios", target_os = "tvos", test))]
 pub(super) fn pending() -> &'static Mutex<ios_format::ClickInbox> {
     static PENDING: OnceLock<Mutex<ios_format::ClickInbox>> = OnceLock::new();
     PENDING.get_or_init(|| Mutex::new(ios_format::ClickInbox::default()))
@@ -26,7 +26,7 @@ pub(super) fn pending() -> &'static Mutex<ios_format::ClickInbox> {
 /// Runs `f`, which a platform callback calls, catching a panic so it never unwinds through the
 /// foreign frame that delivered the click; `on_panic` stands in for its answer. `what` names the
 /// callback in the one line written to stderr.
-#[cfg_attr(not(any(target_os = "android", target_os = "ios", target_os = "linux", target_os = "macos", target_os = "windows", all(target_arch = "wasm32", target_os = "unknown"))), allow(dead_code))]
+#[cfg_attr(not(any(target_os = "android", target_os = "ios", target_os = "tvos", target_os = "linux", target_os = "macos", target_os = "windows", all(target_arch = "wasm32", target_os = "unknown"))), allow(dead_code))]
 pub(super) fn caught<T>(what: &str, on_panic: T, f: impl FnOnce() -> T) -> T {
     match std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)) {
         Ok(value) => value,
@@ -37,7 +37,7 @@ pub(super) fn caught<T>(what: &str, on_panic: T, f: impl FnOnce() -> T) -> T {
     }
 }
 
-#[cfg_attr(not(any(target_os = "android", target_os = "ios", target_os = "linux", target_os = "macos", target_os = "windows", all(target_arch = "wasm32", target_os = "unknown"))), allow(dead_code))]
+#[cfg_attr(not(any(target_os = "android", target_os = "ios", target_os = "tvos", target_os = "linux", target_os = "macos", target_os = "windows", all(target_arch = "wasm32", target_os = "unknown"))), allow(dead_code))]
 pub(super) fn deliver(click: Click) {
     // Cloned out and the guard dropped before the handler runs: a handler that calls `on_click`
     // (or anything else that takes this lock) would otherwise wait on the lock this thread holds.
@@ -52,7 +52,7 @@ pub(super) fn deliver(click: Click) {
 /// Delivers `click` immediately when a handler is registered, or buffers it in FIFO order until
 /// `on_click` runs. Always acquires `handler()` before `pending()` (matching `on_click`) so a
 /// tap racing with `on_click` is never lost and never deadlocks.
-#[cfg(any(target_os = "ios", test))]
+#[cfg(any(target_os = "ios", target_os = "tvos", test))]
 pub(super) fn deliver_or_buffer(click: Click, dedup_key: Option<String>) {
     let target = {
         let h = handler().lock().unwrap_or_else(|e| e.into_inner());

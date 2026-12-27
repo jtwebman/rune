@@ -24,12 +24,12 @@ use crate::sync::lock_unpoisoned;
 #[doc(hidden)] pub mod apple;
 
 /// `App::on_remote_notification_token`'s hook.
-#[cfg_attr(not(any(target_os = "ios", target_os = "macos", test, feature = "test-hooks")), allow(dead_code))]
+#[cfg_attr(not(any(target_vendor = "apple", test, feature = "test-hooks")), allow(dead_code))]
 #[doc(hidden)] pub type OnRemoteNotificationToken<S> =
     Box<dyn Fn(&mut S, Result<Vec<u8>, String>, &mut Tx)>;
 
 /// `App::on_remote_notification`'s hook.
-#[cfg_attr(not(any(target_os = "ios", target_os = "macos", test, feature = "test-hooks")), allow(dead_code))]
+#[cfg_attr(not(any(target_vendor = "apple", test, feature = "test-hooks")), allow(dead_code))]
 #[doc(hidden)] pub type OnRemoteNotification<S> =
     Box<dyn Fn(&mut S, String, RemoteNotificationCompletion, &mut Tx)>;
 
@@ -52,7 +52,7 @@ pub enum RemoteNotificationFetchResult {
 
 impl RemoteNotificationFetchResult {
     /// UIKit's raw `UIBackgroundFetchResult` (`NSUInteger`) value.
-    #[cfg_attr(not(any(target_os = "ios", target_os = "macos", test, feature = "test-hooks")), allow(dead_code))]
+    #[cfg_attr(not(any(target_vendor = "apple", test, feature = "test-hooks")), allow(dead_code))]
     #[inline]
     #[doc(hidden)] pub const fn to_raw_uikit(self) -> usize {
         match self {
@@ -80,7 +80,7 @@ pub struct RemoteNotificationCompletion {
 
 impl RemoteNotificationCompletion {
     /// Creates a completion token backed by `on_complete`, which runs at most once.
-    #[cfg_attr(not(any(target_os = "ios", target_os = "macos", test, feature = "test-hooks")), allow(dead_code))]
+    #[cfg_attr(not(any(target_vendor = "apple", test, feature = "test-hooks")), allow(dead_code))]
     #[inline]
     #[doc(hidden)] pub fn new(
         on_complete: impl FnOnce(RemoteNotificationFetchResult) + Send + 'static,
@@ -88,7 +88,7 @@ impl RemoteNotificationCompletion {
         Self::from_boxed(Box::new(on_complete))
     }
 
-    #[cfg_attr(not(any(target_os = "ios", target_os = "macos", test, feature = "test-hooks")), allow(dead_code))]
+    #[cfg_attr(not(any(target_vendor = "apple", test, feature = "test-hooks")), allow(dead_code))]
     #[inline(never)]
     fn from_boxed(on_complete: FetchCallback) -> Self {
         Self {
@@ -98,7 +98,7 @@ impl RemoteNotificationCompletion {
 
     /// Creates a no-op completion token (used on macOS, where AppKit has no fetch-completion handler,
     /// and when UIKit passes a null handler pointer).
-    #[cfg_attr(not(any(target_os = "ios", target_os = "macos", test, feature = "test-hooks")), allow(dead_code))]
+    #[cfg_attr(not(any(target_vendor = "apple", test, feature = "test-hooks")), allow(dead_code))]
     #[doc(hidden)] pub fn noop() -> Self {
         Self {
             on_complete: Mutex::new(None),
@@ -136,23 +136,23 @@ impl fmt::Debug for RemoteNotificationCompletion {
 
 /// Incoming silent / background push payload (JSON-serialized `userInfo`) paired with its linear
 /// completion token.
-#[cfg_attr(not(any(target_os = "ios", target_os = "macos", test, feature = "test-hooks")), allow(dead_code))]
+#[cfg_attr(not(any(target_vendor = "apple", test, feature = "test-hooks")), allow(dead_code))]
 #[doc(hidden)] pub struct IncomingRemoteNotification {
     #[doc(hidden)] pub user_info_json: String,
     #[doc(hidden)] pub completion: RemoteNotificationCompletion,
 }
 
-#[cfg_attr(not(any(target_os = "ios", target_os = "macos", test, feature = "test-hooks")), allow(dead_code))]
+#[cfg_attr(not(any(target_vendor = "apple", test, feature = "test-hooks")), allow(dead_code))]
 #[doc(hidden)] pub type Sink<T> = Arc<dyn Fn(T) + Send + Sync>;
 
-#[cfg_attr(not(any(target_os = "ios", target_os = "macos", test, feature = "test-hooks")), allow(dead_code))]
+#[cfg_attr(not(any(target_vendor = "apple", test, feature = "test-hooks")), allow(dead_code))]
 #[doc(hidden)] pub enum ChannelState<T> {
     Buffering(Vec<T>),
     Listening(Vec<(u64, Sink<T>)>),
     Closed,
 }
 
-#[cfg_attr(not(any(target_os = "ios", target_os = "macos", test, feature = "test-hooks")), allow(dead_code))]
+#[cfg_attr(not(any(target_vendor = "apple", test, feature = "test-hooks")), allow(dead_code))]
 #[doc(hidden)] pub struct ChannelInner<T> {
     state: ChannelState<T>,
     next: u64,
@@ -162,12 +162,12 @@ impl fmt::Debug for RemoteNotificationCompletion {
 ///
 /// Self-contained three-state funnel matching `open_url::incoming::ColdLaunchInbox` (with unit
 /// filter and infallible attach) so `app::remote_notification` does not depend on `open_url`.
-#[cfg_attr(not(any(target_os = "ios", target_os = "macos", test, feature = "test-hooks")), allow(dead_code))]
+#[cfg_attr(not(any(target_vendor = "apple", test, feature = "test-hooks")), allow(dead_code))]
 #[doc(hidden)] pub struct Channel<T: Send + 'static> {
     inner: Mutex<ChannelInner<T>>,
 }
 
-#[cfg_attr(not(any(target_os = "ios", target_os = "macos", test, feature = "test-hooks")), allow(dead_code))]
+#[cfg_attr(not(any(target_vendor = "apple", test, feature = "test-hooks")), allow(dead_code))]
 impl<T: Send + 'static> Channel<T> {
     #[doc(hidden)] pub const fn new() -> Self {
         Self {
@@ -253,7 +253,7 @@ impl<T: Send + 'static> Channel<T> {
 }
 
 /// Subscription guard removing a host's listener on drop so the next listening host takes over.
-#[cfg_attr(not(any(target_os = "ios", target_os = "macos", test, feature = "test-hooks")), allow(dead_code))]
+#[cfg_attr(not(any(target_vendor = "apple", test, feature = "test-hooks")), allow(dead_code))]
 #[doc(hidden)] pub struct ChannelGuard<T: Send + 'static> {
     channel: &'static Channel<T>,
     id: u64,
@@ -276,7 +276,7 @@ impl<T: Send + 'static> Drop for ChannelGuard<T> {
 }
 
 /// Non-generic queue and subscription owner shared across all `RemoteNotificationHost<S>`.
-#[cfg_attr(not(any(target_os = "ios", target_os = "macos", test, feature = "test-hooks")), allow(dead_code))]
+#[cfg_attr(not(any(target_vendor = "apple", test, feature = "test-hooks")), allow(dead_code))]
 #[doc(hidden)] pub struct RemoteNotificationQueues {
     pending_tokens: Arc<Mutex<VecDeque<Result<Vec<u8>, String>>>>,
     pending_notifications: Arc<Mutex<VecDeque<IncomingRemoteNotification>>>,
@@ -284,7 +284,7 @@ impl<T: Send + 'static> Drop for ChannelGuard<T> {
     notification_guard: Option<ChannelGuard<IncomingRemoteNotification>>,
 }
 
-#[cfg_attr(not(any(target_os = "ios", target_os = "macos", test, feature = "test-hooks")), allow(dead_code))]
+#[cfg_attr(not(any(target_vendor = "apple", test, feature = "test-hooks")), allow(dead_code))]
 impl RemoteNotificationQueues {
     #[inline(never)]
     fn subscribe(
@@ -355,17 +355,17 @@ impl RemoteNotificationQueues {
 
 
 /// Per-host owner of `App`'s remote-notification hooks, pending FIFO queues, and channel guards.
-#[cfg_attr(not(any(target_os = "ios", target_os = "macos", test, feature = "test-hooks")), allow(dead_code))]
+#[cfg_attr(not(any(target_vendor = "apple", test, feature = "test-hooks")), allow(dead_code))]
 #[doc(hidden)] pub struct RemoteNotificationHost<S: 'static> {
     on_token: Option<OnRemoteNotificationToken<S>>,
     on_notification: Option<OnRemoteNotification<S>>,
     queues: RemoteNotificationQueues,
 }
 
-#[cfg_attr(not(any(target_os = "ios", target_os = "macos", test, feature = "test-hooks")), allow(dead_code))]
+#[cfg_attr(not(any(target_vendor = "apple", test, feature = "test-hooks")), allow(dead_code))]
 impl<S: 'static> RemoteNotificationHost<S> {
     /// Extracts remote-notification hooks from `app` and subscribes them to the process channels.
-    #[cfg(any(target_os = "ios", target_os = "macos"))]
+    #[cfg(target_vendor = "apple")]
     #[doc(hidden)] pub fn from_app(app: &mut App<S>) -> Self {
         Self::from_app_with_channels(app, &TOKEN_CHANNEL, &NOTIFICATION_CHANNEL)
     }
@@ -427,7 +427,7 @@ impl<S: 'static> RemoteNotificationHost<S> {
 
     /// Like [`Self::drain`], dispatching against a desktop [`HostRuntime`](crate::app::shared_runtime::HostRuntime)
     /// and invoking `after` after each callback.
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     #[doc(hidden)] pub fn drain_host(
         &self,
         rt: &mut crate::app::shared_runtime::HostRuntime<S>,
@@ -467,13 +467,13 @@ impl<S: 'static> Drop for RemoteNotificationHost<S> {
     }
 }
 
-#[cfg(any(target_os = "ios", target_os = "macos"))]
+#[cfg(target_vendor = "apple")]
 static TOKEN_CHANNEL: Channel<Result<Vec<u8>, String>> = Channel::new();
-#[cfg(any(target_os = "ios", target_os = "macos"))]
+#[cfg(target_vendor = "apple")]
 static NOTIFICATION_CHANNEL: Channel<IncomingRemoteNotification> = Channel::new();
 
 /// Arms launch-time buffering before `UIApplicationMain` (iOS) or `NSApplication.run` (macOS).
-#[cfg(any(target_os = "ios", target_os = "macos"))]
+#[cfg(target_vendor = "apple")]
 #[doc(hidden)] pub fn prepare() {
     TOKEN_CHANNEL.prepare();
     NOTIFICATION_CHANNEL.prepare();
@@ -481,21 +481,21 @@ static NOTIFICATION_CHANNEL: Channel<IncomingRemoteNotification> = Channel::new(
 
 /// Stops launch-time buffering once the root iOS window or scene has started, completing any
 /// unconsumed silent pushes with [`RemoteNotificationFetchResult::NoData`].
-#[cfg(any(target_os = "ios", target_os = "macos"))]
+#[cfg(target_vendor = "apple")]
 #[doc(hidden)] pub fn settle() {
     TOKEN_CHANNEL.settle();
     NOTIFICATION_CHANNEL.settle();
 }
 
 /// Delivers or buffers an APNs device token or registration error on iOS.
-#[cfg(any(target_os = "ios", target_os = "macos"))]
+#[cfg(target_vendor = "apple")]
 #[doc(hidden)] pub fn try_receive_token(result: Result<Vec<u8>, String>) -> bool {
     TOKEN_CHANNEL.try_receive(result)
 }
 
 /// Delivers or buffers a silent / background remote notification on iOS. If dropped, `completion`
 /// runs synchronously with [`RemoteNotificationFetchResult::NoData`].
-#[cfg(any(target_os = "ios", target_os = "macos"))]
+#[cfg(target_vendor = "apple")]
 #[doc(hidden)] pub fn try_receive_notification(
     user_info_json: String,
     completion: RemoteNotificationCompletion,

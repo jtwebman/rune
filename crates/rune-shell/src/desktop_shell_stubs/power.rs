@@ -15,11 +15,11 @@ pub fn system_idle_time() -> Option<Duration> {
 #[allow(unused_imports)]
 #[doc(hidden)] pub use crate::app::OnPower;
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[derive(Default)]
 #[doc(hidden)] pub struct PowerWatch;
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 impl PowerWatch {
     #[inline(always)]
     #[doc(hidden)] pub fn sync(

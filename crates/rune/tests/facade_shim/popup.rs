@@ -87,7 +87,7 @@ pub mod macos {
         mod tests;
     }
 }
-#[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+#[cfg(any(test, all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
 #[doc(hidden)]
 #[path = "../../src/popup"]
 pub mod wayland {
@@ -103,8 +103,7 @@ pub mod wayland {
     mod surface_tests;
     #[cfg(all(
         unix,
-        not(target_os = "macos"),
-        not(target_os = "ios"),
+        not(target_vendor = "apple"),
         not(target_os = "android")
     ))]
     #[doc(hidden)]
@@ -324,7 +323,7 @@ pub mod win32 {
         mod tests;
     }
 }
-#[cfg(any(test, all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11")))]
+#[cfg(any(test, all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11")))]
 #[doc(hidden)]
 #[path = "../../src/popup"]
 pub mod x11 {

@@ -9,14 +9,14 @@ use crate::time::Instant;
 
 /// Fallback timeout for an in-flight `xdg_activation_token_v1` request when a compositor
 /// advertises `xdg_activation_v1` but never sends `xdg_activation_token_v1.done`.
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
 #[doc(hidden)] pub const TIMEOUT: Duration = Duration::from_secs(2);
 
 /// An input or focus event on a layer surface that may supply the
 /// `xdg_activation_token_v1.set_serial` serial. Per `xdg-activation-v1`, compositors validate
 /// tokens against the seat and serial of the triggering pointer button, key press, touch down, or
 /// keyboard focus enter on the requesting surface.
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[doc(hidden)] pub enum InputEvent {
     /// `wl_pointer.button` (`inside`: pointer is over our surface; `pressed`: press, not release).
@@ -32,7 +32,7 @@ use crate::time::Instant;
 }
 
 /// The latest valid activating input serial received on a layer surface.
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[doc(hidden)] pub enum InputSerial {
     #[default]
@@ -40,7 +40,7 @@ use crate::time::Instant;
     Recorded(u32),
 }
 
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
 impl InputSerial {
     #[doc(hidden)] pub fn step(&mut self, event: InputEvent) {
         match event {
@@ -65,7 +65,7 @@ impl InputSerial {
 }
 
 /// Result of flushing a newly committed `xdg_activation_token_v1` request without blocking.
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[doc(hidden)] pub enum StartFlush {
     /// Flushed to the socket (or temporarily `WouldBlock`, which flushes on a later turn).
@@ -78,7 +78,7 @@ impl InputSerial {
 /// (`get_activation_token`, optional `set_serial`, `set_surface`, `commit`, non-blocking
 /// `flush_start`, and teardown `drain_pending`, `destroy_token`, `destroy_activation`,
 /// `drain_pending`, `flush`) is verified on every host without blocking roundtrips.
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
 #[doc(hidden)] pub trait Wire {
     fn get_activation_token(&mut self);
     fn set_serial(&mut self, serial: u32);
@@ -95,7 +95,7 @@ impl InputSerial {
 /// blocking in a compositor roundtrip. Returns `true` when the request is in flight awaiting
 /// `done`, or `false` (cleaning up proxies on fatal flush error) when `closed` is true or the
 /// display connection failed.
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
 #[doc(hidden)] pub fn begin_request(wire: &mut impl Wire, serial: Option<u32>, closed: bool) -> bool {
     if closed { return false; }
     wire.get_activation_token();
@@ -116,7 +116,7 @@ impl InputSerial {
 /// Tears down an `xdg_activation_v1` request after `done`, fatal error, timeout, or drop: drains
 /// pending events before and after destroying proxies so no `QueueHandle` cycle remains, then
 /// flushes the destroys best-effort.
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
 #[doc(hidden)] pub fn finish_request(wire: &mut impl Wire) {
     wire.drain_pending();
     wire.destroy_token();
@@ -126,7 +126,7 @@ impl InputSerial {
 }
 
 /// Result of one non-blocking poll of an in-flight `xdg_activation_token_v1`.
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[doc(hidden)] pub enum TokenPoll {
     /// Still waiting for the compositor's `xdg_activation_token_v1.done`.
@@ -137,7 +137,7 @@ impl InputSerial {
 }
 
 /// Lifecycle state of one committed, in-flight `xdg_activation_token_v1` request.
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[doc(hidden)] pub enum State {
     /// Committed on the Wayland wire; waiting for `done` until `deadline`.
@@ -146,7 +146,7 @@ impl InputSerial {
     Finished,
 }
 
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
 impl State {
     #[doc(hidden)] pub fn is_pending(self) -> bool {
         matches!(self, Self::Pending { .. })
@@ -161,7 +161,7 @@ impl State {
 }
 
 /// Inputs to [`step`] for one in-flight activation token request.
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[doc(hidden)] pub enum Event {
     /// Compositor delivered `xdg_activation_token_v1.done { token }`.
@@ -175,7 +175,7 @@ impl State {
 }
 
 /// Effect emitted when an in-flight activation token finishes.
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[doc(hidden)] pub enum Effect {
     /// Tear down the Wayland proxies and invoke the caller's callback once with this answer.
@@ -184,7 +184,7 @@ impl State {
 
 /// Advances one in-flight activation token's state machine. Guarantees at most one
 /// [`Effect::Complete`].
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
 #[doc(hidden)] pub fn step(state: &mut State, event: Event) -> Effects<Effect> {
     match (*state, event) {
         (State::Finished, _) => Effects::none(),

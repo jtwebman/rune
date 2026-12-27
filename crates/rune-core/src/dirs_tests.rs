@@ -211,7 +211,7 @@ fn app_dirs_resolves_for_the_current_platform() {
         assert_eq!(AppDirs::from_env("com.example.notes", env_map(&[("HOME", "/h")])), None);
     }
 
-    #[cfg(all(not(all(target_arch = "wasm32", target_os = "unknown")), any(target_os = "macos", target_os = "ios")))]
+    #[cfg(all(not(all(target_arch = "wasm32", target_os = "unknown")), target_vendor = "apple"))]
     {
         assert_eq!(AppDirs::from_env("com.example.notes", env_map(&[])), None);
         let dirs = AppDirs::from_env("com.example.notes", env_map(&[("HOME", "/h")]))
@@ -294,7 +294,7 @@ fn app_dirs_resolves_for_the_current_platform() {
         assert_eq!(rooted.cache(), PathBuf::from(ABS_ROOT).join("cache").join("com.example.notes"));
     }
 
-    #[cfg(all(not(all(target_arch = "wasm32", target_os = "unknown")), not(any(target_os = "macos", target_os = "ios", target_os = "windows", target_os = "android"))))]
+    #[cfg(all(not(all(target_arch = "wasm32", target_os = "unknown")), not(any(target_vendor = "apple", target_os = "windows", target_os = "android"))))]
     {
         assert_eq!(AppDirs::from_env("com.example.notes", env_map(&[])), None);
         let dirs = AppDirs::from_env("com.example.notes", env_map(&[("HOME", "/h")]))

@@ -10,7 +10,7 @@ use crate::PressActivation;
 #[allow(unused_imports)]
 #[doc(hidden)] pub use rune_core::input_scope::press_activation::Scope;
 #[cfg_attr(
-    all(not(any(test, feature = "test-hooks")), any(target_arch = "wasm32", target_os = "ios", target_os = "android")),
+    all(not(any(test, feature = "test-hooks")), any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")),
     allow(unused_imports)
 )]
 #[doc(hidden)] pub use rune_core::input_scope::press_activation::scope;
@@ -18,7 +18,7 @@ use crate::PressActivation;
 
 /// Queries the host platform for whether the mouse-down event currently being dispatched on
 /// `window` brought that window to the front.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[inline]
 #[doc(hidden)] pub fn for_window(window: &winit::window::Window) -> PlatformActivation {
     #[cfg(target_os = "windows")]

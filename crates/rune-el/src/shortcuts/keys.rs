@@ -211,10 +211,10 @@ impl Shortcut {
     pub fn from_physical_key(key: PhysicalKeyCode, mods: crate::Mods) -> Result<Self, ShortcutError> {
         name(key).ok_or_else(|| ShortcutError::InvalidAccelerator(format!("{key:?}")))?;
         let mut bits = 0;
-        if mods.ctrl || (!cfg!(any(target_os = "macos", target_os = "ios")) && mods.cmd) { bits |= CTRL; }
+        if mods.ctrl || (!cfg!(target_vendor = "apple") && mods.cmd) { bits |= CTRL; }
         if mods.alt { bits |= ALT; }
         if mods.shift { bits |= SHIFT; }
-        if mods.logo || (cfg!(any(target_os = "macos", target_os = "ios")) && mods.cmd) { bits |= SUPER; }
+        if mods.logo || (cfg!(target_vendor = "apple") && mods.cmd) { bits |= SUPER; }
         Ok(Self { key, mods: bits })
     }
 
@@ -240,13 +240,13 @@ impl Shortcut {
     #[cold]
     #[inline(never)]
     fn needs_modifier(&self) -> ShortcutError {
-        let names = if cfg!(any(target_os = "macos", target_os = "ios")) { "⌘, ⌃ or ⌥" } else { "Ctrl, Alt or Super" };
+        let names = if cfg!(target_vendor = "apple") { "⌘, ⌃ or ⌥" } else { "Ctrl, Alt or Super" };
         ShortcutError::InvalidAccelerator(format!("{self} needs {names}"))
     }
 
     pub fn modifiers(&self) -> crate::Mods {
         crate::Mods { ctrl: self.mods & CTRL != 0, alt: self.mods & ALT != 0, shift: self.mods & SHIFT != 0,
-            logo: self.mods & SUPER != 0, cmd: self.mods & if cfg!(any(target_os = "macos", target_os = "ios")) { SUPER } else { CTRL } != 0 }
+            logo: self.mods & SUPER != 0, cmd: self.mods & if cfg!(target_vendor = "apple") { SUPER } else { CTRL } != 0 }
     }
 
     #[doc(hidden)] pub fn key_name(&self) -> &'static str { name(self.key).expect("validated physical shortcut key") }
@@ -256,7 +256,7 @@ impl Shortcut {
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     #[doc(hidden)] pub fn matches_key(&self, ev: &crate::KeyEvent) -> bool {
         let (want, m) = (self.modifiers(), ev.mods);
-        let logo = cfg!(any(target_os = "macos", target_os = "ios")) || want.logo == m.logo;
+        let logo = cfg!(target_vendor = "apple") || want.logo == m.logo;
         if want.shift != m.shift || want.alt != m.alt || want.cmd != m.cmd || want.ctrl != m.ctrl || !logo { return false; }
         let name = self.key_name();
         match &ev.key {
@@ -296,7 +296,7 @@ impl Shortcut {
     /// (`"Ctrl+Shift+S"`).
     pub fn menu_display(&self) -> String {
         self.menu_keycaps()
-            .join(if cfg!(any(target_os = "macos", target_os = "ios")) { "" } else { "+" })
+            .join(if cfg!(target_vendor = "apple") { "" } else { "+" })
     }
 
     /// Converts this shortcut to a [`Chord`](crate::Chord) for in-window key matching.
@@ -404,7 +404,7 @@ mod tests {
         let _guard = crate::labels::test_lock();
         crate::set_labels(|_| None);
         let save: Shortcut = "mod+shift+s".parse().unwrap();
-        let sep = if cfg!(any(target_os = "macos", target_os = "ios")) { "" } else { "+" };
+        let sep = if cfg!(target_vendor = "apple") { "" } else { "+" };
         assert_eq!(save.menu_display(), save.menu_keycaps().join(sep));
         let save_chord = save.to_chord();
         assert_eq!(save_chord.key(), crate::ChordKey::Char('s'));
@@ -413,8 +413,8 @@ mod tests {
             mods: crate::Mods {
                 shift: true,
                 cmd: true,
-                ctrl: !cfg!(any(target_os = "macos", target_os = "ios")),
-                logo: cfg!(any(target_os = "macos", target_os = "ios")),
+                ctrl: !cfg!(target_vendor = "apple"),
+                logo: cfg!(target_vendor = "apple"),
                 alt: false,
             },
         }));

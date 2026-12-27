@@ -5,21 +5,21 @@
 use super::*;
 
 /// Maximum number of parked flattened subtrees retained across inactive tabs.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub const MAX_PARKED_SUBTREES: usize = 1_024;
-#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
 #[doc(hidden)] pub const MAX_PARKED_SUBTREES: usize = 16;
 
 /// Upper bound on total nodes held across all parked flattened subtrees.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub const MAX_PARKED_NODES: usize = 65_536;
-#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
 #[doc(hidden)] pub const MAX_PARKED_NODES: usize = 16_384;
 
 /// Upper bound on approximate Rust-heap backing bytes held across all parked flattened subtrees.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub const MAX_PARKED_BYTES: usize = 12 << 20;
-#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
 #[doc(hidden)] pub const MAX_PARKED_BYTES: usize = 2 << 20;
 
 /// Minimum subtree node count worth parking (allows compact 4–9 node code/diff row memos to park).

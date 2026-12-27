@@ -137,7 +137,7 @@ pub const fn open_settings_supported() -> bool {
     cfg!(any(
         target_os = "macos",
         target_os = "windows",
-        target_os = "ios",
+        target_os = "ios", target_os = "tvos",
         target_os = "android"
     ))
 }
@@ -232,7 +232,7 @@ pub(crate) fn windows_shell_execute_result(code: usize) -> Result<(), OpenSettin
 
 /// Selects the best iOS settings URL string: `UIApplicationOpenNotificationSettingsURLString`
 /// (iOS 16+) when available and non-empty, falling back to `UIApplicationOpenSettingsURLString`.
-#[cfg(any(target_os = "ios", test))]
+#[cfg(any(target_os = "ios", target_os = "tvos", test))]
 pub(crate) fn select_ios_settings_url<'a>(
     notification_settings_url: Option<&'a str>,
     app_settings_url: Option<&'a str>,
@@ -330,7 +330,7 @@ pub(crate) fn dispatch_android_open_settings(
     not(any(
         target_os = "macos",
         target_os = "windows",
-        target_os = "ios",
+        target_os = "ios", target_os = "tvos",
         target_os = "android"
     )),
     test

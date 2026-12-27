@@ -665,7 +665,7 @@ fn host_notifications_bounded_limits_focus_bubbling_and_default_fallback() {
     let outcome = default_host.open(&PopupSpec::new(sample_placement()));
     #[cfg(any(
         target_os = "windows",
-        all(unix, not(target_os = "ios"), not(target_os = "android"))
+        all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))
     ))]
     assert_eq!(
         outcome,
@@ -673,7 +673,7 @@ fn host_notifications_bounded_limits_focus_bubbling_and_default_fallback() {
     );
     #[cfg(not(any(
         target_os = "windows",
-        all(unix, not(target_os = "ios"), not(target_os = "android"))
+        all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))
     )))]
     assert_eq!(
         outcome,

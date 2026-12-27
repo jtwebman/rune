@@ -167,9 +167,9 @@ pub(crate) fn underline_segment(rect: [f32; 4]) -> ([f32; 2], [f32; 2]) {
     ([r[0], y], [r[0] + r[2], y])
 }
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 #[allow(unsafe_code)]
 mod uikit;
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 pub(super) use uikit::WritingToolsCoordinatorHost;

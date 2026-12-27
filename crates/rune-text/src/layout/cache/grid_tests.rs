@@ -219,7 +219,7 @@ fn grid_layout_cache_three_tier_trim_and_layouts_gauge_accounting() {
     ts.trim_unused();
     assert!(ts.grid_layouts.len() <= GRID_MAX_ENTRIES);
     assert!(ts.grid_layouts.heap_bytes() <= GRID_MAX_BYTES);
-    #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+    #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
     assert_eq!(ts.grid_layouts.len(), 1);
     let held_hit = ts.layout_grid_spec(
         &TextInput::plain("mounted grid row", &[], style),
@@ -233,9 +233,9 @@ fn grid_layout_cache_three_tier_trim_and_layouts_gauge_accounting() {
     // ColdTrim: retains mounted, evicts unheld LRU down to cold watermarks, shrinks capacity.
     ts.trim_after_view_close();
     assert!(ts.grid_layouts.len() <= GRID_COLD_TRIM_ENTRIES.max(1));
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     assert!(ts.grid_layouts.heap_bytes() <= GRID_COLD_TRIM_BYTES);
-    #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+    #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
     assert_eq!(ts.grid_layouts.len(), 1);
 
     // IdleRest: retains only mounted (`strong_count > 1`).

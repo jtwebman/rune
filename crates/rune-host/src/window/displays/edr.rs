@@ -251,7 +251,7 @@ impl EdrWatch {
 
 /// Reads verified per-window EDR headroom without inventing `> 1.0` values on platforms whose
 /// backend has not reported HDR luminance or headroom metadata.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 fn query_window_edr(
     win: Option<&crate::window::surface::Win>,
     gpu: Option<&(std::sync::Arc<crate::render::Gpu>, crate::render::Renderer)>,
@@ -288,7 +288,7 @@ fn query_window_edr(
 /// `None` when the backend reported no usable HDR or SDR signal.
 #[cfg(any(
     test, feature = "test-hooks",
-    not(any(target_arch = "wasm32", target_os = "macos", target_os = "ios", target_os = "android"))
+    not(any(target_arch = "wasm32", target_vendor = "apple", target_os = "android"))
 ))]
 #[doc(hidden)] pub fn from_display_hdr_info(info: &rune_gpu::DisplayHdrInfo) -> Option<EdrHeadroom> {
     if let Some(h) = info.headroom
@@ -318,7 +318,7 @@ fn query_window_edr(
     (hdr_active == Some(false)).then_some(EdrHeadroom::SDR)
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 impl crate::window::host::Host {
     #[inline]
     fn wants_edr_watch(&self) -> bool {

@@ -657,7 +657,7 @@ impl UpdateEngine {
     /// that unlinks the file on any subsequent error, panic, or drop.
     #[cfg(all(
         feature = "tar-zst",
-        not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+        not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
     ))]
     pub(crate) fn download_verified_temp_payload(
         &self,
@@ -671,7 +671,7 @@ impl UpdateEngine {
 
     #[cfg(all(
         feature = "tar-zst",
-        not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+        not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
     ))]
     #[inline(never)]
     fn download_verified_temp_payload_inner(
@@ -729,7 +729,7 @@ impl TempFileGuard {
 
     #[cfg(all(
         feature = "tar-zst",
-        not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+        not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
     ))]
     pub(crate) fn path(&self) -> &Path {
         self.path.as_deref().unwrap_or(Path::new(""))

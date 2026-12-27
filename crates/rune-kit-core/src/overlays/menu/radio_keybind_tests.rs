@@ -340,7 +340,7 @@ fn menubar_native_attach_shortcuts_into_menus_and_keybind_shortcuts() {
 
     // 2. Detached custom titlebar via attach_shortcuts + into_menus keeps Cmd/Ctrl+S active.
     let mut rt_det = settled(App { detached: true, ..App::default() }, view, (420.0, 260.0));
-    let mac = cfg!(any(target_os = "macos", target_os = "ios"));
+    let mac = cfg!(target_vendor = "apple");
     rt_det.key(KeyEvent {
         key: Key::Command('s'),
         mods: Mods { shift: false, cmd: true, alt: false, ctrl: !mac, logo: mac },

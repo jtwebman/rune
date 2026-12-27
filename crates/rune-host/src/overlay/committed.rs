@@ -43,29 +43,29 @@ impl CommittedOutcome {
     }
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 use std::collections::VecDeque;
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 use rune_el::runtime_pods::frame::InlineU64s;
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 use super::*;
 
 /// Maximum pending `after_committed` batches tracked per overlay, matching
 /// [`crate::frame::after_presented::MAX_PENDING`].
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub const MAX_PENDING: usize = 64;
 
 /// Maximum `batches` ring capacity kept once empty; larger spikes release back to `0`.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 const MAX_RETAINED_BATCHES_CAP: usize = 8;
 
 /// Maximum pooled `completed_scratch` capacity retained across multi-item deliveries.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 const MAX_RETAINED_COMPLETED_CAP: usize = 64;
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[derive(Debug, PartialEq, Eq)]
 #[doc(hidden)] pub enum Batch {
     /// Overlay was already shown, clean, and committed when queued; delivers `Committed` on the
@@ -77,7 +77,7 @@ const MAX_RETAINED_COMPLETED_CAP: usize = 64;
     CommittedNextTurn { ready: bool, ids: VecDeque<u64> },
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[derive(Debug, PartialEq, Eq)]
 enum StoredBatch {
     AlreadyCurrentNextTurn { ready: bool, ids: InlineU64s },
@@ -85,7 +85,7 @@ enum StoredBatch {
     CommittedNextTurn { ready: bool, ids: InlineU64s },
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[inline]
 fn inline_from_deque(mut ids: VecDeque<u64>) -> InlineU64s {
     if ids.len() <= 2 {
@@ -99,14 +99,14 @@ fn inline_from_deque(mut ids: VecDeque<u64>) -> InlineU64s {
     }
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[inline]
 fn extend_not_committed(ids: &InlineU64s, out: &mut Vec<(u64, CommittedOutcome)>) {
     out.reserve(ids.len());
     ids.for_each(|id| out.push((id, CommittedOutcome::NotCommitted)));
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 impl StoredBatch {
     #[inline]
     fn from_batch(batch: Batch) -> Self {
@@ -147,14 +147,14 @@ impl StoredBatch {
 /// Host-owned state machine tracking pending [`OverlayHandle::after_committed`] callback batches.
 ///
 /// Empty by default with zero heap allocation when no callbacks are registered.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[derive(Default)]
 #[doc(hidden)] pub struct AfterCommittedState {
     batches: VecDeque<StoredBatch>,
     completed_scratch: Vec<(u64, CommittedOutcome)>,
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 impl AfterCommittedState {
     #[inline]
     #[doc(hidden)] pub fn is_empty(&self) -> bool {
@@ -369,7 +369,7 @@ impl AfterCommittedState {
     }
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 impl OverlayCore {
     /// True when new state, input, live values, font fallbacks, or pending Wayland configure
     /// work arrived since the last committed frame (does not include steady-state animation
@@ -408,7 +408,7 @@ impl OverlayCore {
         let (presented_once, layer_can_present) = if let Some(live) = self.surface.live() {
             #[cfg(all(
                 unix,
-                not(any(target_os = "macos", target_os = "ios", target_os = "android"))
+                not(any(target_vendor = "apple", target_os = "android"))
             ))]
             let can_present = match &live.backing {
                 Backing::Layer(layer) => layer.can_present(),
@@ -416,7 +416,7 @@ impl OverlayCore {
             };
             #[cfg(not(all(
                 unix,
-                not(any(target_os = "macos", target_os = "ios", target_os = "android"))
+                not(any(target_vendor = "apple", target_os = "android"))
             )))]
             let can_present = true;
             (live.presented_once, can_present)
@@ -446,7 +446,7 @@ impl OverlayCore {
         }
         #[cfg(all(
             unix,
-            not(any(target_os = "macos", target_os = "ios", target_os = "android"))
+            not(any(target_vendor = "apple", target_os = "android"))
         ))]
         if let Some(live) = self.surface.live() {
             return matches!(&live.backing, Backing::Layer(layer) if layer.can_present())
@@ -643,10 +643,10 @@ impl OverlayCore {
     }
 }
 
-#[cfg(all(test, not(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))))]
+#[cfg(all(test, not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))))]
 #[path = "committed_deque_tests.rs"]
 mod deque_tests;
 
-#[cfg(all(test, not(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))))]
+#[cfg(all(test, not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))))]
 #[path = "committed_fast_tests.rs"]
 mod fast_tests;

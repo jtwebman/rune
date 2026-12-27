@@ -9,16 +9,16 @@ use super::{COLD_MAX_BYTES, COLD_MAX_ENTRIES, entry_cold_bytes};
 
 /// Maximum number of offscreen `virtual_rows` (`e.virtual_row != 0`) cold memo entries retained
 /// outside the tab/view SLRU pool.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub const VIRTUAL_ROW_COLD_MAX_ENTRIES: usize = 256;
-#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
 #[doc(hidden)] pub const VIRTUAL_ROW_COLD_MAX_ENTRIES: usize = 64;
 
 /// Maximum approximate heap bytes retained by offscreen `virtual_rows` (`e.virtual_row != 0`)
 /// cold memo entries.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub const VIRTUAL_ROW_COLD_MAX_BYTES: u64 = 512 << 10;
-#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
 #[doc(hidden)] pub const VIRTUAL_ROW_COLD_MAX_BYTES: u64 = 256 << 10;
 
 /// Clamps a requested `(max_bytes, max_entries)` cold virtual-row memo budget to the platform's

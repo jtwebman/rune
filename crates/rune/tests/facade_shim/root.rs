@@ -15,7 +15,7 @@ extern crate rune;
     target_arch = "wasm32",
     all(
         unix,
-        not(any(target_os = "macos", target_os = "ios", target_os = "android")),
+        not(any(target_vendor = "apple", target_os = "android")),
     ),
 ))]
 #[allow(unused_extern_crates)]

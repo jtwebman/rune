@@ -40,7 +40,7 @@ use super::*;
     a11y_long_field_lines_box_print, a11y_split_lines_for_spelling,
     a11y_split_lines_for_spelling_with, a11y_uses_long_field, register_edit, spell_revision,
 };
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[cfg_attr(target_arch = "wasm32", allow(unused_imports))]
 #[doc(hidden)] pub use edit::key_commands_from_macos_selectors;
 #[doc(hidden)] pub use edit::{
@@ -73,7 +73,7 @@ use super::*;
 #[doc(hidden)] pub use selection::{apply_frozen_in_flatten, apply_frozen_offscreen};
 #[cfg(target_os = "macos")]
 #[doc(hidden)] pub use shell::share_forget_native;
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub use shell::share_show_in_window;
 #[cfg(any(not(target_arch = "wasm32"), any(test, feature = "test-helpers")))]
 #[doc(hidden)] pub use shell::user_presence_registered;

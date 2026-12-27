@@ -39,7 +39,7 @@ pub use observers::{
     SpellcheckLanguagesHandler, TouchHandler, VisibleRowsDetailHandler, VisibleRowsHandler,
 };
 #[doc(hidden)] pub use pointer::PointerTelemetry;
-#[cfg(any(any(test, feature = "test-helpers"), target_os = "ios"))]
+#[cfg(any(any(test, feature = "test-helpers"), target_os = "ios", target_os = "tvos"))]
 #[doc(hidden)] pub use pointer::altitude_azimuth_to_tilt;
 #[cfg(any(any(test, feature = "test-helpers"), target_os = "android"))]
 #[doc(hidden)] pub use pointer::android_tilt_orientation_to_tilt;

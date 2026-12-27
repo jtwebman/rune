@@ -21,7 +21,7 @@ mod host_runtime;
     any(
         target_arch = "wasm32",
         all(
-            target_os = "ios",
+            any(target_os = "ios", target_os = "tvos"),
             not(any(feature = "devtools", feature = "tooling", test, feature = "test-hooks"))
         ),
     ),

@@ -138,15 +138,15 @@ pub mod unix {
     use super::{Driver, Poll, Read, ReadOutcome, read_bounded};
 
     /// Bound on joining a signalled watch or pipe worker thread during teardown.
-    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(dead_code))]
+    #[cfg_attr(not(all(unix, not(target_vendor = "apple"), not(target_os = "android"))), allow(dead_code))]
     pub const THREAD_JOIN_BOUND: Duration = Duration::from_millis(500);
 
     /// Completion signal paired with a `JoinHandle` so teardown can do a real bounded join.
-    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(dead_code))]
+    #[cfg_attr(not(all(unix, not(target_vendor = "apple"), not(target_os = "android"))), allow(dead_code))]
     #[derive(Clone)]
     pub struct DoneFlag(Arc<(Mutex<bool>, Condvar)>);
 
-    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(dead_code))]
+    #[cfg_attr(not(all(unix, not(target_vendor = "apple"), not(target_os = "android"))), allow(dead_code))]
     impl DoneFlag {
         pub fn new() -> (Self, Self) {
             let inner = Arc::new((Mutex::new(false), Condvar::new()));
@@ -174,7 +174,7 @@ pub mod unix {
     }
 
     /// Marks `DoneFlag` on drop so the signal fires even if the worker thread unwinds.
-    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(dead_code))]
+    #[cfg_attr(not(all(unix, not(target_vendor = "apple"), not(target_os = "android"))), allow(dead_code))]
     pub struct SignalOnDrop(pub DoneFlag);
 
     impl Drop for SignalOnDrop {
@@ -184,7 +184,7 @@ pub mod unix {
     }
 
     /// Waits up to `bound` for `done` to fire, then performs a real `JoinHandle::join`.
-    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(dead_code))]
+    #[cfg_attr(not(all(unix, not(target_vendor = "apple"), not(target_os = "android"))), allow(dead_code))]
     pub fn join_bounded(
         handle: std::thread::JoinHandle<()>,
         done: &DoneFlag,
@@ -242,7 +242,7 @@ pub mod unix {
             }
         }
 
-        #[cfg_attr(not(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")))), allow(dead_code))]
+        #[cfg_attr(not(all(unix, not(any(target_vendor = "apple", target_os = "android")))), allow(dead_code))]
         #[allow(unsafe_code)]
         pub fn drain(&self) {
             let fd = self.poll_fd();
@@ -429,14 +429,14 @@ pub mod unix {
 
     /// Running bounded pipe-reader worker thread paired with its cancellation token and
     /// completion signal.
-    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(dead_code))]
+    #[cfg_attr(not(all(unix, not(target_vendor = "apple"), not(target_os = "android"))), allow(dead_code))]
     pub struct ActiveReader {
         cancel: Arc<CancelToken>,
         done: DoneFlag,
         thread: Option<std::thread::JoinHandle<()>>,
     }
 
-    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(dead_code))]
+    #[cfg_attr(not(all(unix, not(target_vendor = "apple"), not(target_os = "android"))), allow(dead_code))]
     impl ActiveReader {
         /// Spawns a named background reader thread reading `read_fd` up to `max_bytes` within
         /// `timeout`, invoking `on_complete` when the read finishes without being cancelled.
@@ -521,7 +521,7 @@ pub mod unix {
 
 /// Dispatches all already-queued events on `queue` without reading the display socket, ignoring
 /// unknown-opcode `BadMessage`s and returning `false` on a backend error.
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 pub fn drain_queue<S>(queue: &mut rune_wayland::EventQueue<S>, state: &mut S) -> bool {
     loop {
         match queue.dispatch_pending(state) {

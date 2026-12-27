@@ -41,7 +41,7 @@ impl super::window::Window {
                 shared_core: built.shared_core,
                 #[cfg(not(any(
                     target_arch = "wasm32",
-                    target_os = "ios",
+                    target_os = "ios", target_os = "tvos",
                     target_os = "android"
                 )))]
                 overlay_defaults: None,

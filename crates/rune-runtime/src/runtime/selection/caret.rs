@@ -246,7 +246,7 @@ impl TextInputState {
     }
 
     #[inline]
-    #[cfg_attr(not(any(target_os = "ios", any(test, feature = "test-helpers"))), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "ios", target_os = "tvos", any(test, feature = "test-helpers"))), allow(dead_code))]
     #[doc(hidden)] pub fn caret_rect(&self) -> Option<[f32; 4]> {
         self.caret.as_ref().map(|(_, r)| *r)
     }

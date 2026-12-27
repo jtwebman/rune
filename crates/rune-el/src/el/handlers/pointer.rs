@@ -101,7 +101,7 @@ fn clean_zero(v: f32) -> f32 {
 /// Converts W3C / UIKit spherical stylus angles in radians (`altitude = 0` flat on the surface,
 /// `π/2` perpendicular; `azimuth = 0` along `+X`, `π/2` along `+Y`) to `(tilt_x, tilt_y)` in
 /// degrees `[-90.0, 90.0]`. Non-finite inputs yield `(0.0, 0.0)`.
-#[cfg(any(any(test, feature = "test-helpers"), target_os = "ios"))]
+#[cfg(any(any(test, feature = "test-helpers"), target_os = "ios", target_os = "tvos"))]
 #[doc(hidden)] pub fn altitude_azimuth_to_tilt(altitude_rad: f32, azimuth_rad: f32) -> (f32, f32) {
     if !altitude_rad.is_finite() || !azimuth_rad.is_finite() {
         return (0.0, 0.0);
@@ -253,7 +253,7 @@ impl PointerTelemetry {
     }
 
     #[inline]
-    #[cfg_attr(not(any(test, target_os = "android", target_os = "ios", target_os = "windows", target_arch = "wasm32")), allow(dead_code))]
+    #[cfg_attr(not(any(test, target_os = "android", target_os = "ios", target_os = "tvos", target_os = "windows", target_arch = "wasm32")), allow(dead_code))]
     #[doc(hidden)] pub const fn mouse_with_id(id: u64) -> Self {
         Self { kind: PointerKind::Mouse, id, metrics: None }
     }

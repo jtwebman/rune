@@ -11,7 +11,7 @@ use rune_core::fx::FxHashMap;
 /// and overlay on the same connection reuses one registry and one bound set of globals, and drops
 /// them cleanly once the last holder goes away.
 #[cfg_attr(
-    not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))),
     allow(dead_code)
 )]
 #[doc(hidden)] pub struct DisplayPool<T> {
@@ -19,7 +19,7 @@ use rune_core::fx::FxHashMap;
 }
 
 #[cfg_attr(
-    not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))),
     allow(dead_code)
 )]
 #[doc(hidden)] pub struct PoolSlot<T> {
@@ -34,7 +34,7 @@ use rune_core::fx::FxHashMap;
 }
 
 #[cfg_attr(
-    not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))),
     allow(dead_code)
 )]
 impl<T> PoolSlot<T> {
@@ -57,7 +57,7 @@ impl<T> PoolSlot<T> {
 }
 
 #[cfg_attr(
-    not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))),
     allow(dead_code)
 )]
 struct InFlightGuard<'a, T> {
@@ -82,7 +82,7 @@ impl<T> Drop for InFlightGuard<'_, T> {
 }
 
 #[cfg_attr(
-    not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))),
     allow(dead_code)
 )]
 impl<T> DisplayPool<T> {
@@ -247,7 +247,7 @@ impl<T> DisplayPool<T> {
 /// generation whenever `dispatch_inner_queue` moves `> 0` events ensures each peer still reports
 /// pending events until it dispatches its own queue.
 #[cfg_attr(
-    not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))),
     allow(dead_code)
 )]
 #[doc(hidden)] pub struct DrainTracker {
@@ -255,7 +255,7 @@ impl<T> DisplayPool<T> {
 }
 
 #[cfg_attr(
-    not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))),
     allow(dead_code)
 )]
 impl DrainTracker {

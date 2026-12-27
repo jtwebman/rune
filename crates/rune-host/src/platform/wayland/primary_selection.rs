@@ -10,5 +10,5 @@
 //! every transition runs headless unit tests on every platform.
 
 #[doc(hidden)] pub mod machine;
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 #[doc(hidden)] pub mod wire;

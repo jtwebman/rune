@@ -21,7 +21,7 @@
     atom != 0 && supported.contains(&atom)
 }
 
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
 mod native {
     use winit::platform::x11::WindowExtX11;
 
@@ -50,5 +50,5 @@ mod native {
     }
 }
 
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
 #[doc(hidden)] pub use native::{At, has_window_menu, show_window_menu};

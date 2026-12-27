@@ -4,7 +4,7 @@
 //! Kept platform-independent so every edge-clip, rounded-corner hit test, and boolean rectangle
 //! subtraction path runs under deterministic unit tests on all targets.
 
-#![cfg_attr(not(any(target_os = "macos", target_os = "ios", test, feature = "test-hooks")), allow(dead_code))]
+#![cfg_attr(not(any(target_vendor = "apple", test, feature = "test-hooks")), allow(dead_code))]
 
 use crate::Occluder;
 

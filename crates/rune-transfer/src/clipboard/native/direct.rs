@@ -4,9 +4,9 @@ use std::sync::mpsc;
 use std::time::Duration;
 
 use super::{global_slot, send_request};
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
 use super::WORKER;
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
 use crate::clipboard::wayland;
 use crate::clipboard::{ClipboardOffer, ClipboardWrite, CopyError, Request, is_valid_mime};
 
@@ -16,7 +16,7 @@ const DIRECT_TIMEOUT: Duration = Duration::from_secs(5);
 /// avoiding spawning the clipboard worker or opening a second data-control connection.
 #[doc(hidden)]
 pub fn try_write_wayland_focused(copy: &ClipboardWrite) -> bool {
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+    #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
     {
         if copy.is_secret() || copy.has_pending_image() || copy.has_own_pills() {
             return false;
@@ -27,7 +27,7 @@ pub fn try_write_wayland_focused(copy: &ClipboardWrite) -> bool {
         };
         wayland::try_write_focused(&offer, false)
     }
-    #[cfg(not(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")))))]
+    #[cfg(not(all(unix, not(any(target_vendor = "apple", target_os = "android")))))]
     {
         let _ = copy;
         false
@@ -38,7 +38,7 @@ pub fn try_write_wayland_focused(copy: &ClipboardWrite) -> bool {
 /// or owns the clipboard (`clipboard::wayland`), the UI thread answers the worker, so a call made
 /// on it pumps the device while it waits instead of waiting out the timeout.
 fn direct_wait<T>(rx: &mpsc::Receiver<T>) -> Result<T, mpsc::RecvTimeoutError> {
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+    #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
     if wayland::has_clipboard() || wayland::owns_clipboard() {
         let until = rune_core::time::now() + DIRECT_TIMEOUT;
         loop {
@@ -60,7 +60,7 @@ pub fn clipboard_write_formats(offer: ClipboardOffer) -> Result<(), CopyError> {
         offer.fire_lost();
         return Err(CopyError::Failed("clipboard offer is empty".into()));
     }
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+    #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
     if wayland::try_write_focused(&offer, false) {
         if let Some(slot) = WORKER.get() {
             slot.note_external_write();

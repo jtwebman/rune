@@ -20,7 +20,7 @@ fn k(key: Key) -> KeyEvent {
 }
 
 fn cmd(c: char) -> KeyEvent {
-    let mac = cfg!(any(target_os = "macos", target_os = "ios"));
+    let mac = cfg!(target_vendor = "apple");
     KeyEvent { key: Key::Command(c), mods: Mods { cmd: mac, ctrl: !mac, ..Mods::default() } }
 }
 

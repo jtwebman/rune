@@ -90,9 +90,9 @@ struct LayerHostCore {
     surface_health: EmbedSurfaceHealth,
     #[cfg(target_os = "android")]
     has_presented: bool,
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     last_system_text_scale: f32,
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     last_system_hour_cycle: crate::HourCycle,
     #[cfg(target_vendor = "apple")]
     had_pending_captures: bool,
@@ -176,9 +176,9 @@ impl LayerHostCore {
             surface_health: EmbedSurfaceHealth::default(),
             #[cfg(target_os = "android")]
             has_presented: false,
-            #[cfg(target_os = "ios")]
+            #[cfg(any(target_os = "ios", target_os = "tvos"))]
             last_system_text_scale: crate::platform::text_scale::DEFAULT,
-            #[cfg(target_os = "ios")]
+            #[cfg(any(target_os = "ios", target_os = "tvos"))]
             last_system_hour_cycle: crate::HourCycle::H24,
             #[cfg(target_vendor = "apple")]
             had_pending_captures: false,
@@ -540,21 +540,21 @@ impl<S: 'static> LayerHost<S> {
         self
     }
 
-    #[cfg_attr(not(target_os = "ios"), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "ios", target_os = "tvos")), allow(dead_code))]
     pub(crate) fn receive_clipboard(&mut self) -> bool {
         self.clipboard
             .as_ref()
             .is_some_and(|cb| cb.receive_core(self.rt.core_mut()))
     }
 
-    #[cfg_attr(not(target_os = "ios"), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "ios", target_os = "tvos")), allow(dead_code))]
     pub(crate) fn flush_clipboard(&mut self) {
         if let Some(cb) = &self.clipboard {
             cb.flush_core(self.rt.core_mut());
         }
     }
 
-    #[cfg_attr(not(target_os = "ios"), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "ios", target_os = "tvos")), allow(dead_code))]
     pub(crate) fn receive_frame_captures(&mut self) -> bool {
         self.frame_capture.receive_core(self.rt.core_mut())
     }
@@ -615,7 +615,7 @@ impl<S: 'static> LayerHost<S> {
     }
 
     fn frame_inner(&mut self, target: Option<Instant>) -> FrameSummary {
-        #[cfg(target_os = "ios")]
+        #[cfg(any(target_os = "ios", target_os = "tvos"))]
         {
             let cached = crate::platform::text_scale::cached();
             if cached.to_bits() != self.core.last_system_text_scale.to_bits() {
@@ -764,9 +764,9 @@ use options::select_embed_alpha_mode;
 mod apple;
 #[cfg(target_vendor = "apple")]
 pub use apple::prewarm;
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 mod erased;
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 pub(crate) use erased::ErasedLayerHost;
 
 #[cfg(target_os = "android")]
@@ -774,7 +774,7 @@ mod android;
 #[cfg(target_os = "android")]
 pub(crate) use android::create_android_surface;
 
-#[cfg(all(not(target_arch = "wasm32"), any(target_os = "windows", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))))]
+#[cfg(all(not(target_arch = "wasm32"), any(target_os = "windows", all(unix, not(any(target_vendor = "apple", target_os = "android"))))))]
 mod desktop;
 
 #[cfg(all(test, target_os = "macos"))]

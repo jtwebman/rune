@@ -42,7 +42,7 @@ use crate::app::Shared;
 #[cfg(feature = "desktop-shell")]
 #[doc(hidden)] pub mod hooks;
 #[doc(hidden)] pub mod hub;
-#[cfg(all(feature = "desktop-shell", any(test, feature = "test-hooks", target_os = "ios")))]
+#[cfg(all(feature = "desktop-shell", any(test, feature = "test-hooks", target_os = "ios", target_os = "tvos")))]
 #[doc(hidden)] pub mod ios;
 #[cfg(all(feature = "desktop-shell", any(test, feature = "test-hooks", all(target_os = "linux", feature = "dbus"))))]
 #[doc(hidden)] pub mod linux;
@@ -70,7 +70,7 @@ use crate::app::Shared;
 #[doc(hidden)] pub use stubs::hooks;
 #[cfg(not(feature = "desktop-shell"))]
 use stubs::guard;
-#[cfg(all(not(feature = "desktop-shell"), any(test, feature = "test-hooks", target_os = "ios")))]
+#[cfg(all(not(feature = "desktop-shell"), any(test, feature = "test-hooks", target_os = "ios", target_os = "tvos")))]
 #[doc(hidden)] pub use stubs::ios;
 
 pub use about_panel::AboutPanel;
@@ -83,6 +83,7 @@ pub use erased::{ErasedMenu, ErasedMenuItem, ErasedMenuItemAction, MenuActionHan
         target_os = "macos",
         target_os = "windows",
         target_os = "ios",
+        target_os = "tvos",
         all(target_os = "linux", feature = "dbus"),
     )
 ));
@@ -98,6 +99,7 @@ pub use erased::{ErasedMenu, ErasedMenuItem, ErasedMenuItemAction, MenuActionHan
             target_os = "macos",
             target_os = "windows",
             target_os = "ios",
+            target_os = "tvos",
             all(target_os = "linux", feature = "dbus"),
         )
     )),

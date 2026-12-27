@@ -287,7 +287,7 @@ pub struct SystemChrome {
 
 /// Which categories of [`SystemChrome`] changed between two snapshots.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-#[cfg_attr(not(any(target_os = "ios", test)), allow(dead_code))]
+#[cfg_attr(not(any(target_os = "ios", target_os = "tvos", test)), allow(dead_code))]
 #[doc(hidden)] pub struct SystemChromeDiff {
     pub orientations: bool,
     #[doc(hidden)] pub status_bar: bool,
@@ -361,7 +361,7 @@ impl SystemChrome {
 
     /// Computes which chrome categories changed from `self` to `next`.
     #[inline]
-    #[cfg_attr(not(any(target_os = "ios", test)), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "ios", target_os = "tvos", test)), allow(dead_code))]
     #[doc(hidden)] pub const fn diff(self, next: Self) -> SystemChromeDiff {
         let orientations = match (self.orientations, next.orientations) {
             (None, None) => false,

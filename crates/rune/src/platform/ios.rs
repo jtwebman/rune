@@ -16,25 +16,25 @@
 //! reentrant teardown, hardware keyboard mapping/repeat, URL validation/dispatch, and
 //! document-picker filter mapping are verified off-device too.
 
-#[cfg(all(target_os = "ios", feature = "accessibility"))]
+#[cfg(all(any(target_os = "ios", target_os = "tvos"), feature = "accessibility"))]
 mod accessibility;
 #[cfg(test)]
 mod background_poll_tests;
-#[cfg(any(target_os = "ios", test))]
+#[cfg(any(target_os = "ios", target_os = "tvos", test))]
 pub(crate) mod chrome;
 #[cfg(test)]
 mod chrome_tests;
-#[cfg(any(target_os = "ios", test))]
+#[cfg(any(target_os = "ios", target_os = "tvos", test))]
 pub(crate) mod context_menu;
 #[cfg(test)]
 mod context_menu_tests;
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 mod display_link;
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) mod drag_drop;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod drag_drop_tests;
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 mod driver;
 pub(crate) mod edit_actions;
 #[cfg(test)]
@@ -42,7 +42,7 @@ mod edit_actions_tests;
 pub(crate) mod edit_menu;
 #[cfg(test)]
 mod edit_menu_tests;
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 pub mod ffi;
 pub(crate) mod field_touch;
 #[cfg(test)]
@@ -50,9 +50,9 @@ mod field_touch_tests;
 pub(crate) mod haptics;
 #[cfg(test)]
 mod haptics_tests;
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 mod files;
-#[cfg(any(target_os = "ios", test))]
+#[cfg(any(target_os = "ios", target_os = "tvos", test))]
 mod host;
 #[cfg(test)]
 mod host_tests;
@@ -83,13 +83,13 @@ mod machine_tests;
 pub mod pacing;
 #[cfg(test)]
 mod pacing_tests;
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 mod photos;
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) mod picker;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod picker_tests;
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 mod presses;
 pub(crate) mod remote_notification;
 #[cfg(test)]
@@ -104,9 +104,9 @@ mod touch_tests;
 pub(crate) mod trackpad;
 #[cfg(test)]
 mod trackpad_tests;
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 mod view;
-#[cfg(all(test, not(target_os = "ios")))]
+#[cfg(all(test, not(target_os = "ios"), not(target_os = "tvos")))]
 mod view {
     mod scale;
     mod scale_tests;
@@ -115,21 +115,21 @@ pub(crate) mod wake_timer;
 #[cfg(test)]
 mod wake_timer_tests;
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 pub use host::app_delegate_class;
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 pub(crate) use host::run;
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 pub use links::handle_open_url;
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 pub use remote_notification::{
     handle_remote_notification, handle_remote_notification_token, register_remote_notifications,
 };
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 pub use view::{set_display_features, view, view_app};
 
 /// Publishes the iOS callbacks in `platform::target_hooks`.
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 #[allow(dead_code)]
 pub(crate) fn ensure_target_host_hooks() {
     crate::platform::target_hooks::register(crate::platform::target_hooks::TargetHostHooks {

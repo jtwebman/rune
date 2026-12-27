@@ -9,7 +9,7 @@
 use super::*;
 
 impl OverlayCore {
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     #[doc(hidden)] pub fn toplevel(&mut self, app: &mut dyn OverlayApp, event_loop: &ActiveEventLoop) -> Option<Live> {
         let mut attrs = self.base_window_attributes(true);
         if let Some(id) = crate::app::app_id() {
@@ -32,14 +32,14 @@ impl OverlayCore {
         self.attach(app, Backing::Window(window), scale)
     }
 
-    #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+    #[cfg(not(all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
     #[doc(hidden)] pub fn toplevel(&mut self, _app: &mut dyn OverlayApp, _event_loop: &ActiveEventLoop) -> Option<Live> {
         None
     }
 }
 
 /// Whether `window` is a Wayland toplevel, which is only ever an overlay's fallback backing.
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 #[doc(hidden)] pub fn is_toplevel(window: &Window) -> bool {
     use winit::platform::wayland::WindowExtWayland;
     window.is_wayland()
@@ -48,7 +48,7 @@ impl OverlayCore {
 /// What a toplevel fallback with `input` can do: no capture exclusion, global pointer,
 /// placement or stacking, keys only as the compositor focuses it, and clicks passed through only
 /// when it takes none (`set_cursor_hittest` empties or clears the whole input region).
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
 #[doc(hidden)] pub fn toplevel_capabilities(input: OverlayInput) -> crate::OverlayCapabilities {
     let unsupported = OverlaySupport::Unsupported;
     crate::OverlayCapabilities {

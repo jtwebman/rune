@@ -233,7 +233,7 @@ impl LinuxEnv<'_> {
 }
 
 #[cfg(target_os = "linux")]
-#[cfg_attr(not(all(feature = "desktop-shell", any(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"), feature = "dbus"))), allow(unused_variables))]
+#[cfg_attr(not(all(feature = "desktop-shell", any(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"), feature = "dbus"))), allow(unused_variables))]
 #[doc(hidden)] pub fn linux_backend(wayland: bool, sink: Sink) -> Result<NativeBackend, ShortcutError> {
     let cached = cached_linux_env();
     let env = LinuxEnv {
@@ -252,9 +252,9 @@ impl LinuxEnv<'_> {
             { Err(ShortcutError::Unsupported) }
         },
         || {
-            #[cfg(all(feature = "desktop-shell", unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+            #[cfg(all(feature = "desktop-shell", unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
             { Ok(Box::new(x11::Native::new(sink.clone())?) as NativeBackend) }
-            #[cfg(not(all(feature = "desktop-shell", unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11")))]
+            #[cfg(not(all(feature = "desktop-shell", unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11")))]
             { Err(ShortcutError::Unsupported) }
         },
     )

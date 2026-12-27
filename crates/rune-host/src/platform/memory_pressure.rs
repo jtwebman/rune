@@ -391,7 +391,7 @@ impl PressureGate {
 }
 
 /// Event-loop subsystem owning the desktop OS memory-pressure monitor.
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[derive(Default)]
 #[doc(hidden)] pub struct MemoryPressureWatch {
     active: bool,
@@ -399,7 +399,7 @@ impl PressureGate {
     _macos: Option<macos::MacMemoryPressureWatch>,
 }
 
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 impl MemoryPressureWatch {
     /// Starts the platform memory-pressure monitor once the event loop resumes.
     #[cfg_attr(not(target_os = "macos"), allow(unused_variables))]

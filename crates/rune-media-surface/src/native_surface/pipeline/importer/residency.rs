@@ -3,7 +3,7 @@
 use super::*;
 
 impl SurfaceImporter {
-    #[cfg(all(test, any(target_os = "macos", target_os = "ios")))]
+    #[cfg(all(test, target_vendor = "apple"))]
     pub(crate) fn live_planes(&self) -> usize {
         self.macos.as_ref().map_or(0, |i| i.live_planes.load(Ordering::SeqCst))
     }

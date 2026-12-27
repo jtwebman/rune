@@ -6,7 +6,7 @@ pub use rune_transfer::clipboard::ClipboardSubscription;
 #[doc(hidden)] pub use rune_transfer::clipboard::watch::notify_external_revision;
 #[cfg(all(
     unix,
-    not(any(target_os = "macos", target_os = "ios", target_os = "android"))
+    not(any(target_vendor = "apple", target_os = "android"))
 ))]
 #[doc(hidden)] pub use rune_transfer::clipboard::watch::{
     is_wayland_focused_active, notify_wayland_focused_selection,
@@ -42,7 +42,7 @@ pub use rune_transfer::clipboard::ClipboardSubscription;
 #[cold]
 #[inline(never)]
 #[doc(hidden)] pub fn register_clipboard_watch_cold() {
-    #[cfg(not(any(target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
     crate::overlay::runtime_hooks::shell_presenters::register_clipboard_watch_host(subscribe_boxed);
     CLIPBOARD_WATCH_HOOK.register(subscribe_boxed);
 }

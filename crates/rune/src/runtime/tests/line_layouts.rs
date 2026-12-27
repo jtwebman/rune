@@ -241,7 +241,7 @@ fn mixed_wrapped_and_wide_nowrap_line_scrolls_horizontally_paints_and_hits() {
 
     // Move caret to end of wide line (Cmd+Right on macOS/iOS where plain End jumps to document
     // end, End elsewhere): follow_caret scrolls right past the 200pt prose box.
-    let line_end = if cfg!(any(target_os = "macos", target_os = "ios")) {
+    let line_end = if cfg!(target_vendor = "apple") {
         KeyEvent { key: Key::Right, mods: Mods { cmd: true, ..Mods::default() } }
     } else {
         KeyEvent { key: Key::End, mods: Mods::default() }

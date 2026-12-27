@@ -10,7 +10,7 @@ pub mod activation {
     #[path = "x11/activation_tests.rs"]
     mod tests;
 }
-#[cfg(any(test, all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11")))]
+#[cfg(any(test, all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11")))]
 #[doc(hidden)]
 #[path = "../../src/platform"]
 pub mod appmenu {
@@ -38,7 +38,7 @@ pub mod drag_source {
     mod setup_tests;
     #[path = "x11/drag_source/tests.rs"]
     mod tests;
-    #[cfg(all(test, unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+    #[cfg(all(test, unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
     #[path = "x11/drag_source/wire_tests.rs"]
     mod wire_tests;
     #[doc(hidden)]
@@ -56,7 +56,7 @@ pub mod drag_source {
         mod helper_tests;
     }
 }
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
 #[doc(hidden)]
 #[path = "../../src/platform"]
 pub mod overlay {

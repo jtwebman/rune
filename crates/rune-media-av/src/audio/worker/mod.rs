@@ -477,7 +477,7 @@ impl Shared {
 
 /// Elevates the audio output worker thread on macOS and iOS so locked-screen / background
 /// playback keeps feeding CoreAudio without low-priority timer coalescing or throttling.
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(target_vendor = "apple")]
 #[allow(unsafe_code)]
 fn set_audio_worker_qos() {
     const QOS_CLASS_USER_INTERACTIVE: u32 = 0x21;
@@ -494,7 +494,7 @@ fn spawn_worker_thread(run: impl FnOnce() + Send + 'static) -> Result<(), AudioO
         std::thread::Builder::new()
             .name("rune-audio-output".into())
             .spawn(move || {
-                #[cfg(any(target_os = "macos", target_os = "ios"))]
+                #[cfg(target_vendor = "apple")]
                 set_audio_worker_qos();
                 run();
             })

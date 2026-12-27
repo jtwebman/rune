@@ -12,7 +12,7 @@ use crate::render::{Gpu, Renderer, SurfaceSetupError, format_window_setup_error}
 #[cfg(target_os = "windows")]
 use crate::window::chrome;
 use crate::window::chrome::{frame_chrome, place_chrome};
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 use crate::window::chrome::float_on_open;
 #[cfg(target_os = "macos")]
 use crate::window::chrome::{mac, sync_chrome_core, uses_drag_regions};
@@ -71,7 +71,7 @@ mod first_frame;
 #[doc(hidden)] pub use surface::set_window_alpha;
 
 impl Host {
-    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(unused_variables))]
+    #[cfg_attr(not(all(unix, not(target_vendor = "apple"), not(target_os = "android"))), allow(unused_variables))]
     #[doc(hidden)] pub fn try_create(&mut self, event_loop: &ActiveEventLoop, token: Option<String>, focus: bool) -> Result<(), String> {
         if self.poll_gpu_loss() {
             return Err(self.terminal_loss.reason().unwrap_or_else(|| "the GPU device was lost".into()));
@@ -85,7 +85,7 @@ impl Host {
         let built = self.shown && self.build_for_show();
         let plan = self.window_plan(event_loop, token, focus);
         let attrs = plan.attrs;
-        #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+        #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
         let window_level = attrs.window_level;
         #[cfg(target_os = "macos")]
         let size = plan.size;
@@ -93,15 +93,15 @@ impl Host {
         let visible = plan.visible;
         let effective_theme = plan.effective_theme;
         let chrome = plan.chrome;
-        #[cfg_attr(not(any(target_os = "macos", target_os = "windows", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))), allow(unused_variables))]
+        #[cfg_attr(not(any(target_os = "macos", target_os = "windows", all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))), allow(unused_variables))]
         let focus = plan.focus;
-        #[cfg(any(target_os = "windows", target_os = "macos", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11")))]
+        #[cfg(any(target_os = "windows", target_os = "macos", all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11")))]
         let open_as = plan.open_as;
         #[cfg(target_os = "macos")]
         let mac_defer_show = plan.defer_show;
-        #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+        #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
         let x11_defer_show = plan.x11_defer_show;
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         let (own_frame, forced_native_frame) = (plan.own_frame, plan.forced_native_frame);
         let center_on_create = plan.center_on_create;
         #[cfg(target_os = "windows")]
@@ -321,31 +321,31 @@ impl Host {
         if cpu_first { return self.open_on_cpu(event_loop, window, a11y, a11y_start, frame, cloak, visible, focus, open_as, built); }
         // Linux: its first frame on the CPU renderer too, sent before any GPU is made
         // (`linux::cpu_frame`); a display that takes no CPU frames gives the window back.
-        #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+        #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
         if !self.wayland && self.aspect_ratio.is_some() {
             crate::platform::x11::aspect_ratio::set_aspect_ratio(&window, self.aspect_ratio);
         }
         // Linux/BSD: apply transient-parent and modal hints before the first Wayland buffer
         // commit or before mapping the deferred hidden X11 window.
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         let (wayland_transient, transient_outcome) = if let Some(parent) = self.transient.parent.as_ref() {
             if self.wayland {
                 let (guard, outcome) = crate::platform::wayland::transient::attach(&window, parent, self.transient.is_modal());
                 (guard, Some(outcome))
             } else {
-                #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+                #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
                 let outcome = crate::platform::x11::transient::apply(&window, parent, self.transient.is_modal());
-                #[cfg(not(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11")))]
+                #[cfg(not(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11")))]
                 let outcome = crate::TransientOutcome::Unsupported;
                 (None, Some(outcome))
             }
         } else {
             (None, None)
         };
-        #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+        #[cfg(not(all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
         let transient_outcome = self.transient.parent.as_ref().map(|_| crate::TransientOutcome::Unsupported);
         self.native_handle.set_transient_outcome(transient_outcome);
-        #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+        #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
         if !self.wayland
             && (self.linux_window.skip_taskbar
                 || (x11_defer_show && window_level != winit::window::WindowLevel::Normal))
@@ -356,7 +356,7 @@ impl Host {
                 window_level,
             );
         }
-        #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+        #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
         let x11_pending_show = if x11_defer_show && visible && self.recreating_for_transparency && !self.wayland {
             Some(crate::window::surface::native::X11PendingShow {
                 open_as,
@@ -404,7 +404,7 @@ impl Host {
         let (window, mut a11y, mut wayland_transient) = if cfg!(feature = "cpu-boot") && crate::window::CpuFirst::linux_can_open_on_cpu(visible, self.wayland) && !self.is_terminal_gpu_policy() && crate::window::linux::cpu_frame::opens_on_cpu(self) {
             match self.open_on_cpu(event_loop, window, a11y, wayland_transient, crate::window::linux::cpu_frame::CpuOpen { built, visible, own_frame, forced_native_frame }) {
                 Ok(()) => {
-                    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+                    #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
                     if let (Some(pending), Some(w)) = (x11_pending_show, self.win.as_ref()) {
                         w.native.x11_pending_show.set(Some(pending));
                     }
@@ -464,7 +464,7 @@ impl Host {
         #[cfg(not(any(target_os = "linux", target_os = "macos")))]
         let gpu_parts = self.create_gpu(event_loop, &window, &mut a11y, gpu::CreateStage { built, visible, launcher }, srgb_blend)?;
         let Some(parts) = gpu_parts else {
-            #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+            #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
             if let (Some(pending), Some(w)) = (x11_pending_show, self.win.as_ref()) {
                 w.native.x11_pending_show.set(Some(pending));
             }
@@ -691,7 +691,7 @@ impl Host {
                 ..Default::default()
             }
         };
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         let native = {
             let native_views = {
                 let mut nv = crate::window::shell_hooks::LinuxNativeViews::default();
@@ -707,11 +707,11 @@ impl Host {
                     .flatten(),
                 wayland_present_probed: self.frame_presented.wanted(),
                 wayland_transient,
-                #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+                #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
                 x11_drag_window: (!self.wayland)
                     .then(|| crate::platform::x11::drag_source::WindowGuard::register(&window))
                     .flatten(),
-                #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+                #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
                 x11_pending_show: std::cell::Cell::new(x11_pending_show.map(|mut pending| {
                     pending.deadline = crate::time::now() + crate::window::surface::win::READY_FALLBACK;
                     pending
@@ -724,7 +724,7 @@ impl Host {
                 ..Default::default()
             }
         };
-        #[cfg(not(any(target_os = "macos", target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "android")))))]
+        #[cfg(not(any(target_os = "macos", target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))))]
         let native = Native::default();
         let gpu_info = self.gpu.as_ref().map(|(gpu, _)| Arc::new(gpu.adapter.get_info()));
         let gpu_tier = gpu_info.as_deref().map(crate::render::render_tier_for_adapter);

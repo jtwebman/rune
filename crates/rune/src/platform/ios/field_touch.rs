@@ -18,7 +18,7 @@ pub(crate) const HANDLE_HIT_RADIUS_PT: f32 = 22.0;
 pub(crate) const HANDLE_LOLLIPOP_DIAMETER_PT: f32 = 10.0;
 
 /// Visual stem width of each selection handle bar in logical points.
-#[cfg_attr(not(target_os = "ios"), allow(dead_code))]
+#[cfg_attr(not(any(target_os = "ios", target_os = "tvos")), allow(dead_code))]
 pub(crate) const HANDLE_STEM_WIDTH_PT: f32 = 2.0;
 
 /// Visual geometry for the native selection grabber overlay and loupe anchor.
@@ -402,7 +402,7 @@ pub(crate) fn step_field_touch(
 
 // ── Native tint-colored UIView selection handle indicators ──────────────────────────────────
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 #[allow(unsafe_code)]
 mod uikit {
     use rune_objc::{AnyObject, CGFloat, CGPoint, CGRect, CGSize, NO, Retained, YES, lookup_class, msg_send};
@@ -558,5 +558,5 @@ mod uikit {
     }
 }
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 pub(in crate::platform::ios) use uikit::SelectionHandlesOverlay;

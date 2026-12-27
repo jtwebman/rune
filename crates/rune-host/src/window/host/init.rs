@@ -22,7 +22,7 @@ use crate::window::state::{Life, ReopenState, Rest};
 use crate::window::{WakeEvent, WakeGate};
 use crate::windows::{WindowOptions, WindowSpec};
 
-#[cfg(any(target_os = "macos", target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "android"))))]
+#[cfg(any(target_os = "macos", target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
 use super::PacingConfig;
 use super::app::{TypedWindowApp, WindowApp};
 use super::{Host, SpecGeometry, any_host, gpu_loss};
@@ -114,9 +114,9 @@ impl HostWaker {
     #[doc(hidden)] pub on_frame_encoded: Option<crate::frame::encoded::OnFrameEncoded>,
     #[doc(hidden)] pub observability: crate::frame::stage::HostObservability,
     #[doc(hidden)] pub on_frame_presented: Option<crate::frame::presented::OnFramePresented>,
-    #[cfg(any(target_os = "macos", target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "android"))))]
+    #[cfg(any(target_os = "macos", target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
     #[doc(hidden)] pub ambient_period: Option<std::time::Duration>,
-    #[cfg(any(target_os = "macos", target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "android"))))]
+    #[cfg(any(target_os = "macos", target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
     #[doc(hidden)] pub unfocused_period: Option<std::time::Duration>,
     #[doc(hidden)] pub geometry: SpecGeometry,
     #[doc(hidden)] pub args: Args,
@@ -248,9 +248,9 @@ impl Host {
             vsync: app.vsync,
             present_mode: app.present_mode,
             retain_large_damage: app.retain_large_damage,
-            #[cfg(any(target_os = "macos", target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "android"))))]
+            #[cfg(any(target_os = "macos", target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
             ambient_period: app.ambient_period,
-            #[cfg(any(target_os = "macos", target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "android"))))]
+            #[cfg(any(target_os = "macos", target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
             unfocused_period: app.unfocused_period,
             keep_running: app.keep_running,
             release_gpu: app.release_gpu,
@@ -413,9 +413,9 @@ impl Host {
             on_frame_encoded,
             observability,
             on_frame_presented,
-            #[cfg(any(target_os = "macos", target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "android"))))]
+            #[cfg(any(target_os = "macos", target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
             ambient_period,
-            #[cfg(any(target_os = "macos", target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "android"))))]
+            #[cfg(any(target_os = "macos", target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
             unfocused_period,
             mut geometry,
             mut args,
@@ -534,7 +534,7 @@ impl Host {
             if interactive {
                 rt.host.set_open_with_waker(waker.clone());
             }
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
             {
                 rt.host.defer_open_urls = interactive && wayland;
             }
@@ -618,7 +618,7 @@ impl Host {
             observability,
             gpu_telemetry: None,
             frame_presented,
-            #[cfg(any(target_os = "macos", target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "android"))))]
+            #[cfg(any(target_os = "macos", target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
             pacing_config: PacingConfig { ambient_period, unfocused_period, focused: true },
             slot,
             life: Life::Unopened,
@@ -659,7 +659,7 @@ impl Host {
             float_on_open,
             app_id,
             flash_wait,
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
             deferred_flash_close: Default::default(),
             transient,
             open_inactive,

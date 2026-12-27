@@ -16,7 +16,7 @@ pub(crate) const UI_INTERFACE_ORIENTATION_MASK_LANDSCAPE_RIGHT: usize = 1 << 3;
 /// `UIInterfaceOrientationMaskLandscapeLeft = (1 << UIInterfaceOrientationLandscapeLeft)` (`1 << 4`).
 pub(crate) const UI_INTERFACE_ORIENTATION_MASK_LANDSCAPE_LEFT: usize = 1 << 4;
 /// `UIInterfaceOrientationMaskAllButUpsideDown`.
-#[cfg_attr(not(any(target_os = "ios", test)), allow(dead_code))]
+#[cfg_attr(not(any(target_os = "ios", target_os = "tvos", test)), allow(dead_code))]
 pub(crate) const UI_INTERFACE_ORIENTATION_MASK_ALL_BUT_UPSIDE_DOWN: usize =
     UI_INTERFACE_ORIENTATION_MASK_PORTRAIT
         | UI_INTERFACE_ORIENTATION_MASK_LANDSCAPE_LEFT
@@ -46,7 +46,7 @@ pub(crate) const UI_RECT_EDGE_RIGHT: usize = 1 << 3;
 /// delegates to `[super supportedInterfaceOrientations]` instead of returning an empty mask
 /// (which UIKit rejects with `NSInvalidArgumentException`).
 #[inline]
-#[cfg_attr(not(any(target_os = "ios", test)), allow(dead_code))]
+#[cfg_attr(not(any(target_os = "ios", target_os = "tvos", test)), allow(dead_code))]
 pub(crate) const fn orientation_mask(orientations: Option<Orientations>) -> Option<usize> {
     let Some(mask) = orientations else {
         return None;
@@ -72,7 +72,7 @@ pub(crate) const fn orientation_mask(orientations: Option<Orientations>) -> Opti
 
 /// Maps [`StatusBarStyle`] to UIKit's `UIStatusBarStyle` (`NSInteger`).
 #[inline]
-#[cfg_attr(not(any(target_os = "ios", test)), allow(dead_code))]
+#[cfg_attr(not(any(target_os = "ios", target_os = "tvos", test)), allow(dead_code))]
 pub(crate) const fn status_bar_style(style: StatusBarStyle) -> isize {
     match style {
         StatusBarStyle::Auto => UI_STATUS_BAR_STYLE_DEFAULT,
@@ -83,7 +83,7 @@ pub(crate) const fn status_bar_style(style: StatusBarStyle) -> isize {
 
 /// Maps [`ScreenEdges`] to UIKit's `UIRectEdge` (`NSUInteger`).
 #[inline]
-#[cfg_attr(not(any(target_os = "ios", test)), allow(dead_code))]
+#[cfg_attr(not(any(target_os = "ios", target_os = "tvos", test)), allow(dead_code))]
 pub(crate) const fn deferred_screen_edges(edges: ScreenEdges) -> usize {
     let mut raw = UI_RECT_EDGE_NONE;
     if edges.contains(ScreenEdges::TOP) {
@@ -103,7 +103,7 @@ pub(crate) const fn deferred_screen_edges(edges: ScreenEdges) -> usize {
 
 /// How UIKit should be notified when `supportedInterfaceOrientations` changes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[cfg_attr(not(any(target_os = "ios", test)), allow(dead_code))]
+#[cfg_attr(not(any(target_os = "ios", target_os = "tvos", test)), allow(dead_code))]
 pub(crate) enum OrientationRefresh {
     /// Orientations did not change.
     None,
@@ -115,7 +115,7 @@ pub(crate) enum OrientationRefresh {
 
 /// Exact set of UIKit `UIViewController` invalidation calls owed for a `prev -> next` transition.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[cfg_attr(not(any(target_os = "ios", test)), allow(dead_code))]
+#[cfg_attr(not(any(target_os = "ios", target_os = "tvos", test)), allow(dead_code))]
 pub(crate) struct ChromeUpdatePlan {
     pub(crate) status_bar: bool,
     pub(crate) home_indicator: bool,
@@ -126,7 +126,7 @@ pub(crate) struct ChromeUpdatePlan {
 impl ChromeUpdatePlan {
     /// Returns `true` when at least one UIKit appearance/orientation update is needed.
     #[inline]
-    #[cfg_attr(not(any(target_os = "ios", test)), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "ios", target_os = "tvos", test)), allow(dead_code))]
     pub(crate) const fn any(self) -> bool {
         self.status_bar
             || self.home_indicator
@@ -137,7 +137,7 @@ impl ChromeUpdatePlan {
 
 /// Plans which UIKit update selectors to invoke for a `prev -> next` [`SystemChrome`] transition.
 #[inline]
-#[cfg_attr(not(any(target_os = "ios", test)), allow(dead_code))]
+#[cfg_attr(not(any(target_os = "ios", target_os = "tvos", test)), allow(dead_code))]
 pub(crate) const fn plan_update(
     prev: SystemChrome,
     next: SystemChrome,
@@ -163,7 +163,7 @@ pub(crate) const fn plan_update(
 /// Swift / Objective-C `RuneViewController` hosts.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[cfg_attr(not(any(target_os = "ios", test)), allow(dead_code))]
+#[cfg_attr(not(any(target_os = "ios", target_os = "tvos", test)), allow(dead_code))]
 pub struct FfiSystemChrome {
     /// `UIInterfaceOrientationMask` bits (`0` when `has_orientations` is `false`).
     pub orientation_mask: u32,
@@ -182,7 +182,7 @@ pub struct FfiSystemChrome {
 impl FfiSystemChrome {
     /// Converts [`SystemChrome`] into its C-ABI UIKit snapshot.
     #[inline]
-    #[cfg_attr(not(any(target_os = "ios", test)), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "ios", target_os = "tvos", test)), allow(dead_code))]
     pub const fn from_chrome(chrome: SystemChrome) -> Self {
         let (has_orientations, mask) = match orientation_mask(chrome.orientations) {
             Some(bits) => (true, bits as u32),
@@ -201,7 +201,7 @@ impl FfiSystemChrome {
     }
 }
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 #[allow(unsafe_code)]
 mod native {
     use std::ffi::CStr;
@@ -486,5 +486,5 @@ mod native {
     }
 }
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 pub(super) use native::{new_root_view_controller, sync_view_controller_chrome};

@@ -2,12 +2,12 @@
 //! starts OS drag sessions from host windows (`winit`, Win32 `HWND`, AppKit `NSView`, X11 XDND,
 //! and Wayland `wl_data_device`).
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 use std::sync::Arc;
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub mod snapshot;
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub mod start;
 
 #[cfg(all(any(test, feature = "test-hooks"), target_os = "windows"))]
@@ -26,11 +26,11 @@ pub use rune_transfer::drag_out::{
 #[doc(hidden)] pub use rune_transfer::drag_out::{
     picture, promise, supported, supported_overlay, supported_overlay_backing,
 };
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub use snapshot::snapshot;
 #[cfg(all(target_os = "linux", feature = "dbus"))]
 #[doc(hidden)] pub use start::ensure_portal_probe;
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[allow(unused_imports)]
 #[doc(hidden)] pub use start::SnapshotSource;
 
@@ -39,7 +39,7 @@ pub use rune_transfer::drag_out::{
 #[cfg_attr(not(any(feature = "text-edit", test, feature = "test-hooks")), allow(dead_code))]
 #[inline]
 #[doc(hidden)] pub fn register_drag_out() {
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     start::register_drag_out();
 }
 
@@ -50,12 +50,12 @@ pub use rune_transfer::drag_out::{
 
 /// Starts the OS drag session for `start` from inside the pointer event that crossed the
 /// threshold. `done` runs once with how it ended (also when it couldn't start: `Cancelled`).
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[cfg_attr(
     not(any(
         target_os = "macos",
         target_os = "windows",
-        all(unix, not(target_os = "ios"), not(target_os = "android"))
+        all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))
     )),
     allow(unused_variables)
 )]
@@ -67,7 +67,7 @@ pub use rune_transfer::drag_out::{
     wake: Arc<dyn Fn() + Send + Sync>,
     done: Box<dyn FnOnce(DragOutcome)>,
 ) {
-    #[cfg(not(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11")))]
+    #[cfg(not(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11")))]
     let _ = &wake;
     #[cfg(target_os = "macos")]
     {
@@ -98,13 +98,12 @@ pub use rune_transfer::drag_out::{
     }
     #[cfg(all(
         unix,
-        not(target_os = "macos"),
-        not(target_os = "ios"),
+        not(target_vendor = "apple"),
         not(target_os = "android")
     ))]
     {
         let picture = picture(&start.item, snapshot);
-        #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+        #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
         if crate::platform::x11::window_ids(window).is_some() {
             crate::platform::x11::drag_source::begin_drag(window, start, picture, wake, done);
             return;
@@ -135,7 +134,7 @@ pub use rune_transfer::drag_out::{
     #[cfg(not(any(
         target_os = "macos",
         target_os = "windows",
-        all(unix, not(target_os = "ios"), not(target_os = "android"))
+        all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))
     )))]
     done(DragOutcome::Cancelled);
 }

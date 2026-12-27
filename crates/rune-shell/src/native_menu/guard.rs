@@ -4,11 +4,11 @@ use std::sync::{Arc, Weak};
 
 use crate::machine::Attempt;
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 use std::sync::atomic::AtomicU64;
 use std::sync::atomic::Ordering;
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 use super::ios;
 #[cfg(all(target_os = "linux", feature = "dbus"))]
 use super::linux;
@@ -18,7 +18,7 @@ use super::{bar_wait, default_macos, macos, standard_macos};
 use super::win32;
 use super::{HubCore, MenuError, Presence, enqueue_core, hooks, validate};
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 static NEXT_IOS_GUARD: AtomicU64 = AtomicU64::new(1);
 
 /// Who holds the macOS menu bar's custom items: nobody, or the guard of the App whose window
@@ -136,7 +136,7 @@ thread_local! {
     synced_app_menu_title_gen: u64,
     /// This guard's name in the process-wide menu bar (`BAR` on macOS, `ACTIVE` on iOS); `0`
     /// until the first hooked `drain` or `claim`.
-    #[cfg(any(target_os = "macos", target_os = "ios"))]
+    #[cfg(target_vendor = "apple")]
     id: u64,
     /// Type-erased `win32::Native` attached per-window Win32 menu bar so dropping an unused
     /// `MenuGuard` never roots `win32::Native::drop`.
@@ -178,7 +178,7 @@ impl MenuGuard {
             core: Arc::downgrade(core),
             placed: Placed::Fresh,
             synced_app_menu_title_gen: 0,
-            #[cfg(any(target_os = "macos", target_os = "ios"))]
+            #[cfg(target_vendor = "apple")]
             id: 0,
             #[cfg(target_os = "windows")]
             win32: None,
@@ -201,14 +201,14 @@ impl MenuGuard {
         self.drain_impl();
     }
 
-    #[cfg(any(target_os = "macos", target_os = "ios"))]
+    #[cfg(target_vendor = "apple")]
     fn ensure_id(&mut self) -> u64 {
         if self.id == 0 {
             #[cfg(target_os = "macos")]
             {
                 self.id = NEXT_GUARD.with(|n| n.replace(n.get() + 1));
             }
-            #[cfg(target_os = "ios")]
+            #[cfg(any(target_os = "ios", target_os = "tvos"))]
             {
                 self.id = NEXT_IOS_GUARD.fetch_add(1, Ordering::Relaxed);
             }
@@ -498,7 +498,7 @@ impl MenuGuard {
                 self.drain_impl();
             }
         }
-        #[cfg(target_os = "ios")]
+        #[cfg(any(target_os = "ios", target_os = "tvos"))]
         {
             let Some(core) = self.core.upgrade() else { return };
             let state = crate::sync::lock_unpoisoned(&core.state);
@@ -564,14 +564,14 @@ impl MenuGuard {
             standard_macos::adopt();
             standard_macos::settle();
         }
-        #[cfg(any(target_os = "macos", target_os = "ios"))]
+        #[cfg(target_vendor = "apple")]
         let id = self.ensure_id();
         let result = validate(&descriptions).and_then(|()| {
             if headless { return Ok(()); }
             #[cfg(any(
                 target_os = "macos",
                 target_os = "windows",
-                target_os = "ios",
+                target_os = "ios", target_os = "tvos",
                 all(target_os = "linux", feature = "dbus"),
             ))]
             let make_sink = || -> Arc<dyn Fn(&str) + Send + Sync> {
@@ -609,7 +609,7 @@ impl MenuGuard {
                     result
                 })
             }
-            #[cfg(target_os = "ios")]
+            #[cfg(any(target_os = "ios", target_os = "tvos"))]
             {
                 ios::sync_guard(id, &descriptions, make_sink())
             }
@@ -638,7 +638,7 @@ impl MenuGuard {
             #[cfg(not(any(
                 target_os = "macos",
                 target_os = "windows",
-                target_os = "ios",
+                target_os = "ios", target_os = "tvos",
                 all(target_os = "linux", feature = "dbus"),
             )))]
             { if descriptions.is_empty() { Ok(()) } else { Err(MenuError::Unsupported) } }
@@ -667,7 +667,7 @@ impl MenuGuard {
                 if matches!(&bar.0, Bar::Owned { guard, .. } if *guard == id) { bar.0 = Bar::Free; }
             }).ok();
         }
-        #[cfg(target_os = "ios")]
+        #[cfg(any(target_os = "ios", target_os = "tvos"))]
         if self.id != 0 {
             ios::clear_guard(self.id);
         }

@@ -72,10 +72,10 @@ use crate::machine::Effects;
 ///   desktop thread so GPU adapter checks remain authoritative).
 /// - `high_contrast`: `SystemParametersInfoW(SPI_GETHIGHCONTRAST)` (`HCF_HIGHCONTRASTON`).
 /// - `remote_session`: `GetSystemMetrics(SM_REMOTESESSION) != 0`.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub use crate::window::shell_hooks::EffectsPolicy;
 
-#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[doc(hidden)] pub struct EffectsPolicy {
     pub advanced_effects: bool,
@@ -85,7 +85,7 @@ use crate::machine::Effects;
     pub remote_session: bool,
 }
 
-#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
 impl EffectsPolicy {
     /// All system conditions allowing DWM host backdrop blur.
     #[cfg(any(test, feature = "test-hooks"))]

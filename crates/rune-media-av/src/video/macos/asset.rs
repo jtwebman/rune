@@ -87,7 +87,7 @@ fn foreign_audio(source: &MediaSource, kind: Kind) -> bool {
 pub(super) fn unsupported_format(source: &MediaSource, kind: Kind) -> Option<String> {
     let ext = raw_extension(source)?;
     (!foreign_audio_ext(&ext, kind) && is_unsupported_ext(&ext)).then(|| {
-        const TAIL: &str = if cfg!(target_os = "ios") {
+        const TAIL: &str = if cfg!(any(target_os = "ios", target_os = "tvos")) {
             " isn't supported on iOS (AVFoundation can't read it); use mp3, m4a, wav, mp4 or mov"
         } else {
             " isn't supported on macOS (AVFoundation can't read it); use mp3, m4a, wav, mp4 or mov"
@@ -153,7 +153,7 @@ fn local_asset(url: &NSURL) -> Retained<AVURLAsset> {
             )
         }
     };
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     let options = {
         // SAFETY: `AVURLAssetReferenceRestrictionsKey` (iOS 5.0+) is an immutable static
         // AVFoundation `NSString *` constant, and `restrictions` is a live `NSNumber` object.

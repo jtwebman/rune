@@ -206,7 +206,7 @@ fn sync_layer_ime_cancels_native_compose_on_programmatic_focus_move_without_disa
     }
 }
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 #[test]
 fn surface_input_cancel_cancels_active_drag_without_clicking_and_allows_next_tap() {
     use super::super::{AppSpec, Overlay, OverlayOptions, OverlaySpec, Presence};
@@ -270,7 +270,7 @@ fn surface_input_cancel_cancels_active_drag_without_clicking_and_allows_next_tap
     assert_eq!(overlay.rt.state.btn_presses, 1, "subsequent tap after cancel must still click");
 }
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 #[test]
 fn surface_input_held_press_blur_ignores_orphaned_release_and_allows_stationary_click() -> std::io::Result<()> {
     use std::io::Read;
@@ -707,7 +707,7 @@ fn window_focus_keep_hover_finishes_deferred_pointer_leave_from_capture() {
     assert_eq!(rt.state.hover, [true, false], "hover must not resurrect after deferred leave");
 }
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 #[test]
 fn surface_input_focus_blur_keeps_hover_until_leave() {
     use super::super::{AppSpec, Overlay, OverlayOptions, OverlaySpec, Presence};

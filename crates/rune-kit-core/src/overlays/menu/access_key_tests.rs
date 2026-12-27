@@ -501,7 +501,7 @@ fn alt_plus_access_key_opens_switches_and_ignores_disabled_or_unmatched() {
     rt.key(KeyEvent { key: Key::Text("z".into()), mods: alt });
     settle(&mut rt);
     assert_eq!(rt.state.open, None);
-    if cfg!(any(target_os = "macos", target_os = "ios")) {
+    if cfg!(target_vendor = "apple") {
         assert_eq!(rt.state.editor.text, "tz");
         assert!(rt.state.unmatched_alt_keys.is_empty());
     } else {
@@ -733,7 +733,7 @@ fn mouse_click_hides_cues_unless_system_keyboard_cues_enabled_and_focus_leave_cl
 fn alt_activation_opt_out_modal_shield_and_platform_default() {
     assert_eq!(
         default_alt_activation(),
-        !cfg!(any(target_os = "macos", target_os = "ios", target_os = "android"))
+        !cfg!(any(target_vendor = "apple", target_os = "android"))
     );
 
     // Opt-out disables Alt-tap, F10, and Alt+F (letting Alt+F reach app.on_key).

@@ -43,7 +43,7 @@ pub struct SharedWindowSpec<S: 'static> {
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     #[doc(hidden)] pub on_open_failed: Option<fn(&mut S, &str, &mut Tx)>,
     #[doc(hidden)] pub on_close: Option<fn(&mut S, &mut Tx)>,
-    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "android"), allow(dead_code))]
+    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"), allow(dead_code))]
     #[doc(hidden)] pub on_active_trim: Option<fn(&mut S, &mut Tx) -> bool>,
     #[doc(hidden)] pub options: WindowOptions,
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]

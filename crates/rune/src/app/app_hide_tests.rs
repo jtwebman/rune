@@ -216,7 +216,7 @@ fn secondary_headless_window_forwards_app_hide_including_on_close() {
     assert_eq!(rt.take_app_hide_request(), None);
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[test]
 fn finishing_secondary_window_dispatches_app_hide_unless_quitting() {
     use crate::platform::reopen::{dispatch_app_hide_with_flags, record_app_hide_for_test};
@@ -257,7 +257,7 @@ fn finishing_secondary_window_dispatches_app_hide_unless_quitting() {
     }
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[test]
 fn overlay_handlers_consume_and_dispatch_app_hide_including_on_close() {
     use crate::overlay::{AppOverlayDefaults, OverlayHost};

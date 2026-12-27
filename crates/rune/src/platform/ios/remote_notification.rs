@@ -10,7 +10,7 @@ pub(crate) use crate::app::remote_notification::apple::{
     EMPTY_PAYLOAD_JSON, FALLBACK_ERROR_MESSAGE, normalize_error_message, normalize_payload_json,
 };
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 #[allow(unsafe_code)]
 mod native {
     use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -166,11 +166,11 @@ mod native {
     }
 }
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 pub(super) use native::{
     did_fail_to_register, did_receive_remote_notification, did_register_device_token,
 };
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 pub use native::{
     handle_remote_notification, handle_remote_notification_token, register_remote_notifications,
 };

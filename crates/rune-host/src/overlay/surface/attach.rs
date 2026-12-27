@@ -23,9 +23,9 @@ impl OverlayCore {
                 let wake = self.wrap_a11y_wake(wake);
                 match &backing {
                     Backing::Window(window) => crate::a11y_host::Adapter::new(window, wake),
-                    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+                    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
                     Backing::Layer(_) => crate::a11y_host::Adapter::windowless(wake),
-                    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+                    #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
                     Backing::Xwayland(_) => crate::a11y_host::Adapter::windowless(wake),
                 }
             })
@@ -70,7 +70,7 @@ impl OverlayCore {
                     }
                     instance.create_surface(w.clone()).ok()
                 }
-                #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+                #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
                 Backing::Layer(layer) => {
                     let (display, window) = layer.raw_handles();
                     // SAFETY: the layer surface outlives this wgpu surface (`Live` drops the
@@ -83,7 +83,7 @@ impl OverlayCore {
                     }
                     .ok()
                 }
-                #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+                #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
                 Backing::Xwayland(surface) => {
                     let (display, window) = surface.raw_handles()?;
                     // SAFETY: the X window and its connection outlive this wgpu surface (`Live`
@@ -132,9 +132,9 @@ impl OverlayCore {
         // + `Turn::AwaitingFrame`). Window-backed overlays (including Wayland toplevel fallbacks)
         // and XWayland surfaces draw through `about_to_wait` and rely on `AutoVsync`.
         let frame_callback_paced = {
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
             { matches!(backing, Backing::Layer(_)) }
-            #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+            #[cfg(not(all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
             { false }
         };
         let prewarm_shaders = self.prewarm_shaders.clone();
@@ -154,7 +154,7 @@ impl OverlayCore {
             prewarm_effects: self.prewarm_effects,
             prewarm_shaders: &prewarm_shaders,
         };
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         let layer_scale = match &backing {
             Backing::Layer(layer) => Some(layer.current_scale()),
             _ => None,
@@ -162,12 +162,12 @@ impl OverlayCore {
         let make_surface = |instance: &rune_gpu::Instance| make(instance).ok_or_else(|| "could not create its GPU surface".to_owned());
         let setup_surface = |gpu: &Gpu, surface: &rune_gpu::Surface<'_>, existing: Option<Renderer>| -> Result<_, crate::render::SurfaceSetupError> {
             let max_dim = crate::window::max_surface_dim(Some(gpu));
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
             let size = match layer_scale {
                 Some(s) => s.buffer_size(logical, max_dim),
                 None => overlay_surface_size(logical, scale, max_dim),
             };
-            #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+            #[cfg(not(all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
             let size = overlay_surface_size(logical, scale, max_dim);
             let (config, opaque_fallback) = crate::window::configure_surface(
                 gpu, surface, size, &params, "the GPU adapter can't present to this overlay",
@@ -371,14 +371,14 @@ impl OverlayCore {
         super::apply_attached_gpu_renderer(rt, &info);
         rt.set_viewport(self.at.size, scale);
         let os_drag = match &backing {
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
             Backing::Layer(_) => rune_transfer::drag_out::supported_overlay_backing(true, false, false),
-            #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+            #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
             Backing::Xwayland(_) => rune_transfer::drag_out::supported_overlay_backing(false, true, false),
             Backing::Window(window) => {
-                #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+                #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
                 let is_wayland_toplevel = crate::overlay::toplevel::is_toplevel(window);
-                #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+                #[cfg(not(all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
                 let is_wayland_toplevel = { let _ = window; false };
                 rune_transfer::drag_out::supported_overlay_backing(false, false, is_wayland_toplevel)
             }
@@ -470,13 +470,13 @@ impl OverlayCore {
             // A new swap chain holds none of ours, and its waitable object is its own.
             #[cfg(target_os = "windows")]
             slot: self.slot_wake.clone().map_or_else(Slot::default, Slot::with_wake),
-            #[cfg(any(target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+            #[cfg(any(target_os = "windows", all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
             poll_pace: crate::window::poll_pace::PollPace::default(),
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
             wayland_backdrop: None,
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
             wayland_present: None,
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
             wayland_present_probed: false,
             #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
             present_damage,

@@ -54,10 +54,10 @@ const ROW_CRLF: u32 = 1 << 30;
 const MAX_WRAP_SHIFTS: usize = 32;
 
 /// Per-layout heap-byte cap for [`FixedWrapCache`] (8 MiB desktop, 2 MiB web/mobile).
-#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
 pub(in crate::paragraphs) const FIXED_WRAP_CACHE_MAX_BYTES: usize = 2 * 1024 * 1024;
 /// Per-layout heap-byte cap for [`FixedWrapCache`] (8 MiB desktop, 2 MiB web/mobile).
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 pub(in crate::paragraphs) const FIXED_WRAP_CACHE_MAX_BYTES: usize = 8 * 1024 * 1024;
 
 #[inline]

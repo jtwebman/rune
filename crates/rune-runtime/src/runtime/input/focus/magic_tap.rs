@@ -22,7 +22,7 @@ impl RuntimeCore {
     /// Dispatches an iOS VoiceOver Magic Tap targeting a specific AccessKit node `target` (the
     /// `RuneAccessibilityElement` currently focused by VoiceOver), falling back to
     /// [`App::on_magic_tap`](crate::App::on_magic_tap) when no live, enabled ancestor handles it.
-    #[cfg(any(all(target_os = "ios", feature = "accessibility"), any(test, feature = "test-helpers")))]
+    #[cfg(any(all(any(target_os = "ios", target_os = "tvos"), feature = "accessibility"), any(test, feature = "test-helpers")))]
     #[doc(hidden)] pub fn perform_magic_tap_node(
         &mut self,
         app: &mut dyn AppDriver,

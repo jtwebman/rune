@@ -605,11 +605,11 @@ fn eviction_guard_protects_only_pinned_pip_phases() {
 
 #[test]
 fn stall_tracker_never_kills_player_during_or_right_after_pip() {
-    #[cfg(any(all(target_os = "macos", feature = "macos-media"), all(target_os = "ios", feature = "ios-media")))]
+    #[cfg(any(all(target_os = "macos", feature = "macos-media"), all(any(target_os = "ios", target_os = "tvos"), feature = "ios-media")))]
     use crate::video::macos::playback::{
         STALL_NUDGE_DELAY, STALL_RECREATE_DELAY, StallAction, StallSample, StallTracker,
     };
-    #[cfg(not(any(all(target_os = "macos", feature = "macos-media"), all(target_os = "ios", feature = "ios-media"))))]
+    #[cfg(not(any(all(target_os = "macos", feature = "macos-media"), all(any(target_os = "ios", target_os = "tvos"), feature = "ios-media"))))]
     use crate::video::mac_playback::{
         STALL_NUDGE_DELAY, STALL_RECREATE_DELAY, StallAction, StallSample, StallTracker,
     };
@@ -708,7 +708,7 @@ fn macos_pip_delegate_registers_selectors_and_distinct_kvo_contexts() {
     }
 }
 
-#[cfg(all(target_os = "ios", feature = "ios-media"))]
+#[cfg(all(any(target_os = "ios", target_os = "tvos"), feature = "ios-media"))]
 #[test]
 fn ios_pip_stub_reports_unavailable_and_ignores_requests() {
     let player = crate::video::Video::url("https://example.com/clip.mp4");

@@ -693,7 +693,7 @@ fn live_range_value_skips_idle_paint_while_delivering_a11y_updates() {
     assert!(!rt.core().a11y_urgent());
 
     // 3. When a host treats the surface as unchanged, the unchanged turn still syncs a11y.
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     {
         use crate::window::host::events::A11yTurnState;
         use crate::window::surface::Presented;

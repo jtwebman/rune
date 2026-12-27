@@ -35,7 +35,7 @@ fn failures_leave_surface_empty_and_stop_drawing() {
     let PlayerState::Failed(message) = v.state() else { panic!("{:?}", v.state()) };
     #[cfg(any(all(target_os = "macos", feature = "macos-media"), all(target_os = "windows", feature = "windows-media")))]
     assert!(message.contains("no such file"), "{message}");
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     if crate::video::IOS_MEDIA_ENABLED {
         assert!(message.contains("no such file"), "{message}");
     } else {
@@ -46,7 +46,7 @@ fn failures_leave_surface_empty_and_stop_drawing() {
         message.contains("no such file") || message.contains("GStreamer runtime library"),
         "{message}",
     );
-    #[cfg(not(any(all(target_os = "macos", feature = "macos-media"), target_os = "ios", all(target_os = "windows", feature = "windows-media"), target_os = "linux")))]
+    #[cfg(not(any(all(target_os = "macos", feature = "macos-media"), target_os = "ios", target_os = "tvos", all(target_os = "windows", feature = "windows-media"), target_os = "linux")))]
     assert_eq!(message, "video playback isn't supported on this platform yet");
     assert!(v.surface().latest().is_none(), "a failed video leaves its surface empty");
     rt.frame(0.1);
@@ -85,7 +85,7 @@ fn seek_fast_and_is_seeking_work_through_rune_reexport_and_keep_idle_paused_wind
         assert!((v.time() - 0.6).abs() < 1e-6, "{}", v.time());
         assert!(!rt.frame(0.2), "a paused clip after seek_fast requests no frames");
     }
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     if crate::video::IOS_MEDIA_ENABLED {
         assert_eq!(v.state(), PlayerState::Ready);
         assert!((v.time() - 0.6).abs() < 1e-6, "{}", v.time());
@@ -98,14 +98,14 @@ fn seek_fast_and_is_seeking_work_through_rune_reexport_and_keep_idle_paused_wind
         assert!((v.time() - 0.3).abs() < 1e-6, "{}", v.time());
         assert!(!v.is_seeking());
     }
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     if crate::video::IOS_MEDIA_ENABLED {
         assert!((v.time() - 0.3).abs() < 1e-6, "{}", v.time());
         assert!(!v.is_seeking());
     }
 }
 
-#[cfg(any(all(target_os = "macos", feature = "macos-media"), target_os = "ios", all(target_os = "windows", feature = "windows-media"), target_os = "linux"))]
+#[cfg(any(all(target_os = "macos", feature = "macos-media"), target_os = "ios", target_os = "tvos", all(target_os = "windows", feature = "windows-media"), target_os = "linux"))]
 fn assert_ready_frame_step(v: &Video, rt: &mut crate::Runtime<Video>) {
     assert!((v.frame_duration().unwrap() - 0.25).abs() < 1e-3, "{:?}", v.frame_duration());
     assert!(v.presented_time().unwrap().abs() < 1e-3, "{:?}", v.presented_time());
@@ -142,7 +142,7 @@ fn frame_duration_presented_time_and_step_work_through_rune_reexport() {
     rt.frame(0.0);
     #[cfg(any(all(target_os = "macos", feature = "macos-media"), all(target_os = "windows", feature = "windows-media")))]
     assert_ready_frame_step(&v, &mut rt);
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     if crate::video::IOS_MEDIA_ENABLED {
         assert_ready_frame_step(&v, &mut rt);
     } else {
@@ -163,7 +163,7 @@ fn frame_duration_presented_time_and_step_work_through_rune_reexport() {
         }
         other => panic!("unexpected Linux headless video state: {other:?}"),
     }
-    #[cfg(not(any(all(target_os = "macos", feature = "macos-media"), target_os = "ios", all(target_os = "windows", feature = "windows-media"), target_os = "linux")))]
+    #[cfg(not(any(all(target_os = "macos", feature = "macos-media"), target_os = "ios", target_os = "tvos", all(target_os = "windows", feature = "windows-media"), target_os = "linux")))]
     assert_unavailable_frame_step(&v);
 }
 
@@ -184,7 +184,7 @@ fn thumbnails_reexport_paints_via_pixels_fit_and_keeps_idle_window_still() {
         assert!(frame.is_ready(), "{:?}", frame.error());
         assert_eq!(frame.size(), Some((64, 36)));
     }
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     for frame in strip.frames() {
         if crate::video::IOS_MEDIA_ENABLED {
             assert!(frame.is_ready(), "{:?}", frame.error());
@@ -194,7 +194,7 @@ fn thumbnails_reexport_paints_via_pixels_fit_and_keeps_idle_window_still() {
             assert!(frame.error().is_some());
         }
     }
-    #[cfg(not(any(all(target_os = "macos", feature = "macos-media"), target_os = "ios", all(target_os = "windows", feature = "windows-media"))))]
+    #[cfg(not(any(all(target_os = "macos", feature = "macos-media"), target_os = "ios", target_os = "tvos", all(target_os = "windows", feature = "windows-media"))))]
     for frame in strip.frames() {
         assert!(!frame.is_ready());
         assert!(frame.error().is_some());

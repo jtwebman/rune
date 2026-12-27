@@ -25,7 +25,7 @@ use super::*;
 }
 
 /// One edit emitted by an active platform soft-keyboard input session.
-#[cfg_attr(not(any(target_os = "ios", any(test, feature = "test-helpers"))), allow(dead_code))]
+#[cfg_attr(not(any(target_os = "ios", target_os = "tvos", any(test, feature = "test-helpers"))), allow(dead_code))]
 #[derive(Clone, Debug, PartialEq)]
 #[doc(hidden)] pub enum KeyboardEdit {
     /// A logical key press (`Key::Text`, `Key::Backspace`, `Key::Enter`, `Key::Tab`, etc.).
@@ -72,7 +72,7 @@ impl AppComposition {
     }
 
     /// Current app-level preedit string, if composing.
-    #[cfg_attr(not(any(target_os = "ios", any(test, feature = "test-helpers"))), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "ios", target_os = "tvos", any(test, feature = "test-helpers"))), allow(dead_code))]
     #[doc(hidden)] pub fn preedit(&self) -> Option<&str> {
         match self {
             AppComposition::Composing(text) => Some(text.as_str()),
@@ -166,7 +166,7 @@ impl RuntimeCore {
     /// Autofill hint of the currently focused editable text field (if any).
     /// Returns `None` when no editable field is focused, when it is read-only / disabled / hidden /
     /// exiting, or when no [`El::autofill`](crate::El::autofill) hint was set.
-    #[cfg_attr(not(any(target_os = "android", target_os = "ios", any(test, feature = "test-helpers"))), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "android", target_os = "ios", target_os = "tvos", any(test, feature = "test-helpers"))), allow(dead_code))]
     #[doc(hidden)] pub fn focused_editable_autofill(&self) -> Option<crate::Autofill> {
         self.focused_editable_input()?;
         self.focused_input()?.autofill
@@ -175,7 +175,7 @@ impl RuntimeCore {
     /// Explicit auto-capitalization override of the currently focused editable text field.
     /// Returns `None` when no editable field is focused, when it is read-only / disabled / hidden /
     /// exiting, or when [`El::autocapitalize`](crate::El::autocapitalize) was not set.
-    #[cfg_attr(not(any(target_os = "android", target_os = "ios", any(test, feature = "test-helpers"))), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "android", target_os = "ios", target_os = "tvos", any(test, feature = "test-helpers"))), allow(dead_code))]
     #[doc(hidden)] pub fn focused_editable_autocapitalize(&self) -> Option<crate::Autocapitalize> {
         self.focused_editable_input()?;
         self.focused_input()?.autocapitalize
@@ -184,7 +184,7 @@ impl RuntimeCore {
     /// Explicit autocorrection override of the currently focused editable text field.
     /// Returns `None` when no editable field is focused, when it is read-only / disabled / hidden /
     /// exiting, or when [`El::autocorrect`](crate::El::autocorrect) was not set.
-    #[cfg_attr(not(any(target_os = "android", target_os = "ios", any(test, feature = "test-helpers"))), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "android", target_os = "ios", target_os = "tvos", any(test, feature = "test-helpers"))), allow(dead_code))]
     #[doc(hidden)] pub fn focused_editable_autocorrect(&self) -> Option<bool> {
         self.focused_editable_input()?;
         self.focused_input()?.autocorrect
@@ -195,7 +195,7 @@ impl RuntimeCore {
     /// hidden / exiting. Always returns [`WritingTools::None`](crate::WritingTools::None) when the
     /// field is secure (including inherited [`El::secure`](crate::El::secure) ancestry) or uses a
     /// non-prose [`InputMode`](crate::InputMode).
-    #[cfg(any(target_os = "ios", any(test, feature = "test-helpers")))]
+    #[cfg(any(target_os = "ios", target_os = "tvos", any(test, feature = "test-helpers")))]
     #[doc(hidden)] pub fn focused_editable_writing_tools(&self) -> Option<crate::WritingTools> {
         self.focused_editable_input()?;
         if self.focused_ime_is_secure() {
@@ -208,7 +208,7 @@ impl RuntimeCore {
     /// (registers [`El::on_adaptive_glyph`](crate::El::on_adaptive_glyph) and is not read-only,
     /// disabled, hidden, exiting, or secure directly or via an enclosing
     /// [`El::secure`](crate::El::secure) subtree).
-    #[cfg(any(target_os = "ios", any(test, feature = "test-helpers")))]
+    #[cfg(any(target_os = "ios", target_os = "tvos", any(test, feature = "test-helpers")))]
     #[doc(hidden)] pub fn focused_editable_accepts_adaptive_glyph(&self) -> bool {
         if self.focused_editable_input().is_none() || self.focused_ime_is_secure() {
             return false;
@@ -222,7 +222,7 @@ impl RuntimeCore {
     /// Matches `rune-edit`'s `Key::Enter` rule: `false` on single-line fields; `true` on
     /// multi-line secure fields; otherwise the view's `El::return_inserts_newline` override or
     /// the app-owned `TextEdit::return_inserts_newline()` flag.
-    #[cfg(any(target_os = "ios", any(test, feature = "test-helpers")))]
+    #[cfg(any(target_os = "ios", target_os = "tvos", any(test, feature = "test-helpers")))]
     #[doc(hidden)] pub fn focused_editable_return_inserts_newline(&self) -> bool {
         if self.focused_editable_input().is_none() {
             return false;
@@ -236,7 +236,7 @@ impl RuntimeCore {
     }
 
     /// Explicit virtual-keyboard Enter/Return action hint of the currently focused editable field.
-    #[cfg(any(target_os = "ios", any(test, feature = "test-helpers")))]
+    #[cfg(any(target_os = "ios", target_os = "tvos", any(test, feature = "test-helpers")))]
     #[doc(hidden)] pub fn focused_editable_enter_key_hint(&self) -> Option<crate::EnterKeyHint> {
         self.focused_editable_input()?;
         self.focused_input()?.enter_key_hint
@@ -308,14 +308,14 @@ impl RuntimeCore {
     }
 
     /// Queues one edit from an active platform soft-keyboard session scoped to `target`.
-    #[cfg_attr(not(any(target_os = "ios", any(test, feature = "test-helpers"))), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "ios", target_os = "tvos", any(test, feature = "test-helpers"))), allow(dead_code))]
     #[doc(hidden)] pub fn queue_keyboard_edit(&mut self, target: KeyboardTarget, edit: KeyboardEdit) {
         self.dismiss_help();
         self.frame.queue.push(Action::KeyboardEdit { target, edit });
     }
 
     /// Queues notification that the platform soft-keyboard session for `target` closed.
-    #[cfg_attr(not(any(target_os = "ios", any(test, feature = "test-helpers"))), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "ios", target_os = "tvos", any(test, feature = "test-helpers"))), allow(dead_code))]
     #[doc(hidden)] pub fn queue_keyboard_closed(&mut self, target: KeyboardTarget) {
         self.frame.queue.push(Action::KeyboardClosed(target));
     }

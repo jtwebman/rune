@@ -194,7 +194,7 @@ impl ResolvedModMasks {
 
 /// Probes a dynamically loaded `libxkbcommon` keymap once to resolve disjoint `Alt`, `Super`,
 /// `Hyper`, `Meta`, `AltGraph` (`LevelThree`), and `ScrollLock` real-modifier bitmasks.
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 #[doc(hidden)] pub fn resolve_keymap_masks(keymap: &winit::unix::xkb::Keymap) -> ResolvedModMasks {
     use winit::unix::xkb;
     let Some(mut probe) = xkb::State::new(keymap) else {

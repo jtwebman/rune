@@ -199,7 +199,7 @@ impl OverlayCore {
             }
         }
         let max_dim = crate::window::max_surface_dim(Some(gpu));
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         if let Backing::Layer(layer) = &mut live.backing {
             let layer_scale = layer.current_scale();
             layer.stage_scale_and_size(self.at.size, layer_scale);
@@ -207,7 +207,7 @@ impl OverlayCore {
         } else {
             (live.config.width, live.config.height) = overlay_rescale_size(self.at.size, scale, max_dim);
         }
-        #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+        #[cfg(not(all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
         {
             (live.config.width, live.config.height) = overlay_rescale_size(self.at.size, scale, max_dim);
         }
@@ -260,7 +260,7 @@ impl OverlayCore {
         app.rt_mut().set_viewport(self.at.size, scale);
         self.publish_screen_transform(app.rt());
         self.dirty = true;
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         self.sync_window_backdrop(app.rt_mut(), false);
     }
 }
@@ -449,7 +449,7 @@ impl OverlayCore {
         self.fail_after_committed(app);
         self.release();
         clear_detached_render_tier(app.rt_mut());
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         app.rt_mut().clear_wayland_backdrop();
         #[cfg(all(target_os = "windows", feature = "windows-system-material"))]
         app.rt_mut().paint.set_windows_acrylic_materials(false);
@@ -514,9 +514,9 @@ impl OverlayCore {
                 #[cfg(target_os = "windows")]
                 { live.compositor_pace.stop(); live.slot.reset(); }
                 let Live {
-                    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+                    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
                     wayland_backdrop,
-                    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+                    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
                     wayland_present,
                     #[cfg(all(target_os = "windows", feature = "windows-system-material"))]
                     materials,
@@ -527,7 +527,7 @@ impl OverlayCore {
                 #[cfg(all(target_os = "windows", feature = "windows-system-material"))]
                 drop(materials);
                 // Destroy per-surface Wayland proxies strictly before `backing`'s `wl_surface`.
-                #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+                #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
                 drop((wayland_present, wayland_backdrop));
                 drop(alpha);
                 drop(surface);
@@ -547,7 +547,7 @@ impl OverlayCore {
             self.backdrop_tracker = Default::default();
         }
         self.files = Default::default();
-        #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+        #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
         {
             self.x11.take();
             self.x11_drag_window.take();

@@ -68,7 +68,7 @@ impl Drop for OpenedGuard {
     #[doc(hidden)] pub app_options: crate::WindowOptions,
     #[doc(hidden)] pub keep_running: bool,
     #[doc(hidden)] pub on_top: bool,
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))] #[doc(hidden)] pub overlay_defaults: Option<crate::overlay::OverlayDefaults>,
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))] #[doc(hidden)] pub overlay_defaults: Option<crate::overlay::OverlayDefaults>,
     #[doc(hidden)] pub initial_gpu: Option<Arc<crate::render::Gpu>>,
     #[doc(hidden)] pub frame_sink: Option<Box<dyn crate::tooling::FrameSink>>,
     #[doc(hidden)] pub gpu_frame_sink: Option<Box<dyn crate::tooling::GpuFrameSink>>,
@@ -139,7 +139,7 @@ impl HostedWindow {
         let settle_ready = app.settle_ready.take();
         let (playground, attach_playground) = (app.playground.take(), app.attach_playground);
         let shared_defaults = crate::app::shared_runtime::SharedWindowDefaults::from_app(&app);
-        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))] let overlay_defaults = Some(crate::overlay::headless::overlay_defaults_from_app(&app));
+        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))] let overlay_defaults = Some(crate::overlay::headless::overlay_defaults_from_app(&app));
         let shared_state = app.shared_state.take();
         rune_host::app::headless_run::note_headless_runtime();
         let (spec, mut rt, shared, shortcuts, menus) = {
@@ -225,7 +225,7 @@ impl HostedWindow {
             app_options: options,
             keep_running,
             on_top,
-            #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))] overlay_defaults,
+            #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))] overlay_defaults,
             initial_gpu,
             frame_sink,
             gpu_frame_sink,
@@ -249,7 +249,7 @@ impl HostedWindow {
     }
 
     #[doc(hidden)] pub fn start_on_desktop(&mut self, desktop: &VirtualDesktop) {
-        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))] if self.start_overlay_on_desktop(desktop) { return; }
+        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))] if self.start_overlay_on_desktop(desktop) { return; }
         let opened = desktop.open_at(self.app_options.position, self.size);
         self.app.rt_mut().set_window_origin((opened[0], opened[1]));
     }
@@ -340,7 +340,7 @@ impl HostedWindow {
     }
 
     #[doc(hidden)] pub fn drain_requests(&mut self, desktop: &VirtualDesktop, t: f64, is_capture: bool, quitting: bool) -> WindowChanges {
-        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))] if let Some(ov) = self.drain_overlay_requests(desktop, t) { return ov; }
+        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))] if let Some(ov) = self.drain_overlay_requests(desktop, t) { return ov; }
         let mut changes = WindowChanges::default();
         self.shortcuts.drain();
         let requests = self.shared_core.take_window();
@@ -490,7 +490,7 @@ impl HostedWindow {
             || self.shared_core.has_quit_or_consent()
             || self.app.has_updates()
             || self.app.has_pending_shared_windows()
-            || { #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))] { self.has_pending_overlays() } #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))] { false } }
+            || { #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))] { self.has_pending_overlays() } #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))] { false } }
             || self.app.rt().shell_request.is_some()
             || self.app.rt().has_quit_consent()
             || self.handle.as_ref().is_some_and(WindowHandle::headless_pending)

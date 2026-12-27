@@ -29,7 +29,7 @@ impl KeyPlatform {
     /// The platform this build runs on.
     #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
     pub const fn current() -> Self {
-        if cfg!(any(target_os = "macos", target_os = "ios")) { return Self::Mac; }
+        if cfg!(target_vendor = "apple") { return Self::Mac; }
         if cfg!(target_os = "windows") { return Self::Windows; }
         Self::Linux
     }
@@ -276,7 +276,7 @@ pub fn held(m: Mods, platform: KeyPlatform) -> u8 {
     let bare = m.cmd && !m.ctrl && !m.logo;
     let (ctrl, logo) = if bare || cfg!(all(target_arch = "wasm32", target_os = "unknown")) {
         (m.ctrl, m.logo)
-    } else if cfg!(any(target_os = "macos", target_os = "ios")) {
+    } else if cfg!(target_vendor = "apple") {
         (m.ctrl, m.logo || m.cmd)
     } else {
         (m.ctrl || m.cmd, m.logo)

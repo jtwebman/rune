@@ -3,7 +3,7 @@
 use crate::*;
 pub use rune_el::input::key_table::*;
 
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub fn key_from_winit(n: winit::keyboard::NamedKey) -> Option<crate::edit::Key> {
     use winit::keyboard::NamedKey as W;
     use rune_el::input::key_table::NamedKey as R;
@@ -42,7 +42,7 @@ pub use rune_el::input::key_table::*;
     named_key_at(named_idx_by_winit(n))
 }
 
-#[cfg(all(any(test, feature = "test-hooks"), not(any(target_os = "ios", target_os = "android"))))]
+#[cfg(all(any(test, feature = "test-hooks"), not(any(target_os = "ios", target_os = "tvos", target_os = "android"))))]
 #[doc(hidden)] pub const WINIT_FUNCTION_KEYS: [winit::keyboard::NamedKey; 24] = {
     use winit::keyboard::NamedKey as W;
     [

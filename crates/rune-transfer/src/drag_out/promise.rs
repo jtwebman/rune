@@ -208,7 +208,7 @@ impl PromisedFile {
     /// Fulfills this promise into `dest` at most once. Concurrent callers wait for the first
     /// execution to finish and reuse its outcome; if already written to a different path, copies
     /// from the previously written file or directory rather than re-invoking the writer.
-    #[cfg_attr(not(any(test, target_os = "macos", target_os = "ios", target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, target_vendor = "apple", target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
     pub fn fulfill_to(&self, dest: &Path) -> io::Result<()> {
         let normalized_dest: PathBuf = dest.components().collect();
         if std::fs::symlink_metadata(&normalized_dest).is_ok_and(|m| m.file_type().is_symlink()) {
@@ -275,7 +275,7 @@ impl PromisedFile {
 /// Copies an already-fulfilled regular file or directory from `src` into `dest`, rejecting
 /// symlinked or non-regular sources, symlinked destination roots or children, and overlapping
 /// directory copies.
-#[cfg_attr(not(any(test, target_os = "macos", target_os = "ios", target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, target_vendor = "apple", target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
 fn copy_fulfilled(src: &Path, dest: &Path) -> io::Result<()> {
     let src: PathBuf = src.components().collect();
     let dest: PathBuf = dest.components().collect();
@@ -294,7 +294,7 @@ fn copy_fulfilled(src: &Path, dest: &Path) -> io::Result<()> {
 }
 
 /// Maximum directory nesting depth permitted when copying a promised directory tree.
-#[cfg_attr(not(any(test, target_os = "macos", target_os = "ios", target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, target_vendor = "apple", target_os = "windows", all(unix, not(any(target_os = "ios", target_os = "tvos")), not(target_os = "android")))), allow(dead_code))]
 const MAX_COPY_DIR_DEPTH: usize = 64;
 
 #[cfg(windows)]
@@ -308,7 +308,7 @@ fn is_reparse_point(meta: &std::fs::Metadata) -> bool {
     meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0
 }
 
-#[cfg_attr(not(any(test, target_os = "macos", target_os = "ios", target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, target_vendor = "apple", target_os = "windows", all(unix, not(any(target_os = "ios", target_os = "tvos")), not(target_os = "android")))), allow(dead_code))]
 fn is_regular_non_link(meta: &std::fs::Metadata) -> bool {
     if meta.file_type().is_symlink() || !meta.is_file() {
         return false;
@@ -322,7 +322,7 @@ fn is_regular_non_link(meta: &std::fs::Metadata) -> bool {
 
 /// Copies a regular file from `src` to `dest` without following symlinks, refusing to read or
 /// overwrite a symlink, reparse point, or non-regular entry.
-#[cfg_attr(not(any(test, target_os = "macos", target_os = "ios", target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, target_vendor = "apple", target_os = "windows", all(unix, not(any(target_os = "ios", target_os = "tvos")), not(target_os = "android")))), allow(dead_code))]
 fn copy_file_no_symlinks(src: &Path, dest: &Path) -> io::Result<()> {
     match std::fs::symlink_metadata(dest) {
         Ok(meta) if !is_regular_non_link(&meta) => {
@@ -383,7 +383,7 @@ fn copy_file_no_symlinks(src: &Path, dest: &Path) -> io::Result<()> {
     Ok(())
 }
 
-#[cfg_attr(not(any(test, target_os = "macos", target_os = "ios", target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, target_vendor = "apple", target_os = "windows", all(unix, not(any(target_os = "ios", target_os = "tvos")), not(target_os = "android")))), allow(dead_code))]
 fn map_nofollow_err(err: io::Error) -> io::Error {
     #[cfg(unix)]
     if err.raw_os_error() == Some(libc::ELOOP) {
@@ -394,7 +394,7 @@ fn map_nofollow_err(err: io::Error) -> io::Error {
 
 /// Recursively copies a directory tree from `src` into `dest`, rejecting symlinks and other
 /// non-regular entries on both sides as well as destinations inside `src`.
-#[cfg_attr(not(any(test, target_os = "macos", target_os = "ios", target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, target_vendor = "apple", target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
 fn copy_dir_no_symlinks(src: &Path, dest: &Path) -> io::Result<()> {
     match std::fs::symlink_metadata(dest) {
         Ok(meta) if meta.file_type().is_symlink() => {
@@ -418,7 +418,7 @@ fn copy_dir_no_symlinks(src: &Path, dest: &Path) -> io::Result<()> {
     copy_dir_inner(src, dest)
 }
 
-#[cfg_attr(not(any(test, target_os = "macos", target_os = "ios", target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, target_vendor = "apple", target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
 fn copy_dir_inner(src: &Path, dest: &Path) -> io::Result<()> {
     let mut stack = vec![(src.to_path_buf(), dest.to_path_buf(), 0usize)];
     while let Some((cur_src, cur_dest, depth)) = stack.pop() {
@@ -457,7 +457,7 @@ fn copy_dir_inner(src: &Path, dest: &Path) -> io::Result<()> {
 
 /// Creates `dest` with `fs::create_dir`, or accepts an existing non-symlink directory while
 /// rejecting symlinks and non-directory entries.
-#[cfg_attr(not(any(test, target_os = "macos", target_os = "ios", target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, target_vendor = "apple", target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
 fn ensure_dest_dir(dest: &Path) -> io::Result<()> {
     match std::fs::create_dir(dest) {
         Ok(()) => Ok(()),
@@ -480,7 +480,7 @@ fn ensure_dest_dir(dest: &Path) -> io::Result<()> {
 
 /// Canonicalizes `path` or its nearest existing ancestor joined with any trailing missing
 /// components, rejecting dangling symlinks along the missing suffix.
-#[cfg_attr(not(any(test, target_os = "macos", target_os = "ios", target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, target_vendor = "apple", target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
 fn resolve_with_existing_ancestor(path: &Path) -> io::Result<PathBuf> {
     let abs = if path.is_absolute() {
         path.to_path_buf()
@@ -520,7 +520,7 @@ fn resolve_with_existing_ancestor(path: &Path) -> io::Result<PathBuf> {
 }
 
 /// Returns collision-free leaf filenames matching `promises` order.
-#[cfg_attr(not(any(test, target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, target_os = "windows", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
 pub fn unique_promise_names(promises: &[PromisedFile]) -> Vec<String> {
     unique_sanitized_names(promises.iter().map(PromisedFile::name))
 }
@@ -566,7 +566,7 @@ fn verify_private_dir(dir: &Path) -> io::Result<()> {
 fn staging_root_path() -> PathBuf {
     #[cfg(all(
         unix,
-        not(any(target_os = "macos", target_os = "ios", target_os = "android"))
+        not(any(target_vendor = "apple", target_os = "android"))
     ))]
     if let Some(runtime_dir) = rune_core::env::var_os("XDG_RUNTIME_DIR") {
         let runtime_path = PathBuf::from(runtime_dir);
@@ -606,7 +606,7 @@ fn ensure_private_staging_root(root: &Path) -> io::Result<()> {
 /// `temp_dir()/rune-drag-promises` on Windows) for one drop, sweeping stale directories from
 /// previous runs (best-effort) on first use.
 #[cfg(not(target_arch = "wasm32"))]
-#[cfg_attr(not(any(test, target_os = "ios", target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, target_os = "ios", target_os = "windows", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
 pub fn create_staging_dir() -> io::Result<PathBuf> {
     use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
@@ -648,7 +648,7 @@ pub fn create_staging_dir() -> io::Result<PathBuf> {
 /// Removes non-symlink subdirectories inside `root` whose modification time is older than
 /// `now - max_age`, refusing to touch `root` unless it is a verified private non-symlink directory.
 #[cfg(not(target_arch = "wasm32"))]
-#[cfg_attr(not(any(test, target_os = "ios", target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, target_os = "ios", target_os = "windows", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
 pub fn sweep_stale_staging_dirs_in(
     root: &Path,
     now: std::time::SystemTime,
@@ -684,7 +684,7 @@ pub fn sweep_stale_staging_dirs_in(
 /// any partial file or directory newly created by a failing writer while preserving pre-existing
 /// entries. Returns the successfully written paths in order.
 #[cfg(not(target_arch = "wasm32"))]
-#[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
 pub fn stage_promises_in(dir: &Path, promises: &[PromisedFile]) -> Vec<PathBuf> {
     let names = unique_promise_names(promises);
     let mut written = Vec::with_capacity(promises.len());
@@ -716,7 +716,7 @@ pub fn stage_promises_in(dir: &Path, promises: &[PromisedFile]) -> Vec<PathBuf> 
 /// staged paths as an RFC 2483 `text/uri-list`. Removes the staging directory if zero promises
 /// succeeded, and returns `None` if no valid URIs were produced.
 #[cfg(not(target_arch = "wasm32"))]
-#[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
 pub fn stage_for_uri_list(
     existing: &[PathBuf],
     promises: &[PromisedFile],

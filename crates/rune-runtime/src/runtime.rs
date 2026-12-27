@@ -88,16 +88,16 @@ use core_prefix::runtime_core_fields;
 #[doc(hidden)] pub mod init;
 #[doc(hidden)] pub mod input;
 pub use input::arena as gesture_arena;
-#[cfg(any(target_os = "ios", any(test, feature = "test-helpers")))]
+#[cfg(any(target_os = "ios", target_os = "tvos", any(test, feature = "test-helpers")))]
 #[doc(hidden)] pub use input::app_ime::{KeyboardEdit, KeyboardTarget};
-#[cfg(any(target_os = "ios", target_os = "windows", any(test, feature = "test-helpers")))]
+#[cfg(any(target_os = "ios", target_os = "tvos", target_os = "windows", any(test, feature = "test-helpers")))]
 #[doc(hidden)] pub use input::field_menu::EditAction;
 pub use input::LargeContentItem;
 #[cfg(target_os = "windows")]
 #[doc(hidden)] pub use input::paste::MAX_PENDING_PASTES;
 pub use input::paste::{PasteCompletion, PasteRequest};
 pub use input::system_context_menu::SystemContextMenuTarget;
-#[cfg(any(target_os = "ios", any(test, feature = "test-helpers")))]
+#[cfg(any(target_os = "ios", target_os = "tvos", any(test, feature = "test-helpers")))]
 #[doc(hidden)] pub use input::PointerTarget;
 #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
 #[doc(hidden)] pub use input::InputWarmupScratch;
@@ -115,7 +115,7 @@ pub use layout_seed::LayoutSeed;
 use node_index::NodeIndex;
 #[doc(hidden)] pub mod paint;
 #[doc(hidden)] pub use paint::state::PreparedDragPreview;
-#[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "android"), allow(unused_imports))]
+#[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"), allow(unused_imports))]
 #[doc(hidden)] pub use paint::{HostCaretDraw, HostDotCycleDraw};
 pub use paint::ScaledPaint;
 pub use paint::{CaretKind, FrameSnapshot, PaintCluster, PaintCommand, PaintTextRun, RoundedBox, SnapshotFrame, UnsupportedPaint};
@@ -231,7 +231,7 @@ pub use scroll::watch::scroll_watch_state;
 #[cfg(any(test, feature = "test-helpers"))]
 #[doc(hidden)] pub use scroll::x::wheel_delta;
 #[doc(hidden)] pub use scroll::x::SHIFT_TURNS_WHEEL;
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub use scroll::x::wheel_delta_routed;
 use scroll::{
     bottom as scroll_bottom, edge as scroll_edge, fling as scroll_fling, mode as scroll_mode,
@@ -286,7 +286,7 @@ pub use cx::{Cx, Env, Waker, commit_generation};
 pub use cx::display_features::{DISPLAY_FEATURES_ENV, DisplayFeature, DisplayFeatureKind, DisplayFeatureOcclusion, DisplayFeatureOrientation, DisplayFeatureState};
 pub use cx::edr_headroom::EdrHeadroom;
 pub use cx::keyboard_inset::{KeyboardCurve, KeyboardShift};
-#[cfg(any(target_os = "ios", any(test, feature = "test-helpers")))]
+#[cfg(any(target_os = "ios", target_os = "tvos", any(test, feature = "test-helpers")))]
 #[doc(hidden)] pub use cx::keyboard_inset::sanitize_duration as sanitize_keyboard_anim_duration;
 pub use cx::provided::{Provided, provided};
 #[doc(hidden)] pub use cx::provided::with_provided;
@@ -565,7 +565,7 @@ impl<S: 'static> Runtime<S> {
 
 
 
-#[cfg(any(not(any(target_os = "ios", target_os = "android")), any(test, feature = "test-helpers")))]
+#[cfg(any(not(any(target_os = "ios", target_os = "tvos", target_os = "android")), any(test, feature = "test-helpers")))]
 #[doc(hidden)] pub use scroll::x::WheelScrollDelta;
 
 #[cfg(any(feature = "text-selection", any(test, feature = "test-helpers")))]

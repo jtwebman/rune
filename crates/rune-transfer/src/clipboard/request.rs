@@ -144,7 +144,7 @@ pub enum Request {
     #[cfg(not(target_arch = "wasm32"))]
     Wake,
     /// A focused Wayland write ran directly on winit's connection; drop any worker hold/lost notice.
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+    #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
     SupersedeWrite,
     Write(ClipboardWrite, Option<Notify>),
     #[cfg(not(target_arch = "wasm32"))]

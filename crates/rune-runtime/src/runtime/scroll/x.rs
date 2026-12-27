@@ -20,7 +20,7 @@ use lock::{GestureKind, MOMENTUM_GAP, PHASED_IDLE, WHEEL_IDLE, WheelPhase, Wheel
 #[doc(hidden)] pub use lock::{WheelLock, WheelOwner};
 
 /// Host-neutral wheel or trackpad scroll delta in lines or physical pixels.
-#[cfg(any(not(any(target_os = "ios", target_os = "android")), any(test, feature = "test-helpers")))]
+#[cfg(any(not(any(target_os = "ios", target_os = "tvos", target_os = "android")), any(test, feature = "test-helpers")))]
 #[derive(Clone, Copy, Debug, PartialEq)]
 #[doc(hidden)] pub enum WheelScrollDelta {
     Line(f32, f32),
@@ -32,7 +32,7 @@ use lock::{GestureKind, MOMENTUM_GAP, PHASED_IDLE, WHEEL_IDLE, WheelPhase, Wheel
 /// vertical delta when non-zero), as browsers and Windows and Linux apps do for a mouse wheel.
 /// macOS turns it itself (`shift` is false there), and a delta that already has a horizontal part
 /// was turned by the system or comes from a trackpad.
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub fn wheel_delta_routed(
     delta: WheelScrollDelta,
     scale: f32,

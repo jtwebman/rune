@@ -81,9 +81,9 @@ fn tx_request_cold_trim_reclaims_sub_4mib_stale_layouts_and_cold_memos_without_d
 
     // Seed additional shaped layouts on the heavy-view commit up to ~1.7 MiB on desktop
     // (strictly below the 2 MiB STALE_BYTES ceiling including map_bytes so normal active trims retain them).
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     let target_bytes: u64 = 1_700_000;
-    #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+    #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
     let target_bytes: u64 = 160 << 10;
     let initial_bytes = rt.core().text.cached_layout_bytes();
     let seeded_bytes = {
@@ -126,7 +126,7 @@ fn tx_request_cold_trim_reclaims_sub_4mib_stale_layouts_and_cold_memos_without_d
         "closed view memos remain in cold grace before cold trim ({memo_before})",
     );
 
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     {
         assert!(
             stale_before <= (2 << 20),

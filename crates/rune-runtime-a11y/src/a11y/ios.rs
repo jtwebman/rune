@@ -7,7 +7,7 @@
 //! and coordinate transform without Xcode or an iOS Simulator.
 //!
 //! The UIKit Objective-C bridge lives in `platform/ios/accessibility.rs`.
-#![cfg_attr(not(any(all(feature = "accessibility", target_os = "ios"), test)), allow(dead_code))]
+#![cfg_attr(not(any(all(feature = "accessibility", any(target_os = "ios", target_os = "tvos")), test)), allow(dead_code))]
 
 use std::time::Duration;
 

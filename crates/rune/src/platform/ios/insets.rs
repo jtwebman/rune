@@ -78,7 +78,7 @@ pub(crate) fn user_interface_style_to_dark(style: isize) -> Option<bool> {
 /// Converts a logical viewport in points and backing scale factor into clamped physical drawable
 /// pixel dimensions (`>= 1`) for `CAMetalLayer.drawableSize`.
 #[inline]
-#[cfg_attr(not(any(test, target_os = "ios")), allow(dead_code))]
+#[cfg_attr(not(any(test, target_os = "ios", target_os = "tvos")), allow(dead_code))]
 pub(crate) fn drawable_size_px(viewport_pt: (f32, f32), scale: f32) -> (u32, u32) {
     let s = sanitize_scale(scale);
     let w = (viewport_pt.0.max(0.0) * s).round().max(1.0) as u32;

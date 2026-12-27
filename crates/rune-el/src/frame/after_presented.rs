@@ -48,7 +48,7 @@ use crate::Tx;
 /// redraw loop. If the retry commit is also discarded, the batch stays quietly in
 /// `WaylandPresentationAwaitingCommit` until a future real commit presents or the surface hides,
 /// closes, or loses its GPU device.
-#[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
 #[doc(hidden)] pub const MAX_WAYLAND_DISCARD_RETRIES: u8 = 1;
 
 pub use rune_present::timing::presented::PresentedOutcome;

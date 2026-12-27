@@ -409,7 +409,7 @@ fn text_focused_reports_in_key_modifier_pointer_poll_and_update_handlers() {
     //    modifier handler ignores it.
     rt.state.edit.insert("hello");
     rt.state.clear_logs();
-    let mac = cfg!(any(target_os = "macos", target_os = "ios"));
+    let mac = cfg!(target_vendor = "apple");
     let primary_key = if mac { PhysicalKeyCode::SuperLeft } else { PhysicalKeyCode::ControlLeft };
     let primary = Mods { cmd: true, ctrl: !mac, logo: mac, ..Mods::default() };
     rt.physical_input(PhysicalInput::Key {

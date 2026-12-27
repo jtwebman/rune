@@ -184,7 +184,7 @@ pub(crate) enum PointerStyleKind {
 }
 
 /// Maps a hovered [`PointerTarget`] and UIKit window `location` to its [`PointerStyleKind`].
-#[cfg_attr(not(any(test, target_os = "ios")), allow(dead_code))]
+#[cfg_attr(not(any(test, target_os = "ios", target_os = "tvos")), allow(dead_code))]
 pub(crate) fn pointer_style_for_target(
     target: PointerTarget,
     location: (f32, f32),
@@ -215,7 +215,7 @@ pub(crate) fn pointer_style_for_target(
 /// Sanitizes an element's `[x, y, w, h]` UIKit window rect and corner radius for
 /// `UIPointerShape.shapeWithRoundedRect:cornerRadius:`, falling back to a centered rounded rect
 /// around `location` when element bounds are absent or degenerate.
-#[cfg_attr(not(any(test, target_os = "ios")), allow(dead_code))]
+#[cfg_attr(not(any(test, target_os = "ios", target_os = "tvos")), allow(dead_code))]
 pub(crate) fn sanitize_pointer_rect(
     rect: Option<[f32; 4]>,
     corner_radius: f32,
@@ -253,7 +253,7 @@ pub(crate) fn sanitize_pointer_rect(
 
 /// Resolves the `UIPointerRegion` bounding rect in UIKit window points for `target` at
 /// `location`, or `None` when the interaction should return `nil` (system default cursor).
-#[cfg_attr(not(any(test, target_os = "ios")), allow(dead_code))]
+#[cfg_attr(not(any(test, target_os = "ios", target_os = "tvos")), allow(dead_code))]
 pub(crate) fn pointer_region_rect(
     target: PointerTarget,
     location: (f32, f32),
@@ -282,7 +282,7 @@ pub(crate) fn pointer_region_rect(
 
 /// Returns `true` when `next` differs meaningfully from `prev` and `UIPointerInteraction` should
 /// be invalidated so UIKit refreshes its region and cursor style.
-#[cfg_attr(not(any(test, target_os = "ios")), allow(dead_code))]
+#[cfg_attr(not(any(test, target_os = "ios", target_os = "tvos")), allow(dead_code))]
 pub(crate) fn pointer_target_changed(prev: &PointerTarget, next: &PointerTarget) -> bool {
     if prev.cursor != next.cursor || prev.target_id != next.target_id {
         return true;
@@ -315,13 +315,13 @@ pub(crate) fn pointer_target_changed(prev: &PointerTarget, next: &PointerTarget)
 
 /// Number of recent `UIPointerRegion` entries retained so interleaved or delayed
 /// `pointerInteraction:styleForRegion:` callbacks resolve the exact target for their region.
-#[cfg_attr(not(any(test, target_os = "ios")), allow(dead_code))]
+#[cfg_attr(not(any(test, target_os = "ios", target_os = "tvos")), allow(dead_code))]
 pub(crate) const POINTER_REGION_RING_CAPACITY: usize = 16;
 
-#[cfg_attr(not(any(test, target_os = "ios")), allow(dead_code))]
+#[cfg_attr(not(any(test, target_os = "ios", target_os = "tvos")), allow(dead_code))]
 const POINTER_REGION_ID_PREFIX: &str = "rune:ptr:";
 
-#[cfg_attr(not(any(test, target_os = "ios")), allow(dead_code))]
+#[cfg_attr(not(any(test, target_os = "ios", target_os = "tvos")), allow(dead_code))]
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct PointerRegionEntry {
     id: u64,
@@ -331,7 +331,7 @@ struct PointerRegionEntry {
 
 /// Fixed-capacity ring associating each unique monotonic `UIPointerRegion` identifier with its
 /// exact [`PointerTarget`] and window location.
-#[cfg_attr(not(any(test, target_os = "ios")), allow(dead_code))]
+#[cfg_attr(not(any(test, target_os = "ios", target_os = "tvos")), allow(dead_code))]
 #[derive(Clone, Debug)]
 pub(crate) struct PointerRegionRing {
     next_id: u64,
@@ -349,7 +349,7 @@ impl Default for PointerRegionRing {
     }
 }
 
-#[cfg_attr(not(any(test, target_os = "ios")), allow(dead_code))]
+#[cfg_attr(not(any(test, target_os = "ios", target_os = "tvos")), allow(dead_code))]
 impl PointerRegionRing {
     /// Records `(target, location)` under a fresh monotonic non-zero identifier, evicting the
     /// oldest entry once the ring reaches capacity.
@@ -383,13 +383,13 @@ impl PointerRegionRing {
 }
 
 /// Formats a monotonic region identifier for `UIPointerRegion.identifier`.
-#[cfg_attr(not(any(test, target_os = "ios")), allow(dead_code))]
+#[cfg_attr(not(any(test, target_os = "ios", target_os = "tvos")), allow(dead_code))]
 pub(crate) fn format_region_identifier(id: u64) -> String {
     format!("{POINTER_REGION_ID_PREFIX}{id}")
 }
 
 /// Parses a `UIPointerRegion.identifier` string produced by [`format_region_identifier`].
-#[cfg_attr(not(any(test, target_os = "ios")), allow(dead_code))]
+#[cfg_attr(not(any(test, target_os = "ios", target_os = "tvos")), allow(dead_code))]
 pub(crate) fn parse_region_identifier(raw: &str) -> Option<u64> {
     let id = raw.strip_prefix(POINTER_REGION_ID_PREFIX)?.parse::<u64>().ok()?;
     (id != 0).then_some(id)

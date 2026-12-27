@@ -11,7 +11,7 @@ use super::compute_deadline;
 #[cfg_attr(
     not(any(
         test, feature = "test-hooks",
-        all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))
+        all(unix, not(target_vendor = "apple"), not(target_os = "android"))
     )),
     allow(dead_code)
 )]
@@ -31,7 +31,7 @@ use super::compute_deadline;
 #[cfg_attr(
     not(any(
         test, feature = "test-hooks",
-        all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))
+        all(unix, not(target_vendor = "apple"), not(target_os = "android"))
     )),
     allow(dead_code)
 )]
@@ -54,7 +54,7 @@ use super::compute_deadline;
 }
 
 #[cfg_attr(
-    not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))),
     allow(dead_code)
 )]
 impl State {
@@ -125,7 +125,7 @@ impl State {
 #[cfg_attr(
     not(any(
         test, feature = "test-hooks",
-        all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))
+        all(unix, not(target_vendor = "apple"), not(target_os = "android"))
     )),
     allow(dead_code)
 )]
@@ -154,7 +154,7 @@ impl State {
 
 /// Side effects emitted by [`step`] in strict execution order.
 #[cfg_attr(
-    not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))),
     allow(dead_code)
 )]
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -176,7 +176,7 @@ impl State {
 }
 
 #[cfg_attr(
-    not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))),
     allow(dead_code)
 )]
 fn cancel_effect(state: State) -> Option<Effect> {
@@ -190,7 +190,7 @@ fn cancel_effect(state: State) -> Option<Effect> {
 
 /// Advances one Wayland window's `flash(true)` confirmation state machine.
 #[cfg_attr(
-    not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))),
     allow(dead_code)
 )]
 #[doc(hidden)] pub fn step(seq: &mut Seq, state: &mut State, event: Event) -> Effects<Effect> {

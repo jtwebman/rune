@@ -30,13 +30,13 @@ const K_AUDIO_HARDWARE_BAD_DEVICE_ERROR: i32 = i32::from_be_bytes(*b"!dev");
 const K_AUDIO_HARDWARE_BAD_OBJECT_ERROR: i32 = i32::from_be_bytes(*b"!obj");
 const K_AUDIO_QUEUE_ERR_INVALID_DEVICE: i32 = -66680;
 const K_AUDIO_QUEUE_ERR_QUEUE_INVALIDATED: i32 = -66671;
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 const K_AUDIO_QUEUE_ERR_CANNOT_START: i32 = -66681;
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 const K_AUDIO_QUEUE_ERR_CANNOT_START_YET: i32 = -66665;
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 const K_AV_AUDIO_SESSION_ERR_CANNOT_START_PLAYING: i32 = i32::from_be_bytes(*b"!pla");
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 const K_AV_AUDIO_SESSION_ERR_MEDIA_SERVICES_FAILED: i32 = i32::from_be_bytes(*b"msrv");
 
 /// Default total queue buffer duration in push mode (ms; split across 3 buffers).
@@ -45,11 +45,11 @@ const DEFAULT_PUSH_BUFFER_MS: u64 = 36;
 const WAIT_TIMEOUT: Duration = Duration::from_millis(5);
 
 const REBIND_NONE: u8 = 0;
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 const INTERRUPTION_NONE: u8 = 0;
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 const INTERRUPTION_ACTIVE: u8 = 1;
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 const INTERRUPTION_HOLDING: u8 = 2;
 
 /// Platform event requesting a transparent [`SinkError::Rebind`] on the active `AudioQueue`.
@@ -58,11 +58,11 @@ const INTERRUPTION_HOLDING: u8 = 2;
 pub(super) enum RebindReason {
     #[cfg(target_os = "macos")]
     DefaultDeviceChanged = 1,
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     RouteChanged = 2,
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     InterruptionEnded = 3,
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     MediaServicesReset = 4,
     #[cfg(target_os = "macos")]
     DeviceDisconnected = 5,
@@ -72,11 +72,11 @@ fn rebind_message(code: u8) -> Option<&'static str> {
     match code {
         #[cfg(target_os = "macos")]
         1 => Some("default audio output device changed"),
-        #[cfg(target_os = "ios")]
+        #[cfg(any(target_os = "ios", target_os = "tvos"))]
         2 => Some("iOS audio output route changed"),
-        #[cfg(target_os = "ios")]
+        #[cfg(any(target_os = "ios", target_os = "tvos"))]
         3 => Some("iOS audio session interruption ended"),
-        #[cfg(target_os = "ios")]
+        #[cfg(any(target_os = "ios", target_os = "tvos"))]
         4 => Some("iOS media services were reset"),
         #[cfg(target_os = "macos")]
         5 => Some("audio output device disconnected"),
@@ -101,7 +101,7 @@ impl QueueSignal {
         self.pool.wake_worker();
     }
 
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     pub(super) fn interruption_began(&self) {
         if self.pool.stopping.load(Ordering::Acquire) {
             return;
@@ -116,7 +116,7 @@ impl QueueSignal {
         self.pool.wake_worker();
     }
 
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     pub(super) fn interruption_ended(&self, should_resume: bool) {
         if self.pool.stopping.load(Ordering::Acquire) {
             return;
@@ -200,11 +200,11 @@ struct Pool {
     ready: Condvar,
     stopping: AtomicBool,
     rebind_reason: AtomicU8,
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     interruption_state: AtomicU8,
     /// Latched on `interruption_began` and cleared only when the worker enters `poll_interrupted`
     /// so a rapid begin+end before the worker wakes still emits `Interrupted` -> `Resumed`.
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     interruption_pending: AtomicBool,
     worker_waker: OnceLock<SinkWaker>,
 }
@@ -250,7 +250,7 @@ unsafe extern "C" fn output_callback(
 }
 
 fn is_rebind_osstatus(status: i32) -> bool {
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     if matches!(
         status,
         K_AUDIO_QUEUE_ERR_CANNOT_START
@@ -318,23 +318,23 @@ impl Drop for CoreAudioSink {
 
 impl CoreAudioSink {
     fn is_interruption_active(&self) -> bool {
-        #[cfg(target_os = "ios")]
+        #[cfg(any(target_os = "ios", target_os = "tvos"))]
         {
             self.pool.interruption_state.load(Ordering::Acquire) != INTERRUPTION_NONE
         }
-        #[cfg(not(target_os = "ios"))]
+        #[cfg(not(any(target_os = "ios", target_os = "tvos")))]
         {
             false
         }
     }
 
     fn is_session_interrupted(&self) -> bool {
-        #[cfg(target_os = "ios")]
+        #[cfg(any(target_os = "ios", target_os = "tvos"))]
         {
             self.is_interruption_active()
                 || self.pool.interruption_pending.load(Ordering::Acquire)
         }
-        #[cfg(not(target_os = "ios"))]
+        #[cfg(not(any(target_os = "ios", target_os = "tvos")))]
         {
             false
         }
@@ -513,7 +513,7 @@ impl SinkDevice for CoreAudioSink {
     }
 
     fn poll_interrupted(&mut self) -> Result<bool, SinkError> {
-        #[cfg(target_os = "ios")]
+        #[cfg(any(target_os = "ios", target_os = "tvos"))]
         self.pool
             .interruption_pending
             .store(false, Ordering::Release);
@@ -665,7 +665,7 @@ impl SinkDevice for CoreAudioSink {
     }
 
     fn resume(&mut self) -> Result<(), SinkError> {
-        #[cfg(target_os = "ios")]
+        #[cfg(any(target_os = "ios", target_os = "tvos"))]
         if self.is_interruption_active() {
             if super::ios::try_reactivate_session() {
                 self.pool
@@ -725,9 +725,9 @@ pub(super) fn open_audio_queue(
         ready: Condvar::new(),
         stopping: AtomicBool::new(false),
         rebind_reason: AtomicU8::new(REBIND_NONE),
-        #[cfg(target_os = "ios")]
+        #[cfg(any(target_os = "ios", target_os = "tvos"))]
         interruption_state: AtomicU8::new(INTERRUPTION_NONE),
-        #[cfg(target_os = "ios")]
+        #[cfg(any(target_os = "ios", target_os = "tvos"))]
         interruption_pending: AtomicBool::new(false),
         worker_waker: OnceLock::new(),
     });

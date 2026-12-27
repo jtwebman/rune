@@ -22,7 +22,7 @@ pub use transient::{TransientOutcome, TransientParent};
 #[doc(hidden)] pub use shared::{downcast_scene_windows, new_shared_window_request};
 #[doc(hidden)] pub use shared::take_shared_window_request;
 #[doc(hidden)] pub use transient::TransientSpec;
-#[cfg(any(test, feature = "test-hooks", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")))))]
+#[cfg(any(test, feature = "test-hooks", all(unix, not(any(target_vendor = "apple", target_os = "android")))))]
 #[doc(hidden)] pub use transient::is_valid_wayland_handle;
 
 #[doc(hidden)] pub use display::{OpenAs, PlaceRequest};
@@ -40,7 +40,7 @@ pub use transient::{TransientOutcome, TransientParent};
 #[doc(hidden)] pub use limits::{SizeLimitOp, plan_size_limit_ops};
 #[cfg(any(test, feature = "test-hooks"))]
 #[doc(hidden)] pub use options::needs_no_redirection_bitmap;
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 #[doc(hidden)] pub use options::{apply_unix_app_id, effective_app_id};
 #[doc(hidden)] pub use options::{normalize_app_id, normalize_represented_file, sanitize_aspect_ratio};
 #[cfg(target_os = "macos")]
@@ -798,5 +798,5 @@ impl<S: 'static> WindowSpec<S> {
 }
 
 
-#[cfg(all(not(any(target_os = "ios", target_os = "android")), any(test, feature = "test-hooks", not(any(target_arch = "wasm32", target_os = "macos")))))]
+#[cfg(all(not(any(target_os = "ios", target_os = "tvos", target_os = "android")), any(test, feature = "test-hooks", not(any(target_arch = "wasm32", target_os = "macos")))))]
 #[doc(hidden)] pub use display::resize_direction;

@@ -10,10 +10,10 @@ pub use rune_el::frame::after_presented::PresentedOutcome;
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 #[doc(hidden)] pub enum WaitKind {
     /// Waiting for Wayland `wp_presentation_feedback` sequence `seq`.
-    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
     WaylandPresentation(u64),
     /// Waiting for Wayland layer-shell `wl_surface.frame` callback `id` (`Presented(None)`).
-    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
     WaylandFrame(u64),
     /// Waiting for a platform drawable sequence (macOS Metal or Windows DXGI).
     #[cfg_attr(not(any(test, feature = "test-hooks", target_os = "macos", target_os = "windows")), allow(dead_code))]
@@ -25,7 +25,7 @@ pub use rune_el::frame::after_presented::PresentedOutcome;
 /// Chooses the Wayland presentation wait strategy for one committed frame: `wp_presentation`
 /// when available, otherwise `wl_surface.frame`, or `None` (discard immediately) when neither
 /// could be requested.
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
 #[doc(hidden)] pub fn wayland_layer_wait(wp_seq: Option<u64>, wl_frame_id: Option<u64>) -> Option<WaitKind> {
     if let Some(seq) = wp_seq {
         Some(WaitKind::WaylandPresentation(seq))
@@ -41,16 +41,16 @@ pub use rune_el::frame::after_presented::PresentedOutcome;
     /// `discarded` event for the superseded commit carries the batch forward rather than firing
     /// `PresentedOutcome::Discarded`, while `presented` on the original sequence still completes
     /// immediately if it already scanned out.
-    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
     WaylandPresentation { seqs: InlineU64s, retries: u8 },
     /// A shown surface's `wp_presentation_feedback` was discarded without a pre-armed
     /// superseding sequence; eligible for at most [`MAX_WAYLAND_DISCARD_RETRIES`] automatic
     /// follow-up commit attempts while shown, then stays quietly pending until the surface's next
     /// real commit arms fresh feedback (or hide/close/surface-loss calls `discard_all`).
-    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
     WaylandPresentationAwaitingCommit { retries: u8 },
     /// Waiting for Wayland layer-shell `wl_surface.frame` callback `id` (`Presented(None)`).
-    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
     WaylandFrame(u64),
     /// Waiting for one or more platform drawable sequences (macOS Metal or Windows DXGI) on a
     /// live, shown surface. Superseding commits on the same shown surface append their drawable
@@ -183,7 +183,7 @@ impl AfterPresentedTracker {
     /// True while any Wayland `wp_presentation` batch is pending (either actively waiting on
     /// in-flight feedback sequences or awaiting the surface's next commit to re-arm feedback).
     #[inline]
-    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
     #[doc(hidden)] pub fn has_pending_wayland_presentation(&self) -> bool {
         self.in_flight.iter().any(|entry| {
             matches!(
@@ -197,7 +197,7 @@ impl AfterPresentedTracker {
     /// True while at least one Wayland `wp_presentation_feedback` object is currently in flight
     /// for a tracked batch and should be polled on the display connection.
     #[inline]
-    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
     #[doc(hidden)] pub fn has_in_flight_wayland_presentation(&self) -> bool {
         self.in_flight
             .iter()
@@ -207,7 +207,7 @@ impl AfterPresentedTracker {
     /// Attaches a fresh `wp_presentation_feedback` sequence `seq` from a superseding commit on
     /// the same shown Wayland surface to every pending Wayland presentation batch (both in-flight
     /// and awaiting-next-commit).
-    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
     #[doc(hidden)] pub fn rearm_wayland_presentation(&mut self, seq: u64) {
         for entry in &mut self.in_flight {
             match &mut entry.wait {
@@ -236,7 +236,7 @@ impl AfterPresentedTracker {
     ///
     /// Increments `retries` on every awaiting batch with budget remaining so a single follow-up
     /// commit serves all awaiting batches and no batch retries more than once.
-    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
     #[doc(hidden)] pub fn claim_wayland_discard_retry(&mut self) -> bool {
         if self.has_in_flight_wayland_presentation() {
             return false;
@@ -321,7 +321,7 @@ impl AfterPresentedTracker {
     /// `seq` from matching batches (leaving them waiting on any superseding sequence, or on the
     /// next commit if none was pre-armed) so `PresentedOutcome::Discarded` is reserved for hide,
     /// close, or surface/GPU loss.
-    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
     #[doc(hidden)] pub fn complete_wayland_presentation(
         &mut self,
         seq: u64,
@@ -361,7 +361,7 @@ impl AfterPresentedTracker {
     /// Re-arms every batch waiting on a Wayland layer-shell `wl_surface.frame` fallback callback
     /// onto `frame_id` after a superseding commit replaces the surface's outstanding frame
     /// callback object.
-    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
     #[doc(hidden)] pub fn rearm_wayland_frame(&mut self, frame_id: u64) {
         for entry in &mut self.in_flight {
             if let TrackedWait::WaylandFrame(id) = &mut entry.wait {
@@ -372,7 +372,7 @@ impl AfterPresentedTracker {
 
     /// Completes any batch waiting on Wayland layer-shell `wl_surface.frame` callback `frame_id`
     /// with `Presented(None)`.
-    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
     #[doc(hidden)] pub fn complete_wayland_frame(
         &mut self,
         frame_id: u64,

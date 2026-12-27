@@ -177,7 +177,7 @@ fn eight_hires_wheel_fractions_ease_to_same_target_while_touchpad_stays_direct()
 
 #[cfg(any(
     target_os = "windows",
-    all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))),
+    all(unix, not(any(target_vendor = "apple", target_os = "android"))),
 ))]
 #[test]
 fn wheel_from_delta_with_source_preserves_notched_run_and_ticks() {

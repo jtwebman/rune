@@ -29,8 +29,7 @@ impl Glue for NativeShare {
     fn install(&self) -> bool {
         cfg!(any(
             target_os = "android",
-            target_os = "ios",
-            target_os = "macos",
+            target_vendor = "apple",
             target_os = "windows",
             target_os = "linux"
         ))

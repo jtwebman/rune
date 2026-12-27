@@ -116,7 +116,7 @@ impl super::windows::HostedWindow {
             app_options: built.options,
             keep_running: built.keep_running,
             on_top,
-            #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+            #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
             overlay_defaults: None,
             initial_gpu: None,
             frame_sink: None,

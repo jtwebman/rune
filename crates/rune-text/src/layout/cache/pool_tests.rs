@@ -459,7 +459,7 @@ fn recycle_pool_slot_cap_retains_above_64_small_layouts_within_byte_ceiling() {
     }
     ts.end_commit();
 
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     assert!(
         ts.layouts.recycled_count() > 64,
         "desktop LayoutPool must retain > 64 small Rc<BrokenParagraph> slots (got {})",

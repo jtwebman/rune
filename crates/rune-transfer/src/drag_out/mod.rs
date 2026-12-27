@@ -57,8 +57,8 @@ pub use operation::{DragOperation, DragOperations};
 /// Wayland `wl_data_source`; non-Wayland desktop Unix uses X11 XDND v5 when built with `x11`).
 #[cfg(not(target_arch = "wasm32"))]
 pub const fn supported(wayland: bool) -> bool {
-    cfg!(any(target_os = "macos", target_os = "ios", target_os = "windows"))
-        || (cfg!(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))
+    cfg!(any(target_vendor = "apple", target_os = "windows"))
+        || (cfg!(all(unix, not(target_vendor = "apple"), not(target_os = "android")))
             && (wayland || cfg!(feature = "x11")))
 }
 
@@ -69,7 +69,7 @@ pub const fn supported_overlay() -> bool {
     cfg!(any(
         target_os = "macos",
         target_os = "windows",
-        all(unix, not(target_os = "ios"), not(target_os = "android")),
+        all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")),
     ))
 }
 
@@ -90,13 +90,13 @@ pub const fn supported_overlay_backing(
     if cfg!(any(target_os = "macos", target_os = "windows")) {
         return true;
     }
-    cfg!(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))
+    cfg!(all(unix, not(target_vendor = "apple"), not(target_os = "android")))
         && (wayland_layer || cfg!(feature = "x11"))
 }
 
 /// Pointer travel (points, straight-line) from the press before a drag session starts.
 /// AppKit views commonly use 4; GTK's default is 8; Windows' `SM_CXDRAG` is 4 pixels.
-pub const DRAG_THRESHOLD: f32 = if cfg!(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))) { 8.0 } else { 4.0 };
+pub const DRAG_THRESHOLD: f32 = if cfg!(all(unix, not(target_vendor = "apple"), not(target_os = "android"))) { 8.0 } else { 4.0 };
 
 /// Maximum total byte size across all custom MIME entries on one [`DragItem`] (32 MiB, matching
 /// [`crate::clipboard::MAX_IMAGE_BYTES`]).
@@ -504,10 +504,10 @@ pub struct DragOutStart {
     /// The element's visible drawn rect in window points: x, y, w, h.
     pub rect: [f32; 4],
     /// The element's whole drawn rect, before scroll clipping.
-    #[cfg_attr(not(any(target_os = "macos", target_os = "ios", target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(target_vendor = "apple", target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
     pub bounds: [f32; 4],
     /// Where the pointer went down, in window points.
-    #[cfg_attr(not(any(target_os = "macos", target_os = "ios", target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(target_vendor = "apple", target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
     pub press: (f32, f32),
 }
 
@@ -515,7 +515,7 @@ pub type DragEnds = std::rc::Rc<std::cell::RefCell<Vec<(String, DragOutcome)>>>;
 
 /// The item's own image, else the snapshot, over the item's backing colour if it has one.
 #[cfg(not(target_arch = "wasm32"))]
-#[cfg_attr(not(any(target_os = "macos", target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(target_os = "macos", target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
 pub fn picture(item: &DragItem, snapshot: Option<DragImage>) -> Option<DragImage> {
     let picture = item.drag_image().cloned().or(snapshot)?;
     match item.backing() {

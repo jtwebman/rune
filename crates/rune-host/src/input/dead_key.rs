@@ -11,14 +11,14 @@
 //! `on_key`, `on_key_up`, or `TextEdit`, while leaving ordinary `Escape`
 //! presses untouched.
 
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 use winit::keyboard::{Key as WKey, NamedKey};
 
 use crate::machine::Effects;
 
 /// Pending dead-key / compose cancellation phase for one host window or overlay.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-#[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "android"), allow(dead_code))]
+#[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"), allow(dead_code))]
 #[doc(hidden)] pub enum State {
     /// No dead-key sequence is pending.
     #[default]
@@ -32,7 +32,7 @@ use crate::machine::Effects;
 
 /// Classified keyboard or lifecycle input for [`step`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
 #[doc(hidden)] pub enum Event {
     /// A non-repeat key press started or continued a dead-key / Compose sequence
     /// (no printable text was produced).
@@ -53,7 +53,7 @@ use crate::machine::Effects;
 
 /// Decision emitted by [`step`] for the current key event.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
 #[doc(hidden)] pub enum Effect {
     /// Swallow this `Escape` press, auto-repeat, or release from logical key
     /// routing (`on_input_key`, `on_key`, `on_key_up`, `TextEdit`, and unhandled
@@ -63,7 +63,7 @@ use crate::machine::Effects;
 
 /// Classifies a winit logical key event (with whether it carried printable text)
 /// into a [`Event`].
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos")))), allow(dead_code))]
 #[doc(hidden)] pub fn classify(
     logical: &WKey,
@@ -87,7 +87,7 @@ use crate::machine::Effects;
     }
 }
 
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos")))), allow(dead_code))]
 fn is_modifier_named(n: NamedKey) -> bool {
     matches!(
@@ -115,7 +115,7 @@ fn is_modifier_named(n: NamedKey) -> bool {
 }
 
 /// Advances `state` for `event` and returns any cancellation effect.
-#[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "android"), allow(dead_code))]
+#[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"), allow(dead_code))]
 #[doc(hidden)] pub fn step(state: &mut State, event: Event) -> Effects<Effect> {
     match (*state, event) {
         (_, Event::Reset) => {
@@ -169,21 +169,21 @@ impl State {
     /// Steps dead-key cancellation for a winit `KeyEvent` on Linux/Unix desktop hosts
     /// (returns `true` when this `Escape` press/repeat/release cancelled a pending dead
     /// key and must be swallowed from logical key routing). No-op on other platforms.
-    #[cfg(not(any(target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     #[doc(hidden)] pub fn step_winit(&mut self, event: &winit::event::KeyEvent) -> bool {
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         {
             self.step_winit_enabled(event)
         }
-        #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+        #[cfg(not(all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
         {
             let _ = event;
             false
         }
     }
 
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     fn step_winit_enabled(&mut self, event: &winit::event::KeyEvent) -> bool {
         let pressed = event.state == winit::event::ElementState::Pressed;
         let has_printable_text = crate::window::typed_text(event)
@@ -194,7 +194,7 @@ impl State {
 
     /// Arms `SwallowingEscape` directly after an external XKB compose state (such as
     /// Wayland layer-shell) reported `ComposeOutcome::Cancelled` on an `Escape` press.
-    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
     #[doc(hidden)] pub fn arm_swallow_escape(&mut self) {
         *self = State::SwallowingEscape;
     }
@@ -202,7 +202,7 @@ impl State {
     /// Steps armed `SwallowingEscape` for follow-up repeats/releases on external XKB
     /// compose hosts (Wayland layer-shell). Returns `true` when this `Escape` repeat
     /// or release should be swallowed.
-    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
     #[doc(hidden)] pub fn step_escape_swallow(&mut self, is_escape: bool, pressed: bool, repeat: bool) -> bool {
         let ev = match (is_escape, pressed) {
             (true, true) => Event::EscapePress { repeat },
@@ -214,7 +214,7 @@ impl State {
     }
 
     /// Clears any pending dead-key or Escape-swallow state (focus change, blur, IME, hide).
-    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "android"), allow(dead_code))]
+    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"), allow(dead_code))]
     #[doc(hidden)] pub fn reset(&mut self) {
         let _ = step(self, Event::Reset);
     }

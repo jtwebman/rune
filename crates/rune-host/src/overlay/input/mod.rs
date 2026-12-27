@@ -17,7 +17,7 @@ use crate::window::DriverBridge;
         test, feature = "test-hooks",
         all(
             unix,
-            not(any(target_os = "macos", target_os = "ios", target_os = "android"))
+            not(any(target_vendor = "apple", target_os = "android"))
         )
     )),
     allow(dead_code)
@@ -322,14 +322,14 @@ impl OverlayCore {
         let was_holding_keys = self.key_hold.is_held();
         #[cfg(all(
             unix,
-            not(any(target_os = "macos", target_os = "ios", target_os = "android"))
+            not(any(target_vendor = "apple", target_os = "android"))
         ))]
         let (is_layer, supports_set_layer) = self
             .active_layer()
             .map_or((false, true), |layer| (true, layer.supports_set_layer()));
         #[cfg(all(
             unix,
-            not(any(target_os = "macos", target_os = "ios", target_os = "android"))
+            not(any(target_vendor = "apple", target_os = "android"))
         ))]
         let recreate_layer = should_recreate_layer(
             &self.options.display,
@@ -340,12 +340,12 @@ impl OverlayCore {
         );
         #[cfg(all(
             unix,
-            not(any(target_os = "macos", target_os = "ios", target_os = "android"))
+            not(any(target_vendor = "apple", target_os = "android"))
         ))]
         let layer_was_visible = was_shown;
         #[cfg(all(
             unix,
-            not(any(target_os = "macos", target_os = "ios", target_os = "android"))
+            not(any(target_vendor = "apple", target_os = "android"))
         ))]
         if recreate_layer {
             self.hide_fading_inner(app, Duration::ZERO);
@@ -360,7 +360,7 @@ impl OverlayCore {
         let span_changed = layer_delta.span_changed;
         #[cfg(all(
             unix,
-            not(any(target_os = "macos", target_os = "ios", target_os = "android"))
+            not(any(target_vendor = "apple", target_os = "android"))
         ))]
         if layer_changed && !recreate_layer {
             let config = self.wayland_layer;
@@ -372,7 +372,7 @@ impl OverlayCore {
             self.options.placement = placement;
             #[cfg(all(
                 unix,
-                not(any(target_os = "macos", target_os = "ios", target_os = "android"))
+                not(any(target_vendor = "apple", target_os = "android"))
             ))]
             if crate::window::is_wayland(event_loop) {
                 use winit::platform::wayland::MonitorHandleExtWayland;
@@ -400,7 +400,7 @@ impl OverlayCore {
         let policy_changed = requests.pointer_edge.is_some_and(|p| p != prev_policy);
         if let Some(policy) = requests.pointer_edge {
             self.pointer_edge = policy;
-            #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+            #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
             if policy_changed && let Some(layer) = self.active_layer_mut() { layer.set_pointer_edge(policy); }
         }
         let reposition_policy = policy_changed
@@ -523,10 +523,10 @@ impl OverlayCore {
                     }
                     #[cfg(all(
                         unix,
-                        not(any(target_os = "macos", target_os = "ios", target_os = "android"))
+                        not(any(target_vendor = "apple", target_os = "android"))
                     ))]
                     Some(Backing::Layer(layer)) => layer.place(self.at),
-                    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+                    #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
                     Some(Backing::Xwayland(_)) => self.place_xwayland(app, Some(event_loop)),
                     None => {
                         if self.has_pending_layer() {
@@ -558,7 +558,7 @@ impl OverlayCore {
         self.take_backdrop_request(app.rt_mut());
         #[cfg(all(
             unix,
-            not(any(target_os = "macos", target_os = "ios", target_os = "android"))
+            not(any(target_vendor = "apple", target_os = "android"))
         ))]
         let had_live_layer = self.has_live_wayland_layer_surface() || self.has_pending_layer();
         let will_show = keys::will_be_shown(was_shown, requests.visibility);
@@ -579,7 +579,7 @@ impl OverlayCore {
         }
         #[cfg(all(
             unix,
-            not(any(target_os = "macos", target_os = "ios", target_os = "android"))
+            not(any(target_vendor = "apple", target_os = "android"))
         ))]
         if recreate_layer && self.surface.live().is_none() && !self.has_pending_layer() {
             if layer_was_visible && !matches!(requests.visibility, Some(Visibility::Hide(_))) {
@@ -601,7 +601,7 @@ impl OverlayCore {
         if requests.refollow && self.presence.shown() {
             if let Some(point) = super::placement::sample_pointer(event_loop) {
                 self.refollow(app, event_loop, point);
-                #[cfg(any(target_os = "windows", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11")))]
+                #[cfg(any(target_os = "windows", all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11")))]
                 if self
                     .options
                     .placement
@@ -645,7 +645,7 @@ impl OverlayCore {
                     .1
                     .global_pointer = native.global_pointer();
             }
-            #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+            #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
             if let Some(x11) = &self.x11 {
                 crate::sync::lock_unpoisoned(&self.shared.native)
                     .1
@@ -662,7 +662,7 @@ impl OverlayCore {
         }
         #[cfg(all(
             unix,
-            not(any(target_os = "macos", target_os = "ios", target_os = "android"))
+            not(any(target_vendor = "apple", target_os = "android"))
         ))]
         if requests.outside.is_some() && had_live_layer && !recreate_layer && self.presence.shown()
         {
@@ -670,7 +670,7 @@ impl OverlayCore {
         }
         #[cfg(all(
             unix,
-            not(any(target_os = "macos", target_os = "ios", target_os = "android"))
+            not(any(target_vendor = "apple", target_os = "android"))
         ))]
         if let Some(inhibit) = requests.inhibit_idle
             && had_live_layer
@@ -688,7 +688,7 @@ impl OverlayCore {
         }
         #[cfg(all(
             unix,
-            not(any(target_os = "macos", target_os = "ios", target_os = "android"))
+            not(any(target_vendor = "apple", target_os = "android"))
         ))]
         if let Some(inhibit) = requests.inhibit_shortcuts
             && had_live_layer
@@ -706,7 +706,7 @@ impl OverlayCore {
         }
         #[cfg(all(
             unix,
-            not(any(target_os = "macos", target_os = "ios", target_os = "android"))
+            not(any(target_vendor = "apple", target_os = "android"))
         ))]
         if let Some(req) = keys::should_apply_layer_key_request(
             had_live_layer,
@@ -730,7 +730,7 @@ impl OverlayCore {
                 self.surface_input(app, crate::platform::layer_shell::Input::Focus(focused));
             }
         }
-        #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+        #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
         if requests.keys == Some(KeyRequest::Take)
             && self.presence.shown()
             && self.options.keys.takes_keys()

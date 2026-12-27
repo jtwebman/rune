@@ -2,7 +2,7 @@
 #![cfg_attr(
     not(any(
         all(
-            any(target_os = "android", target_os = "ios"),
+            any(target_os = "android", target_os = "ios", target_os = "tvos"),
             any(feature = "tooling", feature = "hot", debug_assertions)
         ),
         test, feature = "test-hooks"
@@ -56,7 +56,7 @@ impl LoopbackEndpoint {
     }
 
     /// Human-readable endpoint description for debug logs.
-    #[cfg_attr(not(any(target_os = "android", target_os = "ios")), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "android", target_os = "ios", target_os = "tvos")), allow(dead_code))]
     #[doc(hidden)] pub fn display_label(&self) -> String {
         match self {
             Self::Tcp(addr) => format!("tcp://{addr}"),
