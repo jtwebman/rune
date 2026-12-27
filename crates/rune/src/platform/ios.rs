@@ -80,6 +80,10 @@ mod links_tests;
 pub(crate) mod machine;
 #[cfg(test)]
 mod machine_tests;
+#[cfg(any(target_os = "ios", target_os = "tvos", test))]
+pub(crate) mod menu_press;
+#[cfg(test)]
+mod menu_press_tests;
 pub mod pacing;
 #[cfg(test)]
 mod pacing_tests;

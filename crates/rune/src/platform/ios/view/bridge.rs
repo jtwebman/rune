@@ -413,6 +413,39 @@ pub(in crate::platform::ios) unsafe fn query_wants_system_paste_shortcut(
         .is_some_and(|inner| inner.app.wants_system_paste_shortcut())
 }
 
+/// Whether the app takes media keys (`App::media_keys`).
+pub(in crate::platform::ios) unsafe fn query_media_keys(view: &Retained<AnyObject>) -> bool {
+    // SAFETY: caller guarantees `view` is a strongly retained live `RuneView` on the main thread.
+    let Some(cell_ref) = (unsafe { live_view_cell(view) }) else {
+        return false;
+    };
+    let Ok(guard) = cell_ref.inner.try_borrow() else {
+        return false;
+    };
+    guard.as_ref().is_some_and(|inner| inner.app.media_keys())
+}
+
+/// Gives the app the remote's Menu press as Back, waking the view when something used it. Returns
+/// whether something did.
+#[cfg(target_os = "tvos")]
+pub(in crate::platform::ios) unsafe fn dispatch_menu_press(view: &Retained<AnyObject>) -> bool {
+    // SAFETY: caller guarantees `view` is a strongly retained live `RuneView` on the main thread.
+    let Some(cell_ref) = (unsafe { live_view_cell(view) }) else {
+        return false;
+    };
+    let used = {
+        let Ok(mut guard) = cell_ref.inner.try_borrow_mut() else {
+            return false;
+        };
+        guard.as_mut().is_some_and(|inner| inner.app.back())
+    };
+    if used {
+        // SAFETY: `view` is strongly retained and `cell.inner` borrow has ended.
+        unsafe { step_view_retained(view, Event::Wake) };
+    }
+    used
+}
+
 /// Dispatches a responder paste synchronously on the UIKit main thread (resolving any open
 /// text `PopupMenu` cleanly and dismissing `UIEditMenuInteraction`), waking the view when
 /// handled. Returns `true` when a paste request was queued and flushed.

@@ -129,6 +129,10 @@ pub(in crate::platform::ios) trait IosApp {
     fn begin_drag_out_at(&mut self, x: f32, y: f32) -> Option<DragOutStart>;
     fn finish_drag_out(&mut self, path: String, outcome: DragOutcome);
     fn key(&mut self, key: MappedKey, pressed: bool, repeat: bool);
+    fn media_keys(&self) -> bool;
+    /// Gives the app a Back press and returns whether something used it.
+    #[cfg(target_os = "tvos")]
+    fn back(&mut self) -> bool;
     fn modifiers_changed(&mut self, mods: Mods, modifier_state: KeyModifierState);
     fn keys_lost(&mut self);
     fn can_perform_edit_action(&mut self, action: EditAction) -> bool;

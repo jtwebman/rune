@@ -595,7 +595,7 @@ fn runtime_text_input_handles_ios_mapped_arrows_backspace_repeat_and_cmd_a() {
 }
 
 #[test]
-fn uipress_type_fallback_maps_directional_select_menu_and_skips_media() {
+fn uipress_type_fallback_maps_directional_select_and_menu() {
     let cases = [
         (UI_PRESS_TYPE_UP_ARROW, Key::Up),
         (UI_PRESS_TYPE_DOWN_ARROW, Key::Down),
@@ -607,14 +607,23 @@ fn uipress_type_fallback_maps_directional_select_menu_and_skips_media() {
         (UI_PRESS_TYPE_PAGE_DOWN, Key::PageDown),
     ];
     for (press_type, expected) in cases {
-        let raw = raw_ui_key_from_press_type(press_type)
+        let raw = raw_ui_key_from_press_type(press_type, || false)
             .unwrap_or_else(|| panic!("press_type {press_type} should map"));
         let mapped = map_ui_key(&raw, true).expect("synthetic RawUiKey should map");
         assert_eq!(mapped.logical.expect("logical key").key, expected, "press_type {press_type}");
         assert_eq!(mapped.mods, Mods::default());
     }
-    assert_eq!(raw_ui_key_from_press_type(UI_PRESS_TYPE_PLAY_PAUSE), None);
-    assert_eq!(raw_ui_key_from_press_type(999), None);
+    assert_eq!(raw_ui_key_from_press_type(999, || true), None);
+}
+
+#[test]
+fn uipress_play_pause_maps_only_for_apps_that_take_media_keys() {
+    assert_eq!(raw_ui_key_from_press_type(UI_PRESS_TYPE_PLAY_PAUSE, || false), None);
+    let raw = raw_ui_key_from_press_type(UI_PRESS_TYPE_PLAY_PAUSE, || true).expect("mapped");
+    let mapped = map_ui_key(&raw, true).expect("mapped");
+    assert_eq!(mapped.logical.expect("logical key").key, Key::Media(crate::MediaKey::PlayPause));
+    assert_eq!((mapped.physical, mapped.text), (None, None));
+    assert!(!mapped.repeats, "holding Play/Pause is one press");
 }
 
 #[test]

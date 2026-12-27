@@ -180,7 +180,8 @@ fn px_to_dp(px: i32, scale: f32) -> f32 { (px.max(0) as f32) / scale }
 mod back_gesture;
 mod event;
 mod first_paint;
-pub(crate) use back_gesture::{RawBackGesture, dispatch_back_escape_core, dispatch_back_gesture_core};
+pub(crate) use back_gesture::RawBackGesture;
+pub(crate) use crate::platform::back::{dispatch_back_escape_core, dispatch_back_gesture_core};
 #[cfg(test)]
 pub(crate) use back_gesture::dispatch_back_escape;
 pub(crate) use event::{Effect, Event};

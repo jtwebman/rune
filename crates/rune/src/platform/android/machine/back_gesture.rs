@@ -2,9 +2,9 @@
 //!
 //! Translates raw Android API 34+ `BackEvent` fields (`progress`, pixel `touchY`, `swipeEdge`)
 //! into logical-dp [`BackGestureEvent`](crate::BackGestureEvent) values (clamping `progress` into
-//! `0.0..=1.0` and ignoring `NaN`), tracks in-flight gestures so pause/detach/destroy emit
-//! [`BackGestureEvent::Cancelled`](crate::BackGestureEvent::Cancelled), and hosts the core
-//! `Key::Escape` and `BackGestureEvent` dispatch helpers.
+//! `0.0..=1.0` and ignoring `NaN`), and tracks in-flight gestures so pause/detach/destroy emit
+//! [`BackGestureEvent::Cancelled`](crate::BackGestureEvent::Cancelled). `crate::platform::back`
+//! dispatches them.
 
 use crate::machine::Effects;
 use crate::{BackGestureEvent, BackSwipeEdge};
@@ -82,38 +82,8 @@ pub(crate) fn cancel_active_back_gesture(active: &mut bool, effects: &mut Effect
     }
 }
 
-/// Dispatches a predictive back gesture event directly to `rt`'s `El::on_back_gesture` /
-/// `App::on_back_gesture` handlers and returns whether any handler consumed it.
-pub(crate) fn dispatch_back_gesture_core(
-    rt: &mut crate::runtime::RuntimeCore,
-    app: &mut dyn crate::runtime::AppDriver,
-    event: BackGestureEvent,
-) -> bool {
-    rt.back_gesture(app, event)
-}
-
-/// Routes an Android Back press through `rt` as `Key::Escape` on a synchronous zero-dt frame and
-/// returns whether Rune consumed the key (`RuntimeCore::take_key_consumed`).
-///
-/// Mirrors the web host's key-consumption contract: active modals, app `on_key` panels, focused
-/// text fields (blur or IME composition), and active drags consume Escape so the Activity stays;
-/// focused controls that ignore Escape (such as a tapped button or switch) return `false` so
-/// Android navigates back.
-pub(crate) fn dispatch_back_escape_core(
-    rt: &mut crate::runtime::RuntimeCore,
-    app: &mut dyn crate::runtime::AppDriver,
-) -> bool {
-    rt.take_key_consumed();
-    rt.key(crate::KeyEvent {
-        key: crate::Key::Escape,
-        mods: crate::Mods::default(),
-    });
-    rt.frame(app, 0.0);
-    rt.take_key_consumed()
-}
-
 #[cfg(test)]
 pub(crate) fn dispatch_back_escape<S: 'static>(rt: &mut crate::Runtime<S>) -> bool {
     let (core, mut app) = rt.split_mut();
-    dispatch_back_escape_core(core, &mut app)
+    crate::platform::back::dispatch_back_escape_core(core, &mut app)
 }

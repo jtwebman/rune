@@ -8,12 +8,14 @@ pub use rune_host::platform::*;
 pub mod android;
 #[cfg(all(test, any(target_os = "ios", target_os = "tvos", target_arch = "wasm32")))]
 pub(crate) mod android;
-#[cfg(all(test, unix, not(any(target_os = "android", target_os = "ios"))))]
+#[cfg(all(test, unix, not(any(target_os = "android", target_os = "ios", target_os = "tvos"))))]
 #[path = "platform/android"]
 mod android_document {
     pub(super) mod document_file;
     mod document_tests;
 }
+#[cfg(any(target_os = "android", target_os = "tvos", all(test, any(target_os = "ios", target_arch = "wasm32"))))]
+pub(crate) mod back;
 #[cfg(all(not(target_arch = "wasm32"), any(target_vendor = "apple", unix, target_os = "windows")))]
 pub mod embed;
 #[cfg(any(test, all(not(target_arch = "wasm32"), any(target_vendor = "apple", unix, target_os = "windows"))))]
