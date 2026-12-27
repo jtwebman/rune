@@ -1,0 +1,1 @@
+- **Apple TV (`target_os = "tvos"`, #11633):** Rune compiles and links for `aarch64-apple-tvos` and `aarch64-apple-tvos-sim` (Tier 3, with `-Z build-std`) and runs there on the UIKit shell it has for iOS. The photo picker and the Large Content Viewer notification stay iOS-only. See "Apple TV (tvOS)" in `IOS.md`.

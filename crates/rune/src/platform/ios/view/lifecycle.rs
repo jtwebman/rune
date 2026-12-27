@@ -33,6 +33,7 @@ unsafe extern "C" {
     static UIAccessibilityButtonShapesEnabledStatusDidChangeNotification: *const AnyObject;
     static UIAccessibilityShouldDifferentiateWithoutColorDidChangeNotification: *const AnyObject;
     static UIAccessibilityInvertColorsStatusDidChangeNotification: *const AnyObject;
+    #[cfg(target_os = "ios")]
     static UILargeContentViewerInteractionEnabledStatusDidChangeNotification: *const AnyObject;
 }
 
@@ -274,6 +275,7 @@ pub(super) unsafe fn register_observers(slot: Arc<WakeSlot>) -> Vec<Retained<Any
                 LifecycleNotification::SystemClockChanged => {
                     Some(NSSystemClockDidChangeNotification)
                 }
+                #[cfg(target_os = "ios")]
                 LifecycleNotification::LargeContentViewerEnabledChanged => {
                     Some(UILargeContentViewerInteractionEnabledStatusDidChangeNotification)
                 }
