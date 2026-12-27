@@ -162,6 +162,8 @@ pub(super) struct Player {
     pub(super) last_raw_item_time: Option<f64>,
     /// Tracks silent local-video stalls where `currentTime()` stays frozen past startup.
     pub(super) stalls: playback::StallTracker,
+    /// The video plays on another screen (AirPlay), as of the latest `frame()` pull.
+    pub(super) external: bool,
 }
 pub(super) struct Objects {
     pub(super) player: Retained<AVPlayer>,
@@ -194,6 +196,7 @@ impl Player {
             shown_since_seek: None,
             last_raw_item_time: None,
             stalls: playback::StallTracker::default(),
+            external: false,
         }
     }
 }
@@ -421,6 +424,11 @@ pub(super) fn is_seeking(shared: &Shared) -> bool {
     lock(&shared.ctl).is_seeking()
 }
 
+/// Whether the clip's video plays on another screen, such as over AirPlay.
+pub(super) fn is_external_playback(shared: &Shared) -> bool {
+    lock(&shared.native).player.as_ref().is_some_and(|p| p.external)
+}
+
 pub(super) fn presented_time(shared: &Shared) -> Option<f64> {
     if shared.kind == Kind::Audio {
         return None;
@@ -473,11 +481,16 @@ pub(super) fn pull(shared: &Arc<Shared>, surface: &NativeSurface, target: Instan
     let now = rune_core::time::now();
     let mut native = lock(&shared.native);
     let mut c = lock(&shared.ctl);
+    let external = |native: &Native| native.player.as_ref().is_some_and(|p| p.external);
+    let was_external = external(&native);
     let (turn, asked, recreate, resume_at) = {
         let mut av = Av::new(shared, &mut native, None, Some((surface, target)));
         let turn = turn::turn(&mut c, &mut av, now);
         (turn, av.asked, av.recreate, av.resume_at)
     };
+    if external(&native) != was_external {
+        c.generation = c.generation.wrapping_add(1);
+    }
     if recreate && !native.pip.pins_player() && c.playing() && !c.failed() && MainThreadMarker::new().is_some() {
         let old = native.player.take();
         if let Some(p) = &old {

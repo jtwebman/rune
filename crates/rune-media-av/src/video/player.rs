@@ -603,6 +603,25 @@ impl Player {
         }
     }
 
+    /// Whether this clip's video plays on another screen, such as a TV over AirPlay on macOS and
+    /// iOS.
+    ///
+    /// No pictures reach [`surface`](Self::surface) meanwhile, so an app shows something of its
+    /// own in their place, such as the name of what plays. [`time`](Self::time),
+    /// [`seek`](Self::seek) and the rest keep working. Views wake when it changes. The person
+    /// picks the screen in the system's own list, from Control Center or an `AVRoutePickerView`.
+    /// Always `false` on other platforms, in headless runs, and for [`Player::audio`].
+    pub fn is_external_playback(&self) -> bool {
+        #[cfg(any(all(target_os = "macos", feature = "macos-media"), all(target_os = "ios", feature = "ios-media")))]
+        {
+            backend::is_external_playback(&self.shared)
+        }
+        #[cfg(not(any(all(target_os = "macos", feature = "macos-media"), all(target_os = "ios", feature = "ios-media"))))]
+        {
+            false
+        }
+    }
+
     /// Controls whether the active WebVTT text track switches from `"hidden"` to `"showing"`
     /// while this video clip is in browser Picture-in-Picture on web (`wasm32`, `web-video`).
     ///
