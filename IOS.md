@@ -182,6 +182,39 @@ let controller = RuneViewController(factory: { my_app_create_view() })
 - Keep touch targets at least 44 pt and provide touch paths for every keyboard shortcut.
 - Gate desktop-only APIs (system tray, global shortcuts, native desktop file dialogs) behind `cfg`.
 
+## Apple TV (tvOS)
+
+Rune's UIKit shell also builds for `target_os = "tvos"`: the same `RuneView`, state machine, `CADisplayLink` pacing, and `rune::run` entry point as on iOS. Parts that tvOS lacks look their UIKit class up at run time and answer "unavailable" (document and photo pickers, haptics, edit menus, drag and drop, the pasteboard).
+
+The tvOS targets are Tier 3, so `std` has to be built from source with a nightly toolchain that has the `rust-src` component:
+
+```sh
+rustup toolchain install nightly --component rust-src
+cargo +nightly build -Z build-std=std,panic_abort \
+  --target aarch64-apple-tvos-sim -p ios-hello --bin ios-hello
+```
+
+`scripts/ios-app` does not bundle for tvOS yet. Put the binary in an `.app` folder with an `Info.plist` like the one that script writes, with these differences:
+
+- `CFBundleSupportedPlatforms` is `AppleTVSimulator`.
+- `UIDeviceFamily` is `3`.
+- Keep `UIApplicationSceneManifest` with `RuneIosSceneDelegate`. Without it the window belongs to no scene and the screen stays empty.
+
+Then sign it for the simulator (`codesign -s - -f Hello.app`), and run it with `xcrun simctl install booted Hello.app` and `xcrun simctl launch booted <bundle id>`.
+
+The remote arrives as keys:
+
+| Button | Key |
+| --- | --- |
+| Up, Down, Left, Right (with repeat while held) | `Key::Up`, `Key::Down`, `Key::Left`, `Key::Right` |
+| Select | `Key::Enter` |
+| Play/Pause | `Key::Media(MediaKey::PlayPause)`, for apps with `App::media_keys` |
+| Menu (Back) | `BackGestureEvent::Committed`, then `Key::Escape` when nothing used that |
+
+When nothing uses the Menu press, UIKit gets it and returns to the Home Screen, as Back does on Android. Use `El::directional_focus` to move the focus with the arrows.
+
+A tvOS screen is 1920 x 1080 points, also in 4K. A layout made for the 960 x 540 of other TVs fits with `cx.zoom(2.0)`.
+
 ## Continuous integration
 
 `.github/workflows/ios.yml` runs on `macos-15` for pull requests and `dev` pushes touching core crates (`rune`, `rune-core`, `rune-paint`, `rune-present`, `rune-gpu`, `rune-image`, `rune-text`, `rune-transfer`), `examples/ios-hello`, `ios/`, `scripts/ios-*`, or `Cargo.*` (plus `workflow_dispatch`):
@@ -196,4 +229,4 @@ let controller = RuneViewController(factory: { my_app_create_view() })
 - Rendered magnifying loupe view during selection-handle drags (`FieldTouchState` tracks the focal point; `SelectionHandlesOverlay` currently renders start/end handles only).
 - `UITextInteraction`.
 - Split-process iPhone dev mode (Mac hot-patching driving an iOS `LayerHost` player over USB).
-- Dedicated `target_os = "tvos"` (Apple TV, Rust Tier-3 target) backend; UIKit `UIPress.type` fallback mapping for directional arrows, Select, Menu, and PageUp/PageDown (when `UIPress.key` is `nil`) is already wired in `crates/rune/src/platform/ios/{keys.rs,presses.rs}`.
+- tvOS: Siri Remote clickpad swipes and raw pan, Select long press, text entry, VoiceOver, a tvOS mode for `scripts/ios-app`, and CI. See [Apple TV](#apple-tv-tvos).
