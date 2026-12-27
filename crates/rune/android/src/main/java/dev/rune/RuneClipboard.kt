@@ -96,16 +96,23 @@ class RuneClipboard private constructor(private val appContext: Context) {
         return err
     }
 
+    // These are not inline in the callers' `try`: Android 5 refuses to load a class with a lock there.
+    private fun nextRevision(): Long = synchronized(lock) { revisionCounter.incrementAndGet() }
+
+    private fun noteCleared() = synchronized(lock) {
+        lastOwnSeq = 0L
+        clearedOwn = true
+    }
+
+    private fun noteNotCleared() = synchronized(lock) { clearedOwn = false }
+
     fun clear(): String? {
         return try {
             if (Build.VERSION.SDK_INT >= 28) {
                 if (clipboard.hasPrimaryClip()) {
-                    synchronized(lock) {
-                        lastOwnSeq = 0L
-                        clearedOwn = true
-                    }
+                    noteCleared()
                     clipboard.clearPrimaryClip()
-                    val next = synchronized(lock) { revisionCounter.incrementAndGet() }
+                    val next = nextRevision()
                     notifyRevision(next)
                 }
             } else {
@@ -115,7 +122,7 @@ class RuneClipboard private constructor(private val appContext: Context) {
             RuneClipboardProvider.clear(appContext)
             null
         } catch (e: RuntimeException) {
-            synchronized(lock) { clearedOwn = false }
+            noteNotCleared()
             e.message ?: e.javaClass.simpleName
         }
     }
@@ -217,7 +224,7 @@ class RuneClipboard private constructor(private val appContext: Context) {
         }
         return try {
             clipboard.setPrimaryClip(clip)
-            val next = synchronized(lock) { revisionCounter.incrementAndGet() }
+            val next = nextRevision()
             notifyRevision(next)
             null
         } catch (e: RuntimeException) {
