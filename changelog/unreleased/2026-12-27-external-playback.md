@@ -1,0 +1,1 @@
+- **AirPlay video from `Player` on macOS and iOS (`rune-media-av`).** Add `Player::is_external_playback()`, which says whether another screen shows the video. While it does, the clip's `AVPlayerItemVideoOutput` stops suppressing the player's own rendering, `time()` follows `AVPlayer.currentTime()`, and seeks land by position, as no pixel buffers arrive to settle them.

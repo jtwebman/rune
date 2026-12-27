@@ -458,6 +458,7 @@ impl Port for Av<'_> {
             return (pending.target, Ok(None));
         }
         let (surface, target) = self.target.unwrap();
+        let pip_active = self.native.pip.is_active();
         let mut clear_recreates = false;
         let (item_secs, landed) = {
             let p = self.native.player.as_mut().unwrap();
@@ -474,6 +475,23 @@ impl Port for Av<'_> {
             let cur_secs = asset::is_numeric(cur_cm).then(|| asset::seconds(cur_cm));
             let playing = p.desired_rate > 0.0;
             p.last_raw_item_time = raw_secs;
+            let external = o.player.is_external_playback_active();
+            if external != p.external {
+                p.external = external;
+                // The other screen shows what the player itself renders.
+                output.set_suppresses_player_rendering(!external && !pip_active);
+            }
+            if external && let Some(at) = cur_secs {
+                // No pixel buffers come while another screen shows the video, so the player's
+                // position stands for the picture there. A seek lands by it.
+                p.suppress_cm = None;
+                p.last_seek_from_play = false;
+                p.playback_floor = None;
+                p.shown_cm = Some(cur_cm);
+                p.shown_since_seek = Some(at);
+                p.stalls.note_frame(at, now);
+                return (at.max(0.0), Ok(Some(at.max(0.0))));
+            }
             let query_time = if playback::should_use_current_for_query(raw_secs, cur_secs, playing) {
                 cur_cm
             } else {
