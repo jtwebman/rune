@@ -1,0 +1,1 @@
+- **Android: an app's own video player can show frames behind Rune's window.** With `dev.rune.video_layer` in the manifest, `rune::android::video_layer::VideoLayer::claim` lends a player the layer's `ANativeWindow`, keeps the screen on while it plays, handles audio focus, and reports the times of screen refreshes. `rune::android::java_vm` gives an app's own JNI code the `JavaVM`.

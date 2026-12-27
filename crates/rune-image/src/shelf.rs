@@ -580,6 +580,13 @@ impl ImagePage {
         self.pending.clear();
         self.gpu_uploaded = false;
         self.deferred_gpu_only_releases.clear();
+        // Without a CPU copy, the new slots' pending writes say what to upload.
+        if !self.data.is_empty() {
+            self.full_upload = true;
+            self.dirty = Some((0, self.height));
+            self.dirty_rects.clear();
+            self.dirty_overflow = false;
+        }
         let _ = self.shrink_state.step(ShelfShrinkEvent::Reset);
         self.bump_content_gen();
     }

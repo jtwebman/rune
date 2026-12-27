@@ -110,6 +110,8 @@ mod stack_tests;
 #[cfg(any(target_os = "android", test))]
 pub(crate) mod surface;
 pub(crate) mod touch;
+#[cfg(target_os = "android")]
+pub mod video_layer;
 #[cfg(test)]
 mod touch_latency_tests;
 #[cfg(test)]
@@ -128,6 +130,8 @@ pub use widget::{notify_widget_view_data_changed, request_widget_update};
 #[cfg(target_os = "android")]
 #[doc(hidden)]
 pub use host::jni_on_load;
+#[cfg(target_os = "android")]
+pub use bridge::java_vm;
 #[cfg(target_os = "android")]
 #[allow(unused_imports)]
 pub(crate) use host::{notify_opened, run, run_windows};

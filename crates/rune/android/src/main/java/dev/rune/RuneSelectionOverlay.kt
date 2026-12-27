@@ -46,46 +46,49 @@ internal class RuneSelectionOverlay(
     private val toolbarRect = Rect()
     private var magnifier: Any? = null
 
-    private val actionModeCallback = object : ActionMode.Callback2() {
-        override fun onCreateActionMode(mode: ActionMode, menu: Menu): Boolean {
-            populateMenu(menu, toolbarActions, toolbarSuggestions, toolbarLearnLabel)
-            return menu.size() > 0
-        }
-
-        override fun onPrepareActionMode(mode: ActionMode, menu: Menu): Boolean {
-            populateMenu(menu, toolbarActions, toolbarSuggestions, toolbarLearnLabel)
-            return true
-        }
-
-        override fun onActionItemClicked(mode: ActionMode, item: MenuItem): Boolean {
-            val id = item.itemId
-            val code = when {
-                id == android.R.id.cut -> TOOLBAR_CUT
-                id == android.R.id.copy -> TOOLBAR_COPY
-                id == android.R.id.paste -> TOOLBAR_PASTE
-                id == android.R.id.selectAll -> TOOLBAR_SELECT_ALL
-                id == MENU_ID_LEARN_SPELLING -> TOOLBAR_LEARN_SPELLING
-                id in MENU_ID_SUGGESTION_BASE until (MENU_ID_SUGGESTION_BASE + MAX_SUGGESTIONS) ->
-                    TOOLBAR_SUGGESTION_BASE + (id - MENU_ID_SUGGESTION_BASE)
-                else -> return false
+    // Built on first use: `Callback2` needs API 23, and older devices show no toolbar.
+    private val actionModeCallback by lazy {
+        object : ActionMode.Callback2() {
+            override fun onCreateActionMode(mode: ActionMode, menu: Menu): Boolean {
+                populateMenu(menu, toolbarActions, toolbarSuggestions, toolbarLearnLabel)
+                return menu.size() > 0
             }
-            onToolbarAction(code)
-            return true
-        }
 
-        override fun onGetContentRect(mode: ActionMode, view: View, outRect: Rect) {
-            outRect.set(toolbarRect)
-        }
-
-        override fun onDestroyActionMode(mode: ActionMode) {
-            if (actionMode === mode) {
-                actionMode = null
+            override fun onPrepareActionMode(mode: ActionMode, menu: Menu): Boolean {
+                populateMenu(menu, toolbarActions, toolbarSuggestions, toolbarLearnLabel)
+                return true
             }
-            if (!suppressDestroyCallback) {
-                toolbarActions = 0
-                toolbarSuggestions = emptyArray()
-                toolbarLearnLabel = null
-                onToolbarAction(TOOLBAR_DISMISSED)
+
+            override fun onActionItemClicked(mode: ActionMode, item: MenuItem): Boolean {
+                val id = item.itemId
+                val code = when {
+                    id == android.R.id.cut -> TOOLBAR_CUT
+                    id == android.R.id.copy -> TOOLBAR_COPY
+                    id == android.R.id.paste -> TOOLBAR_PASTE
+                    id == android.R.id.selectAll -> TOOLBAR_SELECT_ALL
+                    id == MENU_ID_LEARN_SPELLING -> TOOLBAR_LEARN_SPELLING
+                    id in MENU_ID_SUGGESTION_BASE until (MENU_ID_SUGGESTION_BASE + MAX_SUGGESTIONS) ->
+                        TOOLBAR_SUGGESTION_BASE + (id - MENU_ID_SUGGESTION_BASE)
+                    else -> return false
+                }
+                onToolbarAction(code)
+                return true
+            }
+
+            override fun onGetContentRect(mode: ActionMode, view: View, outRect: Rect) {
+                outRect.set(toolbarRect)
+            }
+
+            override fun onDestroyActionMode(mode: ActionMode) {
+                if (actionMode === mode) {
+                    actionMode = null
+                }
+                if (!suppressDestroyCallback) {
+                    toolbarActions = 0
+                    toolbarSuggestions = emptyArray()
+                    toolbarLearnLabel = null
+                    onToolbarAction(TOOLBAR_DISMISSED)
+                }
             }
         }
     }

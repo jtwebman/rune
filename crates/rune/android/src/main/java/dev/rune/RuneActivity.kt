@@ -9,6 +9,7 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.util.Log
 import android.util.TypedValue
 import android.view.Gravity
@@ -81,6 +82,35 @@ open class RuneActivity : Activity() {
         return lastNonConfigurationInstance as? RetainedInstance
     }
 
+    /**
+     * Some devices ship a Vulkan driver without declaring Vulkan, and it draws wrong (seen on a
+     * Fire TV, AFTKA002: missing images, old pixels left behind). Those draw on the CPU instead.
+     * Must run before the native library reads its environment.
+     */
+    private fun avoidUndeclaredVulkan() {
+        if (packageManager.hasSystemFeature("android.hardware.vulkan.level") && !cpuFirstRequested()) return
+        try {
+            android.system.Os.setenv("RUNE_CPU_FIRST", "only", false)
+        } catch (_: android.system.ErrnoException) {
+        }
+    }
+
+    /**
+     * Whether `adb shell setprop debug.rune.cpu_first 1` asks a device with Vulkan to draw as one
+     * without it. There is no public API for system properties, and running `getprop` holds up the
+     * launch, so only a debuggable APK or a device with USB debugging on does.
+     */
+    private fun cpuFirstRequested(): Boolean {
+        val isDebuggable = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+        if (!isDebuggable && Settings.Global.getInt(contentResolver, Settings.Global.ADB_ENABLED, 0) != 1) return false
+        return try {
+            val getprop = ProcessBuilder("/system/bin/getprop", "debug.rune.cpu_first").start()
+            getprop.inputStream.bufferedReader().use { it.readLine() }?.trim() == "1"
+        } catch (_: java.io.IOException) {
+            false
+        }
+    }
+
     /** Override to supply the Rust cdylib name without manifest meta-data. */
     protected open fun nativeLibraryName(): String {
         @Suppress("DEPRECATION")
@@ -151,6 +181,7 @@ open class RuneActivity : Activity() {
         shareRequestSlots.setOffset(retained?.nextShareCodeOffset ?: 0)
         RuneView.stageSavedState(savedInstanceState?.getByteArray(KEY_SAVED_STATE))
         RuneView.stageNotificationLaunch(savedInstanceState != null)
+        avoidUndeclaredVulkan()
         runeView = RuneView(this, nativeLibraryName(), hostToken)
         runeView.autoRegisterMemoryCallbacks = false
         userPresence = RuneUserPresence(this, runeView, REQUEST_CODE_USER_PRESENCE)
@@ -185,7 +216,10 @@ open class RuneActivity : Activity() {
             launchUserPresence(requestId, reason, cancelLabel, allowDeviceCredential)
         }
         val splashView = createSplashView()
-        if (splashView == null) {
+        if (RuneVideoLayer.requested(this)) {
+            val content = splashView?.let { RuneSplash.wrapWithSplash(this, runeView, it) } ?: runeView
+            setContentView(RuneVideoLayer.install(this, runeView, content))
+        } else if (splashView == null) {
             setContentView(runeView)
         } else {
             setContentView(RuneSplash.wrapWithSplash(this, runeView, splashView))
@@ -709,6 +743,7 @@ open class RuneActivity : Activity() {
 
     override fun onDestroy() {
         unregisterBackCallback()
+        RuneVideoLayer.uninstall(this)
         if (::displayFeatures.isInitialized) {
             displayFeatures.stop()
         }

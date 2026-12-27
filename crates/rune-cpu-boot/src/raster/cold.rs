@@ -72,7 +72,8 @@ impl Painter<'_, '_> {
         let clip = Clip::of_spatial(self.scene.spatial_nodes, sid, &shifted, self.scene.fade_stops);
         match kind {
             Kind::Glyph => self.glyph(&shifted, r, &clip),
-            Kind::Image => self.image(&shifted, r, &clip),
+            // The offset is applied, so a picture that lands on whole pixels can take the 1:1 path.
+            Kind::Image => self.image(&shifted.with_spatial_id(0), r, &clip),
             Kind::Rect | Kind::Gradient => self.shaded(&shifted, kind, r, &clip, None),
             Kind::Shadow => self.shadow(&shifted, r, &clip),
             _ => self.draw_cold(&shifted, kind, sid, r, &clip),

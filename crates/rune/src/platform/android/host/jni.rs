@@ -105,6 +105,8 @@ pub unsafe fn jni_on_load(vm: *mut c_void, entry: fn()) -> i32 {
         }
         // SAFETY: `env` is a valid JNIEnv; missing `RuneClipboard` class is handled non-fatally.
         unsafe { bridge::register_clipboard_natives(env) };
+        // SAFETY: `env` is a valid JNIEnv; a missing class is handled non-fatally.
+        unsafe { crate::platform::android::video_layer::register(env) };
         #[cfg(feature = "media")]
         // SAFETY: `env` is a valid JNIEnv; missing `RuneMediaPlayer` class is handled non-fatally.
         unsafe { crate::platform::android::media_jni::register_media_natives(env) };

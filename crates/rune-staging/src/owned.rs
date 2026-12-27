@@ -22,6 +22,8 @@ pub struct OwnedTexture(Option<rune_gpu::Texture>);
 #[derive(Debug)]
 pub struct OwnedBuffer(Option<rune_gpu::Buffer>);
 
+// `Buffer` has no spare bit pattern on 32-bit native targets, so `Option` adds a word there.
+#[cfg(any(target_pointer_width = "64", target_arch = "wasm32"))]
 const _: () = {
     assert!(std::mem::size_of::<OwnedTexture>() == std::mem::size_of::<rune_gpu::Texture>());
     assert!(std::mem::size_of::<OwnedBuffer>() == std::mem::size_of::<rune_gpu::Buffer>());

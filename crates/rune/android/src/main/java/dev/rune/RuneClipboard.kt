@@ -37,7 +37,8 @@ class RuneClipboard private constructor(private val appContext: Context) {
         } catch (_: RuntimeException) {
             null
         }
-        val seenSeq = desc?.extras?.getLong(EXTRA_SEQ, 0L) ?: 0L
+        // Descriptions carry no extras before API 24, so a copy made here counts as a new one.
+        val seenSeq = if (Build.VERSION.SDK_INT >= 24) desc?.extras?.getLong(EXTRA_SEQ, 0L) ?: 0L else 0L
         var nextRev: Long? = null
         synchronized(lock) {
             if (seenSeq != 0L && seenSeq == lastOwnSeq) {
@@ -206,12 +207,14 @@ class RuneClipboard private constructor(private val appContext: Context) {
             lastOwnSeq = seq
             clearedOwn = false
         }
-        val extras = clip.description.extras ?: PersistableBundle()
-        extras.putLong(EXTRA_SEQ, seq)
-        if (sensitive) {
-            extras.putBoolean(EXTRA_IS_SENSITIVE, true)
+        if (Build.VERSION.SDK_INT >= 24) {
+            val extras = clip.description.extras ?: PersistableBundle()
+            extras.putLong(EXTRA_SEQ, seq)
+            if (sensitive) {
+                extras.putBoolean(EXTRA_IS_SENSITIVE, true)
+            }
+            clip.description.extras = extras
         }
-        clip.description.extras = extras
         return try {
             clipboard.setPrimaryClip(clip)
             val next = synchronized(lock) { revisionCounter.incrementAndGet() }

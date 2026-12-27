@@ -48,6 +48,7 @@ mod fill;
 mod image_stamps;
 mod painter;
 mod pool;
+mod present;
 mod raster;
 #[doc(hidden)]
 pub mod record;
@@ -69,6 +70,7 @@ pub use drift::{Drift, Pixels, drift, drift_wanted, last_drift};
 pub use effect::{CpuBackdrop, CpuEffectHook, CpuEffectSite, CpuEffectTarget, CpuPixelFormat};
 pub use fill::{FillReport, attach_text, fill_masks};
 pub use painter::{CpuPainter, Painted};
+pub use present::{FramePresenter, PresentFrame, PresenterFactory, install_presenter, new_presenter};
 #[cfg(feature = "test-hooks")]
 #[doc(hidden)]
 pub use painter::LayerCacheStats;

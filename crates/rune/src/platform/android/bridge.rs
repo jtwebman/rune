@@ -81,6 +81,11 @@ pub(super) fn set_java_vm(vm: *mut JavaVM) {
     unsafe { rune_core::android_jni::set_notify_vm(vm.cast()) };
 }
 
+/// The process's `JavaVM*`, for an app's own JNI code. Null before the library is loaded by Java.
+pub fn java_vm() -> *mut c_void {
+    JAVA_VM.load(Ordering::Acquire).cast()
+}
+
 /// Runs `f` with a `JNIEnv*` attached to the current thread, caching daemon attachment per
 /// thread with preserved OS thread names and detaching automatically on thread exit.
 pub(super) fn with_jni_env<R>(f: impl FnOnce(*mut JNIEnv) -> R) -> Option<R> {
