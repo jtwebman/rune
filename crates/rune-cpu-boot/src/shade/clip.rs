@@ -109,6 +109,24 @@ impl Clip {
             }
             cur = parent;
         }
+        // A plain scroll area is a hard rectangle on whole pixels, which covers every pixel centre
+        // fully or not at all. Intersecting gives the same alpha and keeps the span fast paths.
+        let chain = usize::from(len);
+        if clip.plain
+            && sn0.opacity == 1.0
+            && fades[..chain].iter().all(|f| *f == [0; 4])
+            && clips[..chain].iter().flatten().all(|v| v.is_finite() && *v == v.floor())
+        {
+            for c in &clips[..chain] {
+                clip.rect = [
+                    clip.rect[0].max(c[0]),
+                    clip.rect[1].max(c[1]),
+                    clip.rect[2].min(c[2]),
+                    clip.rect[3].min(c[3]),
+                ];
+            }
+            return clip;
+        }
         clip.spatial = Some(SpatialMask {
             clips,
             fades,

@@ -1,0 +1,1 @@
+- **CPU renderer: pictures and plain fills inside a scroll area draw as fast as outside one.** A scroll offset and clip on whole pixels no longer turn off the 1:1 image copy and the span fast paths; the pixels are the same.

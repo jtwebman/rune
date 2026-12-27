@@ -11,7 +11,7 @@ use super::image_stamps::{CropKey, ImageStamps, MAX_CACHED_CROPS};
 use super::{CpuPainter, Image, Scene, Target};
 use rune_image::pixels::{Backing, ImageAtlas, Pixels};
 use rune_paint::shader_consts::{IMAGE_FLAG_NEAREST, IMAGE_WRAP_REPEAT};
-use rune_paint::{Instance, KIND_IMAGE, KIND_RECT, LayerSpec, NO_CLIP, pack_u64_f32};
+use rune_paint::{Instance, KIND_IMAGE, KIND_RECT, LayerSpec, NO_CLIP, SpatialNode, pack_u64_f32};
 use rune_text::Atlas;
 
 fn rect_inst(rect: [f32; 4], fill: [f32; 4]) -> Instance {
@@ -709,4 +709,37 @@ fn cpu_painter_gpu_only_pixels_retains_on_cpu_backing_and_recovers_after_gpu_rel
     assert!(p2.dirty_tiles > 0);
     let recovered = pixel_bgra(&gpu_buf, w, 8, 8);
     assert!(recovered[2] > 180 && recovered[0] > 40, "re-supplied pixel must paint: {recovered:?}");
+}
+
+#[test]
+fn a_scrolled_picture_on_whole_pixels_takes_the_same_1to1_path_as_a_still_one() {
+    let atlas = Atlas::new();
+    let mut images = ImageAtlas::default();
+    let (w, h) = (128u32, 128u32);
+    let rgba: Vec<u8> = (0..64u32 * 64).flat_map(|i| [i as u8, (i >> 4) as u8, (i * 7) as u8, 255]).collect();
+    let slot = images.place(&Pixels::from_rgba(64, 64, rgba), [64.0, 64.0]).expect("place 64x64 image");
+    // The clip is on the picture itself, or on the scroll area around it.
+    let mut draw = |y: f32, offset: f32, id: u16, clip: [f32; 4]| {
+        let mut inst = image_inst(slot.page, [10.0, y, 64.0, 64.0], slot.rect.map(|v| v as f32)).with_spatial_id(id);
+        inst.radii = [8.0; 4];
+        if id == 0 { inst.clip = clip; }
+        let nodes = [SpatialNode::IDENTITY, SpatialNode { offset: [0.0, offset], clip, ..SpatialNode::IDENTITY }];
+        let insts = [inst];
+        let scene = Scene::new(&insts, &atlas, &images, (w, h), [0.0, 0.0, 0.0, 1.0]).srgb_blend(true).spatial_nodes(&nodes);
+        let mut buf = vec![0u8; (w * h * 4) as usize];
+        let report = super::paint(&scene, &mut Target::new(&mut buf, w, h), 1).expect("paint");
+        (buf, report.span_px, report.shaded_px)
+    };
+    for clip in [NO_CLIP, [16.0, 30.0, 60.0, 80.0]] {
+        let still = draw(20.0, 0.0, 0, clip);
+        assert!(still.1 > 2000, "most of the picture is copied: {}", still.1);
+        let scrolled = draw(120.0, -100.0, 1, clip);
+        assert!(still.0 == scrolled.0, "same pixels");
+        assert_eq!((still.1, still.2), (scrolled.1, scrolled.2), "same path");
+        // Between pixels it still has to blend.
+        let between = draw(120.0, -99.5, 1, clip);
+        assert!(between.2 > scrolled.2 + 2000, "{} shaded", between.2);
+    }
+    let part = [16.0, 30.5, 60.0, 80.0];
+    assert!(draw(20.0, 0.0, 0, part).0 == draw(120.0, -100.0, 1, part).0, "same soft clip edge");
 }
