@@ -105,6 +105,16 @@ impl AVPlayer {
         unsafe { Retained::retain_raw(raw) }
     }
 
+    /// Whether the video plays on another screen, such as over AirPlay
+    /// (`-[AVPlayer isExternalPlaybackActive]`).
+    #[cfg(not(target_os = "watchos"))]
+    #[inline]
+    pub fn is_external_playback_active(&self) -> bool {
+        // SAFETY: `self` is a valid `AVPlayer`; the property is on macOS 10.11, iOS 6 and tvOS 9.
+        let active: BOOL = unsafe { msg_send![self.as_objc_ptr(), isExternalPlaybackActive] };
+        from_objc_bool(active)
+    }
+
     /// Returns the retained current [`AVPlayerItem`], if any.
     ///
     /// # Safety
