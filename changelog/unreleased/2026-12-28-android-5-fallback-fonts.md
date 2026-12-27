@@ -1,0 +1,1 @@
+- **Android 5: scripts such as Arabic, Hebrew, Hindi and Thai find their system font.** Its font list names no languages for the fallback fonts, so they are now told apart by file name.
