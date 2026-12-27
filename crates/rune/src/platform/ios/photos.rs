@@ -36,6 +36,8 @@ use super::picker::{
 };
 use super::view::deliver_file_dialog_answer;
 
+// tvOS has no photo picker: the class lookup below answers "unavailable" there.
+#[cfg(target_os = "ios")]
 #[link(name = "PhotosUI", kind = "framework")]
 unsafe extern "C" {
     // Anchors a direct symbol reference so Apple's linker preserves `PhotosUI`'s load command.
@@ -495,6 +497,7 @@ pub(super) unsafe fn present_photo_picker(
         // PhotosUI classes available since iOS 14.0 (Rune targets iOS 15.0+). Referencing
         // `PHPICKER_CONFIGURATION_CLASS` ensures Apple's linker keeps `PhotosUI` loaded.
         unsafe {
+            #[cfg(target_os = "ios")]
             let _ = std::hint::black_box(&raw const PHPICKER_CONFIGURATION_CLASS);
             let Some(cfg_cls) = lookup_class(c"PHPickerConfiguration") else {
                 return Err(error_outcome("PHPickerConfiguration unavailable"));
