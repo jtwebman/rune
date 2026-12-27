@@ -946,6 +946,13 @@ fn picture_in_picture_is_disabled_in_headless_and_stub_targets() {
 }
 
 #[test]
+fn external_playback_is_off_in_headless_and_stub_targets() {
+    let v = Video::url("https://example.com/clip.mp4");
+    v.play();
+    assert!(!v.is_external_playback());
+}
+
+#[test]
 fn no_frame_and_failed_video_leave_surface_empty_without_grey_placeholder() {
     use crate::native_surface::{ColorInfo, Format};
 
