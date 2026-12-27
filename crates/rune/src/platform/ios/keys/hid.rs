@@ -1,6 +1,6 @@
 //! USB HID keyboard and keypad usage codes reported by UIKit.
 
-use crate::{Key, PhysicalKeyCode};
+use crate::{Key, MediaKey, PhysicalKeyCode};
 
 pub(crate) const HID_KEYBOARD_A: isize = 0x04;
 pub(crate) const HID_KEYBOARD_Z: isize = 0x1D;
@@ -36,6 +36,9 @@ pub(crate) const HID_KEYBOARD_PAGE_UP: isize = 0x4B;
 pub(crate) const HID_KEYBOARD_DELETE_FORWARD: isize = 0x4C;
 pub(crate) const HID_KEYBOARD_END: isize = 0x4D;
 pub(crate) const HID_KEYBOARD_PAGE_DOWN: isize = 0x4E;
+/// `Play/Pause` (`0xCD`) of the consumer usage page (`0x0C`), above every keyboard-page usage.
+/// UIKit reports it as a press type, never as a `UIKey`.
+pub(crate) const HID_CONSUMER_PLAY_PAUSE: isize = 0x0C << 16 | 0xCD;
 pub(crate) const HID_KEYBOARD_RIGHT_ARROW: isize = 0x4F;
 pub(crate) const HID_KEYBOARD_LEFT_ARROW: isize = 0x50;
 pub(crate) const HID_KEYBOARD_DOWN_ARROW: isize = 0x51;
@@ -208,6 +211,7 @@ pub(super) fn named_key_from_hid(usage: isize) -> Option<Key> {
         HID_KEYBOARD_DELETE_FORWARD => Key::Delete,
         HID_KEYBOARD_END => Key::End,
         HID_KEYBOARD_PAGE_DOWN => Key::PageDown,
+        HID_CONSUMER_PLAY_PAUSE => Key::Media(MediaKey::PlayPause),
         HID_KEYBOARD_RIGHT_ARROW => Key::Right,
         HID_KEYBOARD_LEFT_ARROW => Key::Left,
         HID_KEYBOARD_DOWN_ARROW => Key::Down,

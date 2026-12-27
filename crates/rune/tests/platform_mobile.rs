@@ -39,6 +39,8 @@ pub mod platform {
     #[allow(dead_code, unused_imports)]
     pub(crate) mod android;
     #[allow(dead_code, unused_imports)]
+    pub(crate) mod back;
+    #[allow(dead_code, unused_imports)]
     pub(crate) mod ios;
     #[doc(hidden)]
     #[path = "."]

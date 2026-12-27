@@ -492,6 +492,9 @@ mod tests {
         fn begin_drag_out_at(&mut self, _x: f32, _y: f32) -> Option<DragOutStart> { None }
         fn finish_drag_out(&mut self, _path: String, _outcome: DragOutcome) {}
         fn key(&mut self, _key: MappedKey, _pressed: bool, _repeat: bool) {}
+        fn media_keys(&self) -> bool { false }
+        #[cfg(target_os = "tvos")]
+        fn back(&mut self) -> bool { false }
         fn modifiers_changed(&mut self, _mods: Mods, _modifier_state: KeyModifierState) {}
         fn keys_lost(&mut self) {}
         fn can_perform_edit_action(&mut self, _action: EditAction) -> bool { false }

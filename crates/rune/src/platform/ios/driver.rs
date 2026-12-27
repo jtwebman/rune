@@ -539,6 +539,22 @@ impl IosApp for BoxedApp {
         }
     }
 
+    fn media_keys(&self) -> bool { self.state.core().is_some_and(|rt| rt.media_keys()) }
+
+    #[cfg(target_os = "tvos")]
+    fn back(&mut self) -> bool {
+        use crate::platform::back;
+        let mut used = false;
+        self.state.with_driver(&mut |core, app| {
+            if core.commit_generation() == 0 {
+                core.frame(app, 0.0);
+            }
+            used = back::dispatch_back_gesture_core(core, app, crate::BackGestureEvent::Committed)
+                || back::dispatch_back_escape_core(core, app);
+        });
+        used
+    }
+
     fn modifiers_changed(&mut self, mods: Mods, modifier_state: KeyModifierState) {
         let Some(rt) = self.state.core_mut() else {
             return;

@@ -60,8 +60,10 @@ pub(super) use bridge::{
     dispatch_edit_action, dispatch_finish_drag_out, dispatch_large_content_activate,
     dispatch_responder_paste, dispatch_system_context_menu_action, query_begin_drag_out,
     query_can_perform, query_has_drop_targets, query_large_content_item, query_pointer_target,
-    query_system_context_menu, query_wants_system_paste_shortcut,
+    query_media_keys, query_system_context_menu, query_wants_system_paste_shortcut,
 };
+#[cfg(target_os = "tvos")]
+pub(super) use bridge::dispatch_menu_press;
 pub(super) use selection::{
     handle_edit_menu_dismissed, handle_edit_menu_pick, handle_edit_menu_popup_pick,
     handle_floating_cursor_begin, handle_floating_cursor_end, handle_floating_cursor_update,

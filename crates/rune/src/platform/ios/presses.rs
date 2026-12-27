@@ -15,13 +15,23 @@ use super::edit_actions::is_pure_cmd_v;
 use super::host::objc::{add_method, downcast_ref, read_nsstring_opt};
 use super::keys::RawUiKey;
 use super::machine::Event;
+use super::menu_press::PressKind;
+#[cfg(target_os = "tvos")]
+use super::menu_press::MenuPress;
+#[cfg(target_os = "tvos")]
+use super::view::dispatch_menu_press;
 use super::view::{
-    dispatch_responder_paste, query_wants_system_paste_shortcut, retain_live_view,
-    step_view_retained,
+    dispatch_responder_paste, query_media_keys, query_wants_system_paste_shortcut,
+    retain_live_view, step_view_retained,
 };
 
 thread_local! {
     static PASTE_DISPATCHED: Cell<bool> = const { Cell::new(false) };
+}
+
+#[cfg(target_os = "tvos")]
+thread_local! {
+    static MENU_PRESS: Cell<MenuPress> = const { Cell::new(MenuPress::System) };
 }
 
 /// Records that `[RuneView paste:]` handled a responder paste during the enclosing
@@ -111,14 +121,6 @@ extern "C-unwind" fn can_become_first_responder(_this: *mut AnyObject, _cmd: Sel
     YES
 }
 
-#[derive(Clone, Copy)]
-enum PressKind {
-    Began,
-    Changed,
-    Ended,
-    Cancelled,
-}
-
 unsafe fn forward_presses(
     this: *mut AnyObject,
     presses: *mut AnyObject,
@@ -150,6 +152,23 @@ unsafe fn forward_presses(
         let Some(press) = all.object_at_index(idx) else {
             continue;
         };
+        #[cfg(target_os = "tvos")]
+        {
+            // SAFETY: `UIPress.type` is a standard main-thread `NSInteger` property.
+            let press_type: isize = unsafe { msg_send![press.as_ptr(), type] };
+            if press_type == super::keys::UI_PRESS_TYPE_MENU {
+                let mut menu = MENU_PRESS.get();
+                // SAFETY: verified main thread with a strongly retained live `RuneView`.
+                let system = menu.step(kind, || unsafe { dispatch_menu_press(&view) });
+                MENU_PRESS.set(menu);
+                if system {
+                    unhandled.push(press);
+                } else {
+                    any_handled = true;
+                }
+                continue;
+            }
+        }
         // `UIPress.key` (`UIKey *`) is non-nil for hardware keyboard presses on iOS 13.4+ and nil
         // for non-keyboard presses (remote D-pad/select/menu, game controller, hardware volume).
         // SAFETY: each element of UIKit's presses set is a live `UIPress` on the main thread.
@@ -157,7 +176,10 @@ unsafe fn forward_presses(
         let raw = if key_obj.is_null() {
             // SAFETY: `UIPress.type` is a standard main-thread `NSInteger` property.
             let press_type: isize = unsafe { msg_send![press.as_ptr(), type] };
-            let Some(fallback) = super::keys::raw_ui_key_from_press_type(press_type) else {
+            // SAFETY: verified main thread with a strongly retained live `RuneView`.
+            let media_keys = || unsafe { query_media_keys(&view) };
+            let Some(fallback) = super::keys::raw_ui_key_from_press_type(press_type, media_keys)
+            else {
                 unhandled.push(press);
                 continue;
             };

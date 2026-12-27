@@ -40,7 +40,6 @@ pub(crate) const UI_PRESS_TYPE_LEFT_ARROW: isize = 2;
 pub(crate) const UI_PRESS_TYPE_RIGHT_ARROW: isize = 3;
 pub(crate) const UI_PRESS_TYPE_SELECT: isize = 4;
 pub(crate) const UI_PRESS_TYPE_MENU: isize = 5;
-#[cfg(test)]
 pub(crate) const UI_PRESS_TYPE_PLAY_PAUSE: isize = 6;
 pub(crate) const UI_PRESS_TYPE_PAGE_UP: isize = 30;
 pub(crate) const UI_PRESS_TYPE_PAGE_DOWN: isize = 31;
@@ -49,9 +48,13 @@ pub(crate) const UI_PRESS_TYPE_PAGE_DOWN: isize = 31;
 /// `UIPress.key` is `nil` (for example remote controls, Siri Remote directional/select/menu
 /// presses, or game-controller D-pads).
 ///
-/// Leaves `PlayPause` and unrecognized/system press types as `None` so UIKit retains default
-/// media and hardware-button routing.
-pub(crate) fn raw_ui_key_from_press_type(press_type: isize) -> Option<RawUiKey> {
+/// `PlayPause` maps only when `media_keys` says that the app takes media keys
+/// (`App::media_keys`). Otherwise it stays `None`, like unrecognized/system press types, so UIKit
+/// retains default media and hardware-button routing.
+pub(crate) fn raw_ui_key_from_press_type(
+    press_type: isize,
+    media_keys: impl FnOnce() -> bool,
+) -> Option<RawUiKey> {
     let hid_usage = match press_type {
         UI_PRESS_TYPE_UP_ARROW => HID_KEYBOARD_UP_ARROW,
         UI_PRESS_TYPE_DOWN_ARROW => HID_KEYBOARD_DOWN_ARROW,
@@ -61,6 +64,7 @@ pub(crate) fn raw_ui_key_from_press_type(press_type: isize) -> Option<RawUiKey> 
         UI_PRESS_TYPE_MENU => HID_KEYBOARD_ESCAPE,
         UI_PRESS_TYPE_PAGE_UP => HID_KEYBOARD_PAGE_UP,
         UI_PRESS_TYPE_PAGE_DOWN => HID_KEYBOARD_PAGE_DOWN,
+        UI_PRESS_TYPE_PLAY_PAUSE if media_keys() => HID_CONSUMER_PLAY_PAUSE,
         _ => return None,
     };
     Some(RawUiKey {
@@ -225,6 +229,7 @@ fn key_repeats(key: Option<&Key>) -> bool {
                 | Key::PrintScreen
                 | Key::Pause
                 | Key::ContextMenu
+                | Key::Media(_)
         )
     )
 }
