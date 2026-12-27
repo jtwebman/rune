@@ -93,6 +93,19 @@ open class RuneActivity : Activity() {
         return lastNonConfigurationInstance as? RetainedInstance
     }
 
+    /**
+     * Some devices ship a Vulkan driver without declaring Vulkan, and it can draw wrong (seen on a
+     * Fire TV, AFTKA002: missing images, old pixels left behind). Those draw on the CPU instead,
+     * unless `RUNE_CPU_FIRST` is set. Runs before the native library reads its environment.
+     */
+    private fun avoidUndeclaredVulkan() {
+        if (packageManager.hasSystemFeature(PackageManager.FEATURE_VULKAN_HARDWARE_LEVEL)) return
+        try {
+            android.system.Os.setenv("RUNE_CPU_FIRST", "only", false)
+        } catch (_: android.system.ErrnoException) {
+        }
+    }
+
     /** Override to supply the Rust cdylib name without manifest meta-data. */
     protected open fun nativeLibraryName(): String {
         return activityMetaData()?.getString(META_LIB_NAME) ?: DEFAULT_LIB_NAME
@@ -159,6 +172,7 @@ open class RuneActivity : Activity() {
         shareRequestSlots.setOffset(retained?.nextShareCodeOffset ?: 0)
         RuneView.stageSavedState(savedInstanceState?.getByteArray(KEY_SAVED_STATE))
         RuneView.stageNotificationLaunch(savedInstanceState != null)
+        avoidUndeclaredVulkan()
         runeView = RuneView(this, nativeLibraryName(), hostToken)
         runeView.autoRegisterMemoryCallbacks = false
         userPresence = RuneUserPresence(this, runeView, REQUEST_CODE_USER_PRESENCE)
