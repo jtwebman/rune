@@ -343,6 +343,36 @@ fn script_variant_locale_emoji_symbols_and_math_fallbacks() {
     assert_eq!(names_of(cfg.fallback_family_files(&['\u{0F40}'], None)), vec!["DroidSansFallback.ttf"]);
 }
 
+/// Android 5 tags few fallback families. More than 16 files are listed before some of them, and
+/// callers load at most that many.
+#[test]
+fn untagged_android_5_families_are_found_by_file_name() {
+    let family = |attrs: &str, file: &str| {
+        format!("<family{attrs}><font weight=\"400\" style=\"normal\">{file}</font></family>")
+    };
+    let mut xml = String::from("<familyset version=\"22\">");
+    xml += &family(" name=\"sans-serif\"", "Roboto-Regular.ttf");
+    for script in ["Naskh", "SansEthiopic", "SansHebrew", "SansThai", "SansDevanagari", "SansTamil"] {
+        xml += &family(" variant=\"elegant\"", &format!("Noto{script}-Regular.ttf"));
+        xml += &family(" variant=\"compact\"", &format!("Noto{script}UI-Regular.ttf"));
+    }
+    xml += &family("", "NanumGothic.ttf");
+    xml += &family("", "DroidSansFallback.ttf");
+    xml += &family(" lang=\"ja\"", "MTLmr3m.ttf");
+    xml += "</familyset>";
+    let cfg = FontConfig::parse(&xml, mock_resolve_all);
+    let files = |text: &str, locale| {
+        names_of(cfg.fallback_family_files(&text.chars().collect::<Vec<_>>(), Some(locale)))
+    };
+
+    assert_eq!(files("\u{0939}", "hi-IN"), ["NotoSansDevanagariUI-Regular.ttf", "NotoSansDevanagari-Regular.ttf"]);
+    assert_eq!(files("\u{05D0}", "iw-IL"), ["NotoSansHebrewUI-Regular.ttf", "NotoSansHebrew-Regular.ttf"]);
+    assert_eq!(files("\u{0639}", "ar-EG"), ["NotoNaskhUI-Regular.ttf", "NotoNaskh-Regular.ttf"]);
+    assert_eq!(files("\u{D55C}", "ko-KR"), ["NanumGothic.ttf"]);
+    assert_eq!(files("\u{7801}", "zh-CN"), ["DroidSansFallback.ttf", "MTLmr3m.ttf", "NanumGothic.ttf"]);
+    assert_eq!(files("\u{7801}", "ja-JP"), ["MTLmr3m.ttf", "DroidSansFallback.ttf", "NanumGothic.ttf"]);
+}
+
 #[test]
 fn missing_files_are_skipped_cleanly() {
     let present: HashSet<&str> = ["Roboto-Regular.ttf", "DroidSansMono.ttf"].into_iter().collect();

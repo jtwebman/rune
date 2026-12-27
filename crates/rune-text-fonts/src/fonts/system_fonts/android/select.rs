@@ -135,6 +135,15 @@ impl FontConfig {
             .filter(|(_, fam)| fam.langs.iter().any(|tag| tag_matches_cjk(tag, bucket)))
             .map(|(i, fam)| (fam.variant, i))
             .collect();
+        if matches.is_empty() {
+            let script = match bucket {
+                CjkBucket::Hans => "hans",
+                CjkBucket::Kore => "kore",
+                CjkBucket::Hant | CjkBucket::HantHk | CjkBucket::Jpan => return,
+            };
+            self.push_untagged(script, out);
+            return;
+        }
         // Family index `i` is unique, so the key is total: unstable is exact.
         rune_core::sort::small_sort_unstable_by(&mut matches, |a, b| a < b);
         for (_, idx) in matches {
@@ -173,6 +182,10 @@ impl FontConfig {
                 ranked.push((tier, fam.variant, i));
             }
         }
+        if ranked.is_empty() {
+            self.push_untagged(script_lower, out);
+            return;
+        }
         // Family index `i` is unique, so the key is total: unstable is exact.
         rune_core::sort::small_sort_unstable_by(&mut ranked, |a, b| a < b);
         let has_primary = ranked.iter().any(|&(tier, _, _)| tier <= 1);
@@ -181,6 +194,22 @@ impl FontConfig {
                 break;
             }
             push_sans_fallback_fonts(&self.families[idx], out);
+        }
+    }
+
+    /// Untagged fallback families whose file name tells that they cover `script_lower`. Android 5's
+    /// `fonts.xml` has no `lang` on most of them.
+    fn push_untagged(&self, script_lower: &str, out: &mut Vec<PathBuf>) {
+        for variant in [FamilyVariant::Default, FamilyVariant::Compact, FamilyVariant::Elegant] {
+            for fam in &self.families {
+                if fam.variant == variant
+                    && fam.name.is_none()
+                    && fam.langs.is_empty()
+                    && fam.fonts.first().and_then(|font| script_for_stem(&font.base_stem)) == Some(script_lower)
+                {
+                    push_sans_fallback_fonts(fam, out);
+                }
+            }
         }
     }
 
@@ -245,6 +274,22 @@ const GENERIC_LANG_SCRIPTS: &[(&str, &str)] = &[
     ("gu", "gujr"), ("pa", "guru"), ("or", "orya"), ("si", "sinh"), ("ka", "geor"),
     ("hy", "armn"), ("el", "grek"),
 ];
+
+const STEM_SCRIPTS: &[(&str, &str)] = &[
+    ("droidsansfallback", "hans"), ("nanumgothic", "kore"), ("notonaskh", "arab"),
+    ("notosansarmenian", "armn"), ("notosansbengali", "beng"), ("notosansdevanagari", "deva"),
+    ("notosansethiopic", "ethi"), ("notosansgeorgian", "geor"), ("notosansgujarati", "gujr"),
+    ("notosansgurmukhi", "guru"), ("notosanshebrew", "hebr"), ("notosanskannada", "knda"),
+    ("notosanskhmer", "khmr"), ("notosanslao", "laoo"), ("notosansmalayalam", "mlym"),
+    ("notosansmyanmar", "mymr"), ("notosansoriya", "orya"), ("notosanssinhala", "sinh"),
+    ("notosanstamil", "taml"), ("notosanstelugu", "telu"), ("notosansthaana", "thaa"),
+    ("notosansthai", "thai"), ("notosanstibetan", "tibt"),
+];
+
+fn script_for_stem(base_stem: &str) -> Option<&'static str> {
+    let stem = base_stem.strip_suffix("ui").unwrap_or(base_stem);
+    STEM_SCRIPTS.iter().find(|&&(s, _)| s == stem).map(|&(_, script)| script)
+}
 
 fn default_script_for_lang(lang: &str) -> Option<&'static str> {
     if let Some(&(_, script)) = GENERIC_LANG_SCRIPTS.iter().find(|&&(l, _)| l == lang) {
