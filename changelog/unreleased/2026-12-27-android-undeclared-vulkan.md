@@ -1,0 +1,1 @@
+- **Android: a device that ships a Vulkan driver without declaring Vulkan draws on the CPU.** `RuneActivity` sets `RUNE_CPU_FIRST=only`, unless it is set already, where `PackageManager.FEATURE_VULKAN_HARDWARE_LEVEL` is missing. This needs the `cpu-boot` feature.
