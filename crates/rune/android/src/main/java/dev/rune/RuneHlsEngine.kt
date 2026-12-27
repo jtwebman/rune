@@ -3,11 +3,11 @@ package dev.rune
 import android.content.Context
 import android.graphics.ImageFormat
 import android.media.AudioAttributes
-import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.ImageReader
 import android.media.MediaPlayer
 import android.net.Uri
+import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import java.io.ByteArrayOutputStream
@@ -84,7 +84,7 @@ internal class RuneHlsEngine(
     private var positionTickScheduled = false
 
     private var audioManager: AudioManager? = null
-    private var focusRequest: AudioFocusRequest? = null
+    private var focusRequest: Any? = null
     private var hasAudioFocus = false
     @Volatile private var audioFocusState: Long = RuneMediaPlayer.FOCUS_ACTIVE
     private var resumeRateOnFocusGain: Float = 0f
@@ -571,9 +571,8 @@ internal class RuneHlsEngine(
         seeking = true
         positionUs = targetUs
         val targetMs = targetUs / 1_000L
-        val mode = if (exact) MediaPlayer.SEEK_CLOSEST else MediaPlayer.SEEK_PREVIOUS_SYNC
         try {
-            mp.seekTo(targetMs, mode)
+            seekCompat(mp, targetMs, exact)
         } catch (_: Throwable) {
             seekInFlight = false
             seeking = false
@@ -697,7 +696,7 @@ internal class RuneHlsEngine(
     private fun requestAudioFocusIfNeeded() {
         if (closed.get() || !hasAudioTrack || muted) return
         val ctx = appContext ?: return
-        var staleReq: AudioFocusRequest? = null
+        var staleReq: Any? = null
         val am = synchronized(focusLock) {
             if (hasAudioFocus || closed.get()) return
             staleReq = focusRequest
@@ -707,15 +706,11 @@ internal class RuneHlsEngine(
             }
         } ?: return
         staleReq?.let { old ->
-            try { am.abandonAudioFocusRequest(old) } catch (_: Throwable) {}
+            try { RuneAudioFocus.abandon(am, old, focusListener) } catch (_: Throwable) {}
         }
-        val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
-            .setAudioAttributes(buildAudioAttributes())
-            .setWillPauseWhenDucked(false)
-            .setOnAudioFocusChangeListener(focusListener)
-            .build()
+        val req = RuneAudioFocus.build(buildAudioAttributes(), focusListener)
         val result = try {
-            am.requestAudioFocus(req)
+            RuneAudioFocus.request(am, req, focusListener)
         } catch (_: Throwable) {
             AudioManager.AUDIOFOCUS_REQUEST_FAILED
         }
@@ -730,22 +725,22 @@ internal class RuneHlsEngine(
                 }
             }
             if (!keep) {
-                try { am.abandonAudioFocusRequest(req) } catch (_: Throwable) {}
+                try { RuneAudioFocus.abandon(am, req, focusListener) } catch (_: Throwable) {}
             }
         }
     }
 
     private fun abandonAudioFocus() {
         val am: AudioManager?
-        val req: AudioFocusRequest?
+        val req: Any?
         synchronized(focusLock) {
             am = audioManager
             req = focusRequest
             hasAudioFocus = false
             focusRequest = null
         }
-        if (am != null && req != null) {
-            try { am.abandonAudioFocusRequest(req) } catch (_: Throwable) {}
+        if (am != null) {
+            try { RuneAudioFocus.abandon(am, req, focusListener) } catch (_: Throwable) {}
         }
     }
 
@@ -769,6 +764,15 @@ internal class RuneHlsEngine(
     )
 
     companion object {
+        /** Before API 26 every seek goes to the nearest earlier keyframe. */
+        private fun seekCompat(mp: MediaPlayer, targetMs: Long, exact: Boolean) {
+            if (Build.VERSION.SDK_INT >= 26) {
+                mp.seekTo(targetMs, if (exact) MediaPlayer.SEEK_CLOSEST else MediaPlayer.SEEK_PREVIOUS_SYNC)
+            } else {
+                mp.seekTo(targetMs.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt())
+            }
+        }
+
         private const val SNIFF_CONNECT_TIMEOUT_MS = 4_000
         private const val SNIFF_READ_TIMEOUT_MS = 4_000
         private const val SNIFF_MAX_BYTES = 512
@@ -1144,10 +1148,10 @@ internal class RuneHlsEngine(
                                 }
                             }
                             try {
-                                player.seekTo(targetMs, MediaPlayer.SEEK_CLOSEST)
+                                seekCompat(player, targetMs, exact = true)
                             } catch (_: Throwable) {
                                 try {
-                                    player.seekTo(targetMs, MediaPlayer.SEEK_PREVIOUS_SYNC)
+                                    seekCompat(player, targetMs, exact = false)
                                 } catch (seekErr: Throwable) {
                                     errorRef.compareAndSet(
                                         null,

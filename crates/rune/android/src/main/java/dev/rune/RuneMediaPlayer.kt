@@ -3,7 +3,6 @@ package dev.rune
 import android.content.Context
 import android.graphics.ImageFormat
 import android.media.AudioAttributes
-import android.media.AudioFocusRequest
 import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioTrack
@@ -15,6 +14,7 @@ import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.PlaybackParams
 import android.net.Uri
+import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import java.io.File
@@ -86,7 +86,7 @@ class RuneMediaPlayer private constructor(
     @Volatile private var latestFrame: Array<Any>? = null
 
     private var audioManager: AudioManager? = null
-    private var focusRequest: AudioFocusRequest? = null
+    private var focusRequest: Any? = null
     private var hasAudioFocus = false
     private val focusListener = AudioManager.OnAudioFocusChangeListener { change ->
         if (closed.get()) return@OnAudioFocusChangeListener
@@ -538,7 +538,7 @@ class RuneMediaPlayer private constructor(
     private fun requestAudioFocusIfNeeded() {
         if (closed.get() || resourcesReleased.get() || !hasAudioTrack || muted) return
         val ctx = appContext ?: return
-        var staleReq: AudioFocusRequest? = null
+        var staleReq: Any? = null
         val am = synchronized(resourceLock) {
             if (hasAudioFocus || closed.get() || resourcesReleased.get()) return
             staleReq = focusRequest
@@ -549,7 +549,7 @@ class RuneMediaPlayer private constructor(
         } ?: return
         staleReq?.let { old ->
             try {
-                am.abandonAudioFocusRequest(old)
+                RuneAudioFocus.abandon(am, old, focusListener)
             } catch (_: Throwable) {
                 // Ignore stale focus request teardown errors.
             }
@@ -558,13 +558,9 @@ class RuneMediaPlayer private constructor(
             .setUsage(AudioAttributes.USAGE_MEDIA)
             .setContentType(AudioAttributes.CONTENT_TYPE_MOVIE)
             .build()
-        val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
-            .setAudioAttributes(attrs)
-            .setWillPauseWhenDucked(false)
-            .setOnAudioFocusChangeListener(focusListener)
-            .build()
+        val req = RuneAudioFocus.build(attrs, focusListener)
         val result = try {
-            am.requestAudioFocus(req)
+            RuneAudioFocus.request(am, req, focusListener)
         } catch (_: Throwable) {
             AudioManager.AUDIOFOCUS_REQUEST_FAILED
         }
@@ -580,7 +576,7 @@ class RuneMediaPlayer private constructor(
             }
             if (!keep) {
                 try {
-                    am.abandonAudioFocusRequest(req)
+                    RuneAudioFocus.abandon(am, req, focusListener)
                 } catch (_: Throwable) {
                     // Ignore teardown races.
                 }
@@ -590,16 +586,16 @@ class RuneMediaPlayer private constructor(
 
     private fun abandonAudioFocus() {
         val am: AudioManager?
-        val req: AudioFocusRequest?
+        val req: Any?
         synchronized(resourceLock) {
             am = audioManager
             req = focusRequest
             hasAudioFocus = false
             focusRequest = null
         }
-        if (am != null && req != null) {
+        if (am != null) {
             try {
-                am.abandonAudioFocusRequest(req)
+                RuneAudioFocus.abandon(am, req, focusListener)
             } catch (_: Throwable) {
                 // Ignore teardown races.
             }
@@ -1591,6 +1587,9 @@ class RuneMediaPlayer private constructor(
                 .setEncoding(pcmEncoding)
                 .setChannelMask(channelMask)
                 .build()
+            if (Build.VERSION.SDK_INT < 23) {
+                return AudioTrack(attrs, audioFormat, bufferBytes, AudioTrack.MODE_STREAM, 0)
+            }
             return AudioTrack.Builder()
                 .setAudioAttributes(attrs)
                 .setAudioFormat(audioFormat)

@@ -117,7 +117,7 @@ open class RuneView @JvmOverloads constructor(
     private var nextAutofillVirtualId: Int = 1
     private val autofillFieldBounds = Rect()
     private val autofillManager: AutofillManager? =
-        context.getSystemService(AutofillManager::class.java)
+        if (Build.VERSION.SDK_INT >= 26) context.getSystemService(AutofillManager::class.java) else null
     private val wakeRunnable = Runnable { if (!detached) nativeWake() }
     private val timerWakeRunnable = Runnable { if (!detached) nativeWake() }
     private val showSoftInputRunnable = Runnable {
@@ -798,6 +798,7 @@ open class RuneView @JvmOverloads constructor(
         autofillHint: String?,
         autofillOff: Boolean,
     ) {
+        if (Build.VERSION.SDK_INT < 26) return
         if (!enabled || autofillOff || autofillHint == null) {
             exitAutofillSession()
             if (enabled && autofillOff) {
@@ -1315,6 +1316,13 @@ open class RuneView @JvmOverloads constructor(
         }
     }
 
+    @Suppress("DEPRECATION")
+    private fun activeNetwork(cm: ConnectivityManager): Network? {
+        if (Build.VERSION.SDK_INT >= 23) return cm.activeNetwork
+        val type = cm.activeNetworkInfo?.type ?: return null
+        return cm.allNetworks.firstOrNull { cm.getNetworkInfo(it)?.type == type }
+    }
+
     private fun syncNetworkStatus(
         cm: ConnectivityManager,
         sourceNetwork: Network? = null,
@@ -1324,7 +1332,7 @@ open class RuneView @JvmOverloads constructor(
     ) {
         if (detached || destroyed) return
         try {
-            val currentNetwork = cm.activeNetwork
+            val currentNetwork = activeNetwork(cm)
             // Drop queued callbacks from superseded networks so stale capabilities/LinkProperties
             // are never mixed with the current default network handle. Allow `onLost` through when
             // `currentNetwork` is null so going offline is still reported.
@@ -1364,7 +1372,7 @@ open class RuneView @JvmOverloads constructor(
                 val ips = lp.linkAddresses.map { it.address }
                     .filter { !it.isLoopbackAddress && !it.isLinkLocalAddress && !it.isAnyLocalAddress && !it.isMulticastAddress }
                     .mapNotNull { it.hostAddress }.distinct().sorted().joinToString(",")
-                "${active.networkHandle}|${lp.interfaceName ?: ""}|$gws|$ips"
+                "${if (Build.VERSION.SDK_INT >= 23) active.networkHandle else active.hashCode()}|${lp.interfaceName ?: ""}|$gws|$ips"
             } else {
                 null
             }
@@ -1975,6 +1983,7 @@ open class RuneView @JvmOverloads constructor(
         val d = activeDisplay() ?: return 0f
         val fallback = d.refreshRate
         var best = if (fallback.isFinite() && fallback > 0f) fallback else 0f
+        if (Build.VERSION.SDK_INT < 23) return best
         try {
             val current = d.mode
             val w = current.physicalWidth
@@ -3741,6 +3750,8 @@ open class RuneView @JvmOverloads constructor(
         }
 
         internal fun resolveLocaleTags(context: Context, config: Configuration): String {
+            @Suppress("DEPRECATION")
+            if (Build.VERSION.SDK_INT < 24) return config.locale.toLanguageTag()
             return mergeLocaleTags(applicationLocaleTags(context), config.locales.toLanguageTags())
         }
 
