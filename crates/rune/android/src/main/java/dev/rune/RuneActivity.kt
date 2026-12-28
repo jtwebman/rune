@@ -9,6 +9,7 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.util.Log
 import android.util.TypedValue
 import android.view.Gravity
@@ -99,10 +100,26 @@ open class RuneActivity : Activity() {
      * unless `RUNE_CPU_FIRST` is set. Runs before the native library reads its environment.
      */
     private fun avoidUndeclaredVulkan() {
-        if (packageManager.hasSystemFeature(PackageManager.FEATURE_VULKAN_HARDWARE_LEVEL)) return
+        if (packageManager.hasSystemFeature(PackageManager.FEATURE_VULKAN_HARDWARE_LEVEL) && !cpuFirstRequested()) return
         try {
             android.system.Os.setenv("RUNE_CPU_FIRST", "only", false)
         } catch (_: android.system.ErrnoException) {
+        }
+    }
+
+    /**
+     * Whether `adb shell setprop debug.rune.cpu_first 1` asks a device with Vulkan to draw as one
+     * without it. There is no public API for system properties, and running `getprop` holds up the
+     * launch, so only a debuggable APK or a device with USB debugging on does.
+     */
+    private fun cpuFirstRequested(): Boolean {
+        val isDebuggable = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+        if (!isDebuggable && Settings.Global.getInt(contentResolver, Settings.Global.ADB_ENABLED, 0) != 1) return false
+        return try {
+            val getprop = ProcessBuilder("/system/bin/getprop", "debug.rune.cpu_first").start()
+            getprop.inputStream.bufferedReader().use { it.readLine() }?.trim() == "1"
+        } catch (_: java.io.IOException) {
+            false
         }
     }
 

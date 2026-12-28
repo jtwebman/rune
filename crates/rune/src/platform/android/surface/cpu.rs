@@ -337,6 +337,9 @@ pub(crate) fn sanitize_cpu_surface_size(
 
 #[cfg(all(target_os = "android", feature = "cpu-boot"))]
 mod native;
+#[cfg(feature = "cpu-boot")]
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+mod presenter;
 
 #[cfg(all(target_os = "android", feature = "cpu-boot"))]
 pub(crate) use native::CpuSurface;
