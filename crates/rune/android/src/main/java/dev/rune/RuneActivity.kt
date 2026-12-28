@@ -193,7 +193,10 @@ open class RuneActivity : Activity() {
             launchUserPresence(requestId, reason, cancelLabel, allowDeviceCredential)
         }
         val splashView = createSplashView()
-        if (splashView == null) {
+        if (RuneVideoLayer.requested(this)) {
+            val content = splashView?.let { RuneSplash.wrapWithSplash(this, runeView, it) } ?: runeView
+            setContentView(RuneVideoLayer.install(this, runeView, content))
+        } else if (splashView == null) {
             setContentView(runeView)
         } else {
             setContentView(RuneSplash.wrapWithSplash(this, runeView, splashView))
@@ -717,6 +720,7 @@ open class RuneActivity : Activity() {
 
     override fun onDestroy() {
         unregisterBackCallback()
+        RuneVideoLayer.uninstall(this)
         if (::displayFeatures.isInitialized) {
             displayFeatures.stop()
         }
