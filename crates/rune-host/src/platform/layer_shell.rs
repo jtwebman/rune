@@ -52,7 +52,7 @@ use crate::{OverlayInput, OverlayOptions, OverlayPlacement};
 #[cfg(any(test, feature = "test-hooks"))]
 #[doc(hidden)] pub use surface::wayland_input_rect;
 #[doc(hidden)] pub use sync::{HideSync, SyncPoll};
-#[cfg_attr(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), not(feature = "x11")), allow(unused_imports))]
+#[cfg_attr(all(desktop_unix, not(feature = "x11")), allow(unused_imports))]
 #[doc(hidden)] pub use watch::Watch;
 use keymap::{key_event, key_modifier_state, key_mods, unmodified_text};
 #[doc(hidden)] pub use keymap::{modifier_keysym, named_keysym};

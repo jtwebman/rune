@@ -113,7 +113,7 @@ impl Host {
         }
         #[cfg(any(
             target_os = "windows",
-            all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")),
+            desktop_unix,
         ))]
         self.sync_poll_pace(now);
         // Guard: if a staged Windows resize outlived `WM_EXITSIZEMOVE` (for example a dropped
@@ -138,7 +138,7 @@ impl Host {
     /// swap-chain slot, so poll-driven frames pace to the display's refresh grid.
     #[cfg(any(
         target_os = "windows",
-        all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")),
+        desktop_unix,
     ))]
     fn poll_pace_active(&self) -> bool {
         self.shown_win().is_some_and(|w| self.life.uncovered() && !w.minimized() && !w.waits_for_slot())
@@ -148,7 +148,7 @@ impl Host {
     /// the loop sleeps.
     #[cfg(any(
         target_os = "windows",
-        all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")),
+        desktop_unix,
     ))]
     fn sync_poll_pace(&mut self, now: Instant) {
         let active = self.poll_pace_active();
@@ -179,7 +179,7 @@ impl Host {
     #[doc(hidden)] pub fn poll_deadline(&self) -> Option<Instant> {
         #[cfg(any(
             target_os = "windows",
-            all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")),
+            desktop_unix,
         ))]
         if let Some(w) = &self.win {
             return w.paced_poll_deadline(self.app.rt(), self.poll_pace_active(), crate::time::now());
@@ -218,7 +218,7 @@ impl Host {
         self.app.file_dialog_cancel(&mut self.file_dialog);
         self.app.share_cancel();
         self.app.user_presence_cancel();
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(desktop_unix)]
         {
             self.cancel_wayland_activation();
             self.flush_wayland_external_links(None);
@@ -228,7 +228,7 @@ impl Host {
 
     #[doc(hidden)] pub fn quit_hook_in_turn(&mut self) {
         let redraw = quit_hook_core(&mut *self.app, &mut self.clipboard, self.life);
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(desktop_unix)]
         self.flush_wayland_external_links(None);
         if redraw && let Some(w) = self.shown_win() {
             w.request_redraw();
@@ -289,9 +289,9 @@ impl Host {
         self.watch_turn_cloaks_and_handover(event_loop, crate::time::now());
         #[cfg(target_os = "windows")]
         self.watch_resize_sync(crate::time::now());
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(desktop_unix)]
         self.poll_wayland_activation(event_loop, crate::time::now());
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(desktop_unix)]
         if let Some(attempt) = self.win.as_ref().and_then(|w| w.native.drop_binding.grace_attempt())
             && self.win.as_ref().and_then(|w| w.native.drop_binding.deadline()).is_some_and(|due| due <= crate::time::now())
         {
@@ -500,7 +500,7 @@ impl Host {
         }
         self.poll_shortcuts_inhibit(Some(event_loop));
         self.flush_files(event_loop);
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(desktop_unix)]
         {
             self.flush_deferred_open_urls(Some(event_loop));
             self.poll_wayland_backdrop();
@@ -647,17 +647,17 @@ impl Host {
 
 /// When a Wayland window's lazy `wl_data_device` teardown grace timer expires.
 #[doc(hidden)] pub fn wayland_drop_deadline(win: Option<&Win>) -> Option<Instant> {
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(desktop_unix)]
     return win.and_then(|w| w.native.drop_binding.deadline());
-    #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+    #[cfg(not(desktop_unix))]
     { let _ = win; None }
 }
 
 /// When a Wayland window's in-flight `xdg_activation_token_v1` request times out.
 #[doc(hidden)] pub fn wayland_activation_deadline(win: Option<&Win>) -> Option<Instant> {
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(desktop_unix)]
     return win.and_then(|w| w.native.activator.deadline());
-    #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+    #[cfg(not(desktop_unix))]
     { let _ = win; None }
 }
 

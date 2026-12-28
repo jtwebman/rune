@@ -18,9 +18,9 @@ use super::*;
 
 #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
 #[doc(hidden)] pub fn is_wayland(event_loop: &ActiveEventLoop) -> bool {
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(desktop_unix)]
     return winit::platform::wayland::ActiveEventLoopExtWayland::is_wayland(event_loop);
-    #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+    #[cfg(not(desktop_unix))]
     {
         let _ = event_loop;
         false

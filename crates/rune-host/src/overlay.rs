@@ -302,7 +302,7 @@ impl OverlayHost {
     /// Wayland without layer-shell: an X11 window on XWayland, for overlays that take no input
     /// or whose host opted in to pointer input there. Without that either, a Wayland toplevel
     /// (`Window`, `toplevel.rs`).
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+    #[cfg(all(desktop_unix, feature = "x11"))]
     Xwayland(Box<crate::platform::x11::xwayland::XwaylandSurface>),
 }
 
@@ -316,7 +316,7 @@ impl Backing {
                 not(any(target_os = "macos", target_os = "ios", target_os = "android"))
             ))]
             Backing::Layer(_) => None,
-            #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+            #[cfg(all(desktop_unix, feature = "x11"))]
             Backing::Xwayland(_) => None,
         }
     }
@@ -462,11 +462,11 @@ impl Backing {
     #[doc(hidden)] pub panel: Option<crate::platform::macos::Panel>,
     #[cfg(target_os = "windows")]
     #[doc(hidden)] pub native: Option<crate::platform::win32::OverlayWindow>,
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+    #[cfg(all(desktop_unix, feature = "x11"))]
     #[doc(hidden)] pub x11: Option<crate::platform::x11::overlay::InputWindow>,
     /// Registers an X11 overlay window for `DragItem::within_app` muting and origin-close drag
     /// cancellation (`platform::x11::drag_source::WindowGuard`). Held for its `Drop` impl.
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+    #[cfg(all(desktop_unix, feature = "x11"))]
     #[allow(dead_code)]
     #[doc(hidden)] pub x11_drag_window: Option<crate::platform::x11::drag_source::WindowGuard>,
     /// File drags gathered from winit `HoveredFile` / `DroppedFile` events or native drop steps.
@@ -547,7 +547,7 @@ impl Backing {
     #[doc(hidden)] pub pinned_monitor: Option<winit::monitor::MonitorHandle>,
     /// Most recent physical desktop pointer sample observed during continuous pointer tracking,
     /// reused by live `ContentSizing::Fit*` resizes to re-clamp without waiting for another move.
-    #[cfg_attr(not(any(target_os = "windows", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"), test, feature = "test-hooks")), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "windows", all(desktop_unix, feature = "x11"), test, feature = "test-hooks")), allow(dead_code))]
     #[doc(hidden)] pub last_pointer: Option<(i32, i32)>,
     /// Whether placement requests or a user window drag owns this overlay's position.
     #[doc(hidden)] pub position_owner: input::PositionOwner,

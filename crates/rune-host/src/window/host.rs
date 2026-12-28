@@ -77,7 +77,7 @@ use init::{HostInit, HostWaker};
     #[doc(hidden)] pub macos_window: crate::MacWindowOptions,
     #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
     #[doc(hidden)] pub windows_window: crate::WindowsWindowOptions,
-    #[cfg_attr(not(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11")), allow(dead_code))]
+    #[cfg_attr(not(all(desktop_unix, feature = "x11")), allow(dead_code))]
     #[doc(hidden)] pub linux_window: crate::LinuxWindowOptions,
     #[cfg_attr(not(any(target_os = "windows", target_os = "macos")), allow(dead_code))]
     #[doc(hidden)] pub exclude_from_capture: Option<bool>,
@@ -94,7 +94,7 @@ use init::{HostInit, HostWaker};
     /// `true` only while `Host::recreate_for_transparency` calls `try_create`, so Windows holds
     /// its cloak with DWM transitions suppressed and X11 keeps the replacement window unmapped
     /// until its first frame lands.
-    #[cfg_attr(not(any(target_os = "windows", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "windows", all(desktop_unix, feature = "x11"))), allow(dead_code))]
     #[doc(hidden)] pub recreating_for_transparency: bool,
     /// Windows transparent-window fallback onto `CpuPainter` after GPU startup or surface recovery
     /// fails (recreates the `HWND` without `WS_EX_NOREDIRECTIONBITMAP`).
@@ -193,16 +193,16 @@ use init::{HostInit, HostWaker};
     #[doc(hidden)] pub prewarm_shaders: Vec<crate::ShaderSpec>,
     #[doc(hidden)] pub open_at_start: bool,
     /// `App::float_on_open`: each window maps at a fixed size, then takes its own limits.
-    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(dead_code))]
+    #[cfg_attr(not(desktop_unix), allow(dead_code))]
     #[doc(hidden)] pub float_on_open: bool,
     /// `App::app_id`: per-window Wayland `app_id` / X11 `WM_CLASS` override; falls back to `rune::set_app_id`.
-    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(dead_code))]
+    #[cfg_attr(not(desktop_unix), allow(dead_code))]
     #[doc(hidden)] pub app_id: Option<String>,
     /// `App::flash_wait`: bounded Wayland wait for `flash(true)` before programmatic close/quit.
-    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(dead_code))]
+    #[cfg_attr(not(desktop_unix), allow(dead_code))]
     #[doc(hidden)] pub flash_wait: Option<std::time::Duration>,
     /// Deferred programmatic close waiting for an in-flight Wayland `flash(true)` confirmation.
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(desktop_unix)]
     #[doc(hidden)] pub deferred_flash_close: crate::platform::wayland::flash::CloseDefer,
     #[doc(hidden)] pub transient: crate::window::spec::TransientSpec,
     /// `App::open_inactive`: the first open leaves focus where it is.
@@ -318,7 +318,7 @@ impl Host {
         {
             pacing.note_input(at);
         }
-        #[cfg(any(target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+        #[cfg(any(target_os = "windows", desktop_unix))]
         if let Some(w) = &mut self.win {
             w.note_frame_cap_input(at);
         }
@@ -338,7 +338,7 @@ impl Host {
         }
         #[cfg(target_os = "macos")]
         let needs_pacing = self.win.as_ref().is_some_and(|w| w.native.pacing.is_some());
-        #[cfg(any(target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+        #[cfg(any(target_os = "windows", desktop_unix))]
         let needs_pacing = self.win.as_ref().is_some_and(Win::frame_cap_enabled);
         #[cfg(not(any(target_os = "macos", target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "android")))))]
         let needs_pacing = false;
@@ -352,35 +352,35 @@ impl Host {
     /// Next wake deadline for a Windows/Linux redraw deferred by `ambient_fps` or `unfocused_fps`,
     /// or `None` while hidden, covered, minimized, or uncapped.
     #[doc(hidden)] pub fn frame_cap_deadline(&self, now: Instant) -> Option<Instant> {
-        #[cfg(any(target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+        #[cfg(any(target_os = "windows", desktop_unix))]
         return self
             .shown_win()
             .filter(|w| self.life.uncovered() && !w.minimized())
             .and_then(|w| w.frame_cap_deadline(now));
-        #[cfg(not(any(target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))))]
+        #[cfg(not(any(target_os = "windows", desktop_unix)))]
         { let _ = now; None }
     }
 
     /// Submits any Windows/Linux redraw whose `ambient_fps` / `unfocused_fps` deadline elapsed.
     #[doc(hidden)] pub fn flush_due_frame_cap(&mut self, now: Instant) {
-        #[cfg(any(target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+        #[cfg(any(target_os = "windows", desktop_unix))]
         if self.life.shown() && self.life.uncovered() && let Some(w) = self.win.as_mut() && !w.minimized() {
             w.flush_due_frame_cap(now);
         }
-        #[cfg(not(any(target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))))]
+        #[cfg(not(any(target_os = "windows", desktop_unix)))]
         let _ = now;
     }
 
     /// Records a presented visible frame for Windows/Linux `FrameCap` pacing.
     #[doc(hidden)] pub fn note_desktop_frame_presented(&self, frame_start: Instant, submitted: Instant) {
-        #[cfg(any(target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+        #[cfg(any(target_os = "windows", desktop_unix))]
         if let Some(w) = &self.win { w.note_desktop_frame_presented(frame_start, submitted); }
-        #[cfg(not(any(target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))))]
+        #[cfg(not(any(target_os = "windows", desktop_unix)))]
         let _ = (frame_start, submitted);
     }
 
     /// Updates focus state on Windows/Linux `FrameCap`, waking any deferred redraw on focus gain.
-    #[cfg(any(target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+    #[cfg(any(target_os = "windows", desktop_unix))]
     #[doc(hidden)] pub fn set_desktop_frame_cap_focused(&mut self, focused: bool) {
         self.pacing_config.focused = focused;
         if let Some(w) = &mut self.win {
@@ -391,7 +391,7 @@ impl Host {
     /// Arms one-shot bypass of Windows/Linux `FrameCap` on queued user input.
     #[doc(hidden)] pub fn request_queued_input_redraw(&self) {
         if let Some(w) = self.shown_win() {
-            #[cfg(any(target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+            #[cfg(any(target_os = "windows", desktop_unix))]
             w.arm_frame_cap_urgent();
             w.request_redraw();
         }
@@ -662,7 +662,7 @@ impl Host {
     #[doc(hidden)] pub focused: bool,
 }
 
-#[cfg(any(target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+#[cfg(any(target_os = "windows", desktop_unix))]
 impl PacingConfig {
     #[doc(hidden)] pub fn frame_cap(self) -> crate::window::frame_cap::FrameCap {
         crate::window::frame_cap::FrameCap::new(self.ambient_period, self.unfocused_period, self.focused)

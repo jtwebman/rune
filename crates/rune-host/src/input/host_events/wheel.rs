@@ -528,13 +528,13 @@ fn wheel_input_from_delta(delta: MouseScrollDelta, phase: crate::GesturePhase, c
                 cfg!(target_os = "macos"),
                 cfg!(any(
                     target_os = "windows",
-                    all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")),
+                    desktop_unix,
                 )),
             ),
             is_macos: cfg!(target_os = "macos"),
             is_win_or_linux: cfg!(any(
                 target_os = "windows",
-                all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")),
+                desktop_unix,
             )),
             // Off macOS, trackpad pinches arrive as Ctrl + wheel; on macOS, real trackpad pinches
             // arrive as native PinchGesture events while Control + scroll / Control + Option +

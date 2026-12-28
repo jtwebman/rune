@@ -32,7 +32,7 @@ mod guard;
 #[doc(hidden)] pub mod machine;
 #[cfg(any(target_os = "macos", test, feature = "test-hooks"))]
 #[doc(hidden)] pub mod macos;
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(desktop_unix)]
 mod wayland;
 #[cfg(any(target_os = "windows", test, feature = "test-hooks"))]
 #[doc(hidden)] pub mod win32;
@@ -54,7 +54,7 @@ use machine::{Effect, Event, State, step};
     Mac(macos::MacGuard),
     #[cfg(target_os = "windows")]
     Win32(win32::Win32Guard),
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(desktop_unix)]
     Wayland(wayland::WaylandGuard),
     #[cfg(all(target_os = "linux", feature = "dbus", feature = "x11"))]
     X11(x11::X11Guard),
@@ -172,7 +172,7 @@ fn acquire_platform(
             .map(PlatformGuard::Win32)
             .map_err(str::to_owned);
     }
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(desktop_unix)]
     {
         if wayland {
             let window = window.ok_or_else(|| "Wayland window unavailable".to_owned())?;
@@ -196,7 +196,7 @@ fn acquire_platform(
     #[cfg(not(any(
         target_os = "macos",
         target_os = "windows",
-        all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")),
+        desktop_unix,
     )))]
     {
         let _ = (window, wayland, reason);

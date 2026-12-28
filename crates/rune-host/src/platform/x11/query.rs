@@ -192,7 +192,7 @@ impl<C> QueryCache<C> {
 
 /// Queries an Xft setting from XSETTINGS (`_XSETTINGS_SETTINGS`) first, falling back to the root
 /// window's `RESOURCE_MANAGER` database on `rune-window`'s primary X11 connection.
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+#[cfg(all(desktop_unix, feature = "x11"))]
 fn query_xft_setting<T>(
     screen: Option<usize>,
     from_xsettings: impl Fn(&[u8]) -> Option<T>,
@@ -209,7 +209,7 @@ fn query_xft_setting<T>(
 
 /// Reads the desktop's horizontal LCD subpixel order from X11 XSETTINGS (`Xft/RGBA`), falling
 /// back to the root window's `RESOURCE_MANAGER` database (`Xft.rgba`).
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+#[cfg(all(desktop_unix, feature = "x11"))]
 #[doc(hidden)] pub fn subpixel_order(screen: Option<usize>) -> Option<crate::text::SubpixelOrder> {
     query_xft_setting(
         screen,
@@ -220,7 +220,7 @@ fn query_xft_setting<T>(
 
 /// Reads the active X11 DPI from XSETTINGS (`Xft/DPI`), falling back to the root window's
 /// `RESOURCE_MANAGER` database (`Xft.dpi`), matching `winit`'s `XConnection::get_xft_dpi`.
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+#[cfg(all(desktop_unix, feature = "x11"))]
 #[cfg_attr(not(any(test, feature = "test-hooks", target_os = "linux")), allow(dead_code))]
 #[doc(hidden)] pub fn xft_dpi(screen: Option<usize>) -> Option<f64> {
     query_xft_setting(screen, parse_xsettings_dpi, parse_xft_dpi)

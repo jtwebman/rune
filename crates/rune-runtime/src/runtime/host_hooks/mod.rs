@@ -92,7 +92,7 @@ mod defaults;
     #[doc(hidden)] pub wayland_primary_dispatch_pending: fn() -> bool,
     #[cfg(target_os = "linux")]
     #[doc(hidden)] pub wayland_primary_needs_wake: fn() -> bool,
-    #[cfg(any(target_os = "ios", target_os = "macos"))]
+    #[cfg(apple)]
     #[doc(hidden)] pub ios_register_remote_notifications: fn(),
     #[doc(hidden)] pub take_foreground_requests: fn() -> Vec<crate::ForegroundRequest>,
     #[doc(hidden)] pub live_page_url_gen: fn() -> u64,
@@ -493,7 +493,7 @@ pub fn wayland_primary_needs_wake() -> bool {
     (platform().wayland_primary_needs_wake)()
 }
 
-#[cfg(any(target_os = "ios", target_os = "macos"))]
+#[cfg(apple)]
 #[inline]
 #[doc(hidden)]
 pub fn ios_register_remote_notifications() {

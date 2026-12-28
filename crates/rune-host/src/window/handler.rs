@@ -331,7 +331,7 @@ impl ApplicationHandler<WakeEvent> for Windows {
                     }
                     return;
                 }
-                #[cfg(any(target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+                #[cfg(any(target_os = "windows", desktop_unix))]
                 WakeEvent::AppIconChanged => {
                     for host in this.hosts.iter_mut().flatten() {
                         host.apply_app_icon();
@@ -482,7 +482,7 @@ impl ApplicationHandler<WakeEvent> for Windows {
                     return;
                 }
             };
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(desktop_unix)]
             if matches!(event, WakeEvent::App(_)) {
                 crate::platform::wayland::primary_selection::wire::drain_completed_reads(false);
             }

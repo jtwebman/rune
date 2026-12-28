@@ -182,9 +182,9 @@ fn diff_displays_inner(
 #[doc(hidden)] pub enum PlatformWatch {
     #[default]
     None,
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(desktop_unix)]
     Wayland(crate::platform::wayland::output::OutputWatch),
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(desktop_unix)]
     X11,
     #[cfg(target_os = "windows")]
     Win32(win32::Win32DisplayWatch),
@@ -281,7 +281,7 @@ impl DisplayWatch {
         initial: Option<&[Display]>,
         proxy: &winit::event_loop::EventLoopProxy<crate::window::WakeEvent>,
     ) -> Vec<DisplayEvent> {
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(desktop_unix)]
         {
             let _ = proxy;
             if crate::window::is_wayland(event_loop) {
@@ -331,7 +331,7 @@ impl DisplayWatch {
         #[cfg(not(any(
             target_os = "windows",
             target_os = "macos",
-            all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))
+            desktop_unix
         )))]
         {
             let _ = proxy;
@@ -370,7 +370,7 @@ impl DisplayWatch {
     /// back to `fallback()` when `initial` is `None`) while `first_read` is empty — used for
     /// Wayland's `OutputWatch` when no output has reached its initial `done` boundary yet.
     #[cfg_attr(
-        not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+        not(any(test, feature = "test-hooks", desktop_unix)),
         allow(dead_code)
     )]
     #[doc(hidden)] pub fn seed_from_optional_first_read(
@@ -413,7 +413,7 @@ impl DisplayWatch {
             let _ = event_loop;
             return Vec::new();
         }
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(desktop_unix)]
         match &mut self.platform {
             PlatformWatch::Wayland(watch) => {
                 if watch.take_changed() {
@@ -434,7 +434,7 @@ impl DisplayWatch {
             }
             PlatformWatch::None => {}
         }
-        #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+        #[cfg(not(desktop_unix))]
         let _ = event_loop;
         Vec::new()
     }

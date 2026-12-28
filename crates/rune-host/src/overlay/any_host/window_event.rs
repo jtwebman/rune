@@ -26,7 +26,7 @@ impl OverlayCore {
         if !Self::accepts_touch(touch.phase, input_enabled && !self.pointer_owner.is_injected(), app.rt().touching()) {
             return;
         }
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(desktop_unix)]
         if matches!(touch.phase, winit::event::TouchPhase::Started | winit::event::TouchPhase::Moved)
             && let Some(window) = self.live_window()
         {
@@ -177,13 +177,13 @@ impl OverlayCore {
                 core.release_frame_hold();
             }
             WindowEvent::CursorEntered { .. } if input_enabled => {
-                #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+                #[cfg(desktop_unix)]
                 if let Some(window) = core.live_window() {
                     crate::platform::wayland::pointer::note_window_enter(window);
                 }
             }
             WindowEvent::CursorMoved { position, .. } if input_enabled => {
-                #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+                #[cfg(desktop_unix)]
                 if let Some(window) = core.live_window() {
                     crate::platform::wayland::pointer::note_window_motion(window, position.x, position.y);
                 }
@@ -241,11 +241,11 @@ impl OverlayCore {
                 }
             }
             WindowEvent::Focused(focused) => {
-                #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+                #[cfg(desktop_unix)]
                 if let Some(window) = core.live_window() {
                     crate::platform::wayland::pointer::note_window_focus(window, focused);
                 }
-                #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+                #[cfg(not(desktop_unix))]
                 let _ = focused;
                 host_events::refresh_focus_preferences(app.rt_mut(), None);
                 core.dirty = true;

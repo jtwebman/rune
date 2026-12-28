@@ -23,7 +23,7 @@
     not(any(
         test, feature = "test-hooks",
         target_os = "windows",
-        all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")),
+        desktop_unix,
     )),
     allow(dead_code)
 )]
@@ -422,7 +422,7 @@ fn ticks_to_duration(ticks: u128, freq: u128) -> Option<Duration> {
 #[cfg_attr(
     not(any(
         test, feature = "test-hooks",
-        all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")),
+        desktop_unix,
     )),
     allow(dead_code)
 )]
@@ -441,7 +441,7 @@ fn ticks_to_duration(ticks: u128, freq: u128) -> Option<Duration> {
 #[cfg_attr(
     not(any(
         test, feature = "test-hooks",
-        all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")),
+        desktop_unix,
     )),
     allow(dead_code)
 )]
@@ -461,7 +461,7 @@ fn ticks_to_duration(ticks: u128, freq: u128) -> Option<Duration> {
 
 /// Reads the refresh rate in millihertz of `window`'s current monitor without querying
 /// `available_monitors` unless `current_monitor` is `None`.
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(desktop_unix)]
 #[doc(hidden)] pub fn window_refresh_mhz(window: &winit::window::Window) -> Option<u32> {
     match window.current_monitor() {
         Some(monitor) => monitor.refresh_rate_millihertz(),

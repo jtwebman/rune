@@ -24,11 +24,11 @@
 #[doc(hidden)] pub mod machine;
 #[cfg(any(target_os = "macos", test, feature = "test-hooks"))]
 #[doc(hidden)] pub mod macos;
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(desktop_unix)]
 #[doc(hidden)] pub mod wayland;
 #[cfg(any(target_os = "windows", test, feature = "test-hooks"))]
 #[doc(hidden)] pub mod win32;
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+#[cfg(all(desktop_unix, feature = "x11"))]
 mod x11;
 
 pub use rune_core::system_prefs::ShortcutsInhibitStatus;
@@ -74,9 +74,9 @@ impl AcquireError {
     Mac(macos::MacGuard),
     #[cfg(target_os = "windows")]
     Win32(win32::Win32Guard),
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(desktop_unix)]
     Wayland(wayland::WaylandGuard),
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+    #[cfg(all(desktop_unix, feature = "x11"))]
     X11(x11::X11Guard),
 }
 
@@ -163,7 +163,7 @@ impl ShortcutsInhibit {
                 keys = guard.drain_keys();
                 None
             }
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(desktop_unix)]
             PlatformGuard::Wayland(guard) => match guard.poll() {
                 Ok(status) => Some(status),
                 Err(()) => {
@@ -171,7 +171,7 @@ impl ShortcutsInhibit {
                     None
                 }
             },
-            #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+            #[cfg(all(desktop_unix, feature = "x11"))]
             PlatformGuard::X11(_) => None,
         };
         if drop_dead_guard {
@@ -266,19 +266,19 @@ fn acquire_platform(
         return win32::Win32Guard::acquire(window, wake.clone())
             .map(|(guard, status)| (PlatformGuard::Win32(guard), status));
     }
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(desktop_unix)]
     {
         let _ = wake;
         if wayland {
             return wayland::WaylandGuard::acquire(window)
                 .map(|(guard, status)| (PlatformGuard::Wayland(guard), status));
         }
-        #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+        #[cfg(all(desktop_unix, feature = "x11"))]
         {
             return x11::X11Guard::acquire(window)
                 .map(|(guard, status)| (PlatformGuard::X11(guard), status));
         }
-        #[cfg(not(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11")))]
+        #[cfg(not(all(desktop_unix, feature = "x11")))]
         {
             let _ = window;
             return Err(AcquireError::Unsupported);
@@ -287,7 +287,7 @@ fn acquire_platform(
     #[cfg(not(any(
         target_os = "macos",
         target_os = "windows",
-        all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")),
+        desktop_unix,
     )))]
     {
         let _ = (window, wayland, wake);

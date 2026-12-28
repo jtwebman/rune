@@ -378,7 +378,7 @@ unsafe extern "C" {
             }
         }
     }
-    #[cfg(not(any(target_os = "ios", target_os = "macos")))]
+    #[cfg(not(apple))]
     { false }
 }
 
@@ -402,7 +402,7 @@ unsafe extern "C" {
         };
         rune_objc::from_objc_bool(enabled)
     }
-    #[cfg(not(any(target_os = "ios", target_os = "macos")))]
+    #[cfg(not(apple))]
     { false }
 }
 
@@ -425,7 +425,7 @@ unsafe extern "C" {
         };
         rune_objc::from_objc_bool(enabled)
     }
-    #[cfg(not(any(target_os = "ios", target_os = "macos")))]
+    #[cfg(not(apple))]
     { false }
 }
 

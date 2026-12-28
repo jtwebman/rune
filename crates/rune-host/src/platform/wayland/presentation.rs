@@ -11,8 +11,8 @@
 //! via `wayland_wake` only while feedback objects are in flight.
 
 #[doc(hidden)] pub mod machine;
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(desktop_unix)]
 #[doc(hidden)] pub mod wire;
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(desktop_unix)]
 #[doc(hidden)] pub use wire::SurfacePresentation;

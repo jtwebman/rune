@@ -562,7 +562,7 @@ fn step_stream(stream: &mut ActiveStream, out: &mut Vec<Effect>) -> (bool, bool)
 
 /// Dispatches an X11 `SelectionRequest` across XDS, streaming custom MIME offers, buffered lazy
 /// promised-file offers, and the eager XDND state machine.
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+#[cfg(all(desktop_unix, feature = "x11"))]
 pub(super) fn handle_selection_request(
     state: &mut super::machine::State,
     setup: &super::x11_ops::SessionSetup,

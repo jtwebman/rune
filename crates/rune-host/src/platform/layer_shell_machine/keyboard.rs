@@ -16,7 +16,7 @@ use crate::machine::Effects;
 }
 
 impl FocusState {
-    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(dead_code))]
+    #[cfg_attr(not(desktop_unix), allow(dead_code))]
     #[doc(hidden)] pub fn focused(self) -> bool { matches!(self, FocusState::Focused) }
 }
 
@@ -69,7 +69,7 @@ impl FocusState {
 
 /// Last modifier mask sent by `wl_keyboard.modifiers`, reapplied whenever a new `keymap`
 /// replaces the XKB state (e.g. layout switch or `Modifiers` arriving before `Keymap`).
-#[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(dead_code))]
+#[cfg_attr(not(desktop_unix), allow(dead_code))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[doc(hidden)] pub struct ModState {
     #[doc(hidden)] pub depressed: u32,
@@ -285,7 +285,7 @@ impl FocusState {
 /// offset of 8. `None` for a code that would overflow (the last eight `u32` values, a wire
 /// key no keyboard sends), which the handler drops rather than panicking on in debug or
 /// wrapping onto keycode 7 in release.
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", desktop_unix)), allow(dead_code))]
 #[doc(hidden)] pub fn xkb_keycode(key: u32) -> Option<u32> {
     key.checked_add(8)
 }

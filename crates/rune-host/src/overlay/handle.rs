@@ -41,7 +41,7 @@ use super::*;
     #[doc(hidden)] pub pointer_insets: Mutex<[f32; 4]>,
     /// `OverlayHandle::close` was called; further calls on this handle neither queue nor wake.
     /// Live Wayland `zwlr_layer_surface_v1` popup-parent snapshot for `PopupHost::bind_overlay`.
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(desktop_unix)]
     #[doc(hidden)] pub wayland_layer_popup: crate::platform::layer_shell::role::LayerPopupSlot,
     #[doc(hidden)] pub closed: AtomicBool,
 }

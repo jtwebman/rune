@@ -91,9 +91,9 @@ impl OverlayCore {
             panel: None,
             #[cfg(target_os = "windows")]
             native: None,
-            #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+            #[cfg(all(desktop_unix, feature = "x11"))]
             x11: None,
-            #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+            #[cfg(all(desktop_unix, feature = "x11"))]
             x11_drag_window: None,
             files: Default::default(),
             #[cfg(all(
@@ -277,7 +277,7 @@ impl OverlayCore {
     #[cfg_attr(
         not(any(
             test, feature = "test-hooks",
-            all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")))
+            desktop_unix
         )),
         allow(dead_code)
     )]
@@ -346,7 +346,7 @@ impl OverlayCore {
         if !app.has_on_placement() || !self.presence.shown() {
             return;
         }
-        #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+        #[cfg(desktop_unix)]
         if let Some((origin, ptr)) = self.active_layer().and_then(|l| l.resolved_placement()) {
             self.report_placement(app, origin, self.at.size, ptr);
         }

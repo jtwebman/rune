@@ -162,11 +162,11 @@ impl Host {
                 w.native.slot.reset();
                 let _ = w.native.poll_pace.step(crate::window::poll_pace::PollPaceEvent::Reset);
             }
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(desktop_unix)]
             let _ = w.native.poll_pace.step(crate::window::poll_pace::PollPaceEvent::Reset);
             drop(w.surface.take());
         }
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(desktop_unix)]
         {
             self.cancel_wayland_activation();
             self.flush_wayland_external_links(None);
@@ -359,7 +359,7 @@ impl Host {
                 return Err(SurfaceSetupError::unsupported("the GPU device is gone"));
             };
             let size = drawable_size(prev, (raw_size.width, raw_size.height), max_surface_dim(Some(gpu)));
-            #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+            #[cfg(desktop_unix)]
             let mut wl_color = None;
             let (config, launch_drawables) = configure_surface(
                 gpu, &surface, size, &params, "the GPU adapter can't present to this window",
@@ -367,7 +367,7 @@ impl Host {
                     #[cfg(target_os = "macos")]
                     let launch_drawables = crate::window::surface::LaunchDrawables::cap(config);
                     set_window_alpha(config, gpu, transparent, client_frame, translucent);
-                    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+                    #[cfg(desktop_unix)]
                     { wl_color = crate::window::surface::wayland_color::prepare_surface_color(&window, &surface, &gpu.adapter, config); }
                     #[cfg(target_os = "macos")]
                     return Ok(launch_drawables);
@@ -376,7 +376,7 @@ impl Host {
                 },
                 || "the window's GPU surface refused its configuration".to_owned(),
             )?;
-            #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+            #[cfg(desktop_unix)]
             crate::window::surface::wayland_color::finish_surface_color(&window, wl_color);
             Ok((config, launch_drawables))
         };
@@ -422,7 +422,7 @@ impl Host {
         let Some(w) = self.win.as_mut() else { return SameDeviceRecreate::Cancelled };
         w.surface = Some(surface);
         w.config = config;
-        #[cfg(any(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"), target_os = "windows"))]
+        #[cfg(any(all(desktop_unix, feature = "x11"), target_os = "windows"))]
         w.clear_pending_surface_resize();
         w.surface_ok = true;
         w.bump_swap_generation();
@@ -448,7 +448,7 @@ impl Host {
         }
         #[cfg(target_os = "macos")]
         { w.native.present = present; if !preserve_prime { w.native.prime.stop(); } w.native.launch_drawables = launch_drawables; w.native.demote_expose.clear(); w.reset_launch_display(); w.reset_present_drain(); w.native.copy_src.reset(); w.native.metal_alpha.reset(); w.note_surface_configured(); }
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(desktop_unix)]
         Self::reset_wayland_under_alpha_on(w, transparent);
         self.reset_hidden_surface();
         self.sync_window_backdrop(true);
@@ -545,7 +545,7 @@ pub(super) enum SameDeviceRecreate {
 impl Drop for Host {
     fn drop(&mut self) {
         self.shutdown_stall_present();
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(desktop_unix)]
         self.flush_wayland_external_links(None);
         self.notify_window_released();
         self.recover_wake.disconnect();

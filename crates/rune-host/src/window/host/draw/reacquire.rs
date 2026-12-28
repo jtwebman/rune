@@ -194,7 +194,7 @@ impl WindowFrame<'_> {
         if self.needs_copy_src_upgrade() || self.needs_metal_alpha_upgrade() {
             return PostStepCheck::Reacquire(ReacquireReason::SurfaceUsage);
         }
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(desktop_unix)]
         if self.host.wayland_under_alpha_post_step() {
             return PostStepCheck::Reacquire(ReacquireReason::SurfaceUsage);
         }
@@ -304,7 +304,7 @@ impl WindowFrame<'_> {
             ReacquireReason::ContentResize => true,
             #[cfg(target_os = "macos")]
             ReacquireReason::SurfaceUsage => self.upgrade_surface_usage(),
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(desktop_unix)]
             ReacquireReason::SurfaceUsage => {
                 let (ok, needs_reframe) = self.host.apply_wayland_under_alpha_reacquire();
                 if needs_reframe {
@@ -319,7 +319,7 @@ impl WindowFrame<'_> {
             #[cfg(all(
                 any(all(any(test, feature = "test-hooks"), not(target_arch = "wasm32")), target_vendor = "apple"),
                 not(target_os = "macos"),
-                not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))),
+                not(desktop_unix),
             ))]
             ReacquireReason::SurfaceUsage => true,
         }
@@ -504,7 +504,7 @@ impl WindowFrame<'_> {
     }
 
     #[doc(hidden)] pub fn sync_after_step_inner(&mut self, info: &mut StepInfo) {
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"), feature = "wayland-hdr10"))]
+        #[cfg(all(desktop_unix, feature = "wayland-hdr10"))]
         self.clear_wayland_hdr10_unavailable_if_idle();
         #[cfg(target_os = "macos")]
         self.state.shown.take();

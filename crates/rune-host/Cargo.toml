@@ -111,6 +111,9 @@ wgpu-metal-fallback = []
 windows-system-material = ["desktop-shell", "rune-runtime/windows-system-material"]
 x11 = ["dep:rune-x11", "rune-window/x11", "rune-transfer/x11"]
 
+[build-dependencies]
+rune-cfg = { workspace = true }
+
 [dependencies]
 bytemuck = { workspace = true }
 procwatch = { workspace = true }

@@ -9,13 +9,13 @@ use winit::window::Window;
 #[derive(Default)]
 #[doc(hidden)] pub struct DropPointer {
     /// A connection kept for the drag, so sampling 60 times a second doesn't reconnect.
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+    #[cfg(all(desktop_unix, feature = "x11"))]
     x11: Option<(rune_x11::XcbConn, u32)>,
 }
 
 impl DropPointer {
     #[doc(hidden)] pub fn new() -> Self {
-        #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+        #[cfg(all(desktop_unix, feature = "x11"))]
         return Self {
             x11: rune_x11::connect(None).ok().and_then(|(c, screen)| {
                 let root = c.setup().roots.get(screen)?.root;
@@ -29,7 +29,7 @@ impl DropPointer {
     /// The pointer over `window`'s content, in the points of a view zoomed `zoom` times
     /// (`Cx::zoom`) from its top-left, when the platform can say.
     #[doc(hidden)] pub fn sample(&self, window: &Window, zoom: f32) -> Option<(f32, f32)> {
-        #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+        #[cfg(all(desktop_unix, feature = "x11"))]
         {
             use winit::platform::x11::WindowExtX11;
             if let Some(pos) = window
@@ -46,7 +46,7 @@ impl DropPointer {
     /// On Wayland, reads the tracked entered-pointer position directly without calling
     /// `DropPointer::new()` (`rune_x11::connect(None)`).
     #[doc(hidden)] pub fn sample_window_once(window: &Window) -> Option<(f32, f32)> {
-        #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+        #[cfg(desktop_unix)]
         if let Some(pos) = wayland_pointer_position(window) {
             return pos;
         }
@@ -56,7 +56,7 @@ impl DropPointer {
     /// The pointer over `window`'s content, in window points.
     #[cfg_attr(target_os = "macos", allow(unsafe_code))]
     #[doc(hidden)] pub fn sample_window(&self, window: &Window) -> Option<(f32, f32)> {
-        #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+        #[cfg(desktop_unix)]
         if let Some(pos) = wayland_pointer_position(window) {
             return pos;
         }
@@ -76,7 +76,7 @@ impl DropPointer {
             let (x, y) = crate::platform::win32::pointer_position()?;
             return screen_to_window(window, (x, y));
         }
-        #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+        #[cfg(all(desktop_unix, feature = "x11"))]
         {
             let (c, root) = self.x11.as_ref()?;
             let p = c.query_pointer(*root).ok()?.reply().ok()?;
@@ -89,7 +89,7 @@ impl DropPointer {
 
 /// Whether `window` is backed by Wayland (`false` on non-Wayland backends and other platforms).
 #[doc(hidden)] pub fn is_wayland_window(window: &Window) -> bool {
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+    #[cfg(desktop_unix)]
     {
         use winit::platform::wayland::WindowExtWayland;
         return window.is_wayland();
@@ -99,7 +99,7 @@ impl DropPointer {
 }
 
 /// Returns `Some(pos)` on Wayland (`None` inside when no pointer is entered) and `None` elsewhere.
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+#[cfg(desktop_unix)]
 fn wayland_pointer_position(window: &Window) -> Option<Option<(f32, f32)>> {
     use winit::platform::wayland::WindowExtWayland;
     window.is_wayland().then(|| {
@@ -109,7 +109,7 @@ fn wayland_pointer_position(window: &Window) -> Option<Option<(f32, f32)>> {
 
 /// A screen point in physical pixels, in `window`'s content in points. `None` when the window
 /// can't say where it is (Wayland, including an X11 connection under XWayland).
-#[cfg(any(target_os = "windows", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11")))]
+#[cfg(any(target_os = "windows", all(desktop_unix, feature = "x11")))]
 pub(crate) fn screen_to_window(window: &Window, (x, y): (i32, i32)) -> Option<(f32, f32)> {
     let origin = window.inner_position().ok()?;
     let scale = window.scale_factor() as f32;

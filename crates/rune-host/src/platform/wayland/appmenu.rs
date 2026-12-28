@@ -7,7 +7,7 @@
 //! protocol request and teardown so a dead or cleanly disconnected `wl_display` never calls into
 //! `libwayland-client`.
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(desktop_unix)]
 mod wire {
     use std::sync::Arc;
 

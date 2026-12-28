@@ -211,7 +211,7 @@ impl Host {
                 pacing.set_focused(focused);
             }
         }
-        #[cfg(any(target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+        #[cfg(any(target_os = "windows", desktop_unix))]
         self.set_desktop_frame_cap_focused(focused);
         if let Some((_, renderer)) = &mut self.gpu {
             renderer.core.on_window_focus(focused);
@@ -220,12 +220,12 @@ impl Host {
         if !focused { self.cancel_direct_manipulation(); }
         #[cfg(target_os = "macos")]
         if !focused { self.drain_momentum_pace(); }
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(desktop_unix)]
         let keep_app_drag = !focused
             && self.wayland
             && self.app.rt().owns_active_app_drag()
             && self.win.as_ref().is_some_and(|w| crate::platform::wayland::drop::owns_active_app_drag(&w.window));
-        #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+        #[cfg(not(desktop_unix))]
         let keep_app_drag = false;
         let deliver_focus = Self::should_deliver_native_focus(self.app.rt().window_has_focus(), focused);
         #[cfg(target_os = "macos")]
@@ -331,7 +331,7 @@ impl Host {
         let app = &mut *self.app;
         #[cfg(any(target_os = "windows", all(target_os = "linux", feature = "dbus")))]
         let prev_mods = self.mods;
-        #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(unused_mut))]
+        #[cfg_attr(not(desktop_unix), allow(unused_mut))]
         let mut redraw = app.modifiers(&mut self.mods, m.state());
         #[cfg(any(target_os = "windows", all(target_os = "linux", feature = "dbus")))]
         {
@@ -347,7 +347,7 @@ impl Host {
                 crate::platform::input_source::mark_dirty_in_turn();
             }
         }
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(desktop_unix)]
         if self.wayland && app.rt().dragging_files() {
             redraw |= app.rt_mut().update_drag_mods(crate::window::map_mods(self.mods));
         }
@@ -361,7 +361,7 @@ impl Host {
         let Some(l) = self.win.as_mut() else { return };
         let app = &mut *self.app;
         let (chrome, titlebar) = (self.chrome, self.titlebar);
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(desktop_unix)]
         if self.wayland {
             crate::platform::wayland::pointer::note_window_focus(&l.window, focused);
             if crate::platform::wayland::serial::wire::has_listeners() {
@@ -409,7 +409,7 @@ impl Host {
             l.apply_cursor_core(rt, false);
         } else {
             self.ime.reset_dead_key();
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(desktop_unix)]
             l.window.reset_dead_keys();
             l.apply_pointer_lock_core(rt, true);
             host_events::sync_ime(&l.window, rt, &mut self.ime, true);
@@ -459,7 +459,7 @@ impl Host {
         if host_events::ime_take_layout_changed(&l.window) && !self.ime_waits {
             host_events::sync_ime(&l.window, app.rt_mut(), &mut self.ime, l.window.has_focus());
         }
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(desktop_unix)]
         if self.wayland && crate::platform::wayland::serial::wire::has_listeners() {
             crate::platform::wayland::serial::wire::drain_window(&l.window);
         }

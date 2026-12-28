@@ -18,7 +18,7 @@ use super::*;
 /// `WM_NCHITTEST` `HTCAPTION`, and `rune-window` gates the client-area `HTCAPTION` handoff behind
 /// `SM_CXDRAG` / `SM_CYDRAG` in physical pixels).
 #[doc(hidden)] pub const DEFER_MOUSE_DRAG: bool =
-    cfg!(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")));
+    cfg!(desktop_unix);
 
 /// Whether `point` has reached or crossed [`DRAG_THRESHOLD`] on either axis from `origin`,
 /// matching Chromium's `WindowEventFilterLinux` and GTK's `gtk-dnd-drag-threshold`.

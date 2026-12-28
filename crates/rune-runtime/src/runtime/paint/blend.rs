@@ -120,7 +120,7 @@ impl RuntimeCore {
 
     #[cfg_attr(
         not(any(
-            all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")),
+            desktop_unix,
             any(test, feature = "test-helpers")
         )),
         allow(dead_code)

@@ -37,7 +37,7 @@ use crate::frame::host_step::{
         return PostStepCheck::Keep;
     }
     if !overlay.content_resized && let Some(next) = overlay.core.take_live_fit_resize(overlay.app.rt_mut()) {
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(desktop_unix)]
         match overlay.core.wayland_request_content_resize(next) {
             super::sizing::WaylandContentResize::Hold => return PostStepCheck::Hold,
             super::sizing::WaylandContentResize::Unchanged => {
@@ -49,7 +49,7 @@ use crate::frame::host_step::{
                 return PostStepCheck::Reacquire(ReacquireReason::ContentResize);
             }
         }
-        #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+        #[cfg(not(desktop_unix))]
         {
             overlay.content_resized = true;
             overlay.pending_content_size = Some(next);
@@ -166,7 +166,7 @@ use crate::frame::host_step::{
         #[cfg(any(
             all(any(test, feature = "test-hooks"), not(target_arch = "wasm32")),
             target_vendor = "apple",
-            all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")),
+            desktop_unix,
         ))]
         ReacquireReason::SurfaceUsage => {
             #[cfg(target_os = "macos")]
@@ -519,7 +519,7 @@ use crate::frame::host_step::{
     if let Some(batch) = capture.take() {
         batch.spawn_native(gpu.clone(), overlay.core.frame_capture.sink());
     }
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(desktop_unix)]
     if let Backing::Layer(layer) = &live.backing
         && !layer.can_present()
     {
@@ -529,15 +529,15 @@ use crate::frame::host_step::{
         if !overlay.prewarm { overlay.core.fail_waiting_after_committed(overlay.app); }
         return crate::time::now();
     }
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(desktop_unix)]
     let want_present_feedback = !after_presented_ids.is_empty()
         || (!overlay.prewarm && overlay.core.after_presented.has_pending_wayland_presentation());
-    #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+    #[cfg(not(desktop_unix))]
     let want_present_feedback = !after_presented_ids.is_empty();
     let frame::PresentSubmitted {
         materials_ok,
         after_presented_wait,
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(desktop_unix)]
         wayland_frame_id,
     } = frame::present_submitted(
         live,
@@ -553,7 +553,7 @@ use crate::frame::host_step::{
         present_rect,
         &mut overlay.core.on_materials,
     );
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(desktop_unix)]
     if let Backing::Layer(layer) = &mut live.backing {
         layer.note_presented();
     }
@@ -573,11 +573,11 @@ use crate::frame::host_step::{
     }
     // `frame` was consumed by `queue.present`: release texture tracking before post-present poll.
     overlay.core.note_frame_texture_released(overlay.app);
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(desktop_unix)]
     if !overlay.core.has_staged_live_layer_geometry() {
         overlay.core.clear_staged_frame_wait();
     }
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(desktop_unix)]
     if !overlay.prewarm {
         if let Some(crate::frame::after_presented::WaitKind::WaylandPresentation(seq)) = after_presented_wait {
             overlay.core.after_presented.rearm_wayland_presentation(seq);
@@ -612,7 +612,7 @@ use crate::frame::host_step::{
     // If the device was lost during a layer surface's own present, Mesa never committed the
     // buffer or the `wl_surface.frame` callback we just requested, so take the surface down
     // instead of waiting on a callback that will never arrive.
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(desktop_unix)]
     if matches!(overlay.core.surface.live().map(|l| &l.backing), Some(Backing::Layer(_)))
         && overlay.core.gpu.as_ref().is_some_and(|gpu| gpu.is_lost())
     {

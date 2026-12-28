@@ -209,7 +209,7 @@ pub use surface::{WideColorBlend, WideColorDepth};
 pub use system_chrome::{Orientations, ScreenEdges, StatusBarStyle, SystemChrome};
 #[cfg(all(any(test, feature = "test-hooks"), target_os = "linux", feature = "test-gpu-noop"))]
 use surface::acquire;
-#[cfg(any(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"), test, feature = "test-hooks"))]
+#[cfg(any(all(desktop_unix, feature = "x11"), test, feature = "test-hooks"))]
 #[cfg_attr(not(any(test, feature = "test-hooks")), allow(unused_imports))]
 #[doc(hidden)] pub use surface::{PendingSurfaceResize, should_defer_surface_configure};
 #[cfg(target_arch = "wasm32")]

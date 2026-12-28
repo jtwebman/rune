@@ -19,6 +19,7 @@ TEST_VERSION = "0.0.0-dev.99"
 
 EXPECTED_CRATES = [
     ("crates/rune-wgsl", "rune-wgsl", "rune-ui-wgsl", "rune_ui_wgsl", "MIT"),
+    ("crates/rune-cfg", "rune-cfg", "rune-ui-cfg", "rune_ui_cfg", "MIT"),
     ("crates/rune-alloc", "rune-alloc", "rune-ui-alloc", "rune_ui_alloc", "MIT"),
     ("crates/rune-motion", "rune-motion", "rune-ui-motion", "rune_ui_motion", "MIT"),
     ("crates/rune-justify", "rune-justify", "rune-ui-justify", "rune_ui_justify", "MIT"),
@@ -224,10 +225,10 @@ class PublishCratesTests(unittest.TestCase):
                 f"STDOUT:\n{cls.result.stdout}\nSTDERR:\n{cls.result.stderr}"
             )
 
-    def test_staged_workspace_has_74_members_and_rewritten_deps(self) -> None:
+    def test_staged_workspace_has_75_members_and_rewritten_deps(self) -> None:
         root = tomllib.loads((self.stage_dir / "src" / "Cargo.toml").read_text(encoding="utf-8"))
         expected_dirs = [row[0] for row in EXPECTED_CRATES]
-        self.assertEqual(len(expected_dirs), 74)
+        self.assertEqual(len(expected_dirs), 75)
         self.assertEqual(root["workspace"]["members"], expected_dirs)
         self.assertEqual(root["workspace"]["default-members"], expected_dirs)
 

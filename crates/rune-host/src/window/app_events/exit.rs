@@ -184,7 +184,7 @@ pub(super) fn flush_hidden_windows() {
 /// shuts down Rune's global Wayland helpers, and performs a bounded `wl_display.sync` roundtrip
 /// so the compositor processes every destroy and clears keyboard focus while the client socket is
 /// still open. No-op off Wayland.
-#[cfg(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+#[cfg(any(test, feature = "test-hooks", desktop_unix))]
 #[doc(hidden)] pub fn prepare_fast_exit_wayland_with(
     hosts: &mut [Option<Box<dyn AnyHost>>],
     wayland: bool,
@@ -207,7 +207,7 @@ pub(super) fn flush_hidden_windows() {
 /// and (when running on a live Wayland display) waits for a bounded `wl_display.sync` roundtrip.
 /// No-op off Unix/Wayland desktop targets.
 #[doc(hidden)] pub fn finish_wayland_teardown(event_loop: &ActiveEventLoop, has_display_error: bool) {
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(desktop_unix)]
     {
         winit::platform::wayland::ActiveEventLoopExtWayland::reap_closed_wayland_windows(event_loop);
         crate::platform::wayland::teardown::shutdown_globals();
@@ -226,7 +226,7 @@ pub(super) fn flush_hidden_windows() {
             }
         }
     }
-    #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+    #[cfg(not(desktop_unix))]
     let _ = (event_loop, has_display_error);
 }
 
@@ -237,7 +237,7 @@ pub(super) fn flush_hidden_windows() {
     hosts: &mut [Option<Box<dyn AnyHost>>],
     event_loop: &ActiveEventLoop,
 ) {
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(desktop_unix)]
     prepare_fast_exit_wayland_with(
         hosts,
         is_wayland(event_loop),
@@ -252,7 +252,7 @@ pub(super) fn flush_hidden_windows() {
             }
         },
     );
-    #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+    #[cfg(not(desktop_unix))]
     let _ = (hosts, event_loop);
 }
 

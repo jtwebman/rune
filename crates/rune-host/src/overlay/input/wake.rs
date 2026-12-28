@@ -39,7 +39,7 @@ impl OverlayCore {
     /// Delivers drag ends a host reported. An `on_drag_start` may have hidden the overlay;
     /// its `on_drag_end` still runs.
     #[doc(hidden)] pub fn drag_ends_due(&mut self, app: &mut dyn OverlayApp) {
-        #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+        #[cfg(all(desktop_unix, feature = "x11"))]
         crate::platform::x11::drag_source::pump();
         if !app.rt().drag_ends_pending() { return; }
         self.dirty = true;
@@ -222,12 +222,12 @@ impl OverlayCore {
         if self.has_pending_layer() {
             return true;
         }
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(desktop_unix)]
         let surface_ready = match self.surface.live().map(|l| &l.backing) {
             Some(Backing::Layer(layer)) => layer.frame_ready(),
             _ => true,
         };
-        #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+        #[cfg(not(desktop_unix))]
         let surface_ready = true;
         #[cfg(any(test, feature = "test-hooks"))]
         let surface_ready = surface_ready && !self.layer_frame_pending;

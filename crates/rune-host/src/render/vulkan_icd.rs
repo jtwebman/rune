@@ -55,7 +55,7 @@ mod x11_dri3 {
 /// Always returns `None` when built without the `x11` feature (Wayland-only builds).
 #[cfg(target_os = "linux")]
 fn x11_display_device() -> Option<crate::gpu::pick::CompositorDevice> {
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+    #[cfg(all(desktop_unix, feature = "x11"))]
     {
         static DEVICE: std::sync::OnceLock<Option<crate::gpu::pick::CompositorDevice>> =
             std::sync::OnceLock::new();
@@ -66,7 +66,7 @@ fn x11_display_device() -> Option<crate::gpu::pick::CompositorDevice> {
             })
             .clone()
     }
-    #[cfg(not(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11")))]
+    #[cfg(not(all(desktop_unix, feature = "x11")))]
     {
         None
     }

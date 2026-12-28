@@ -137,7 +137,7 @@ pub fn system_languages() -> Vec<String> {
     windows_profile_languages().unwrap_or_else(windows_ui_languages)
 }
 
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(apple)]
 #[allow(unsafe_code)]
 #[doc(hidden)] pub fn platform() -> Vec<String> {
     use rune_objc::foundation::NSLocale;

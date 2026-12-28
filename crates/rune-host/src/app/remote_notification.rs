@@ -365,7 +365,7 @@ impl RemoteNotificationQueues {
 #[cfg_attr(not(any(target_os = "ios", target_os = "macos", test, feature = "test-hooks")), allow(dead_code))]
 impl<S: 'static> RemoteNotificationHost<S> {
     /// Extracts remote-notification hooks from `app` and subscribes them to the process channels.
-    #[cfg(any(target_os = "ios", target_os = "macos"))]
+    #[cfg(apple)]
     #[doc(hidden)] pub fn from_app(app: &mut App<S>) -> Self {
         Self::from_app_with_channels(app, &TOKEN_CHANNEL, &NOTIFICATION_CHANNEL)
     }
@@ -467,13 +467,13 @@ impl<S: 'static> Drop for RemoteNotificationHost<S> {
     }
 }
 
-#[cfg(any(target_os = "ios", target_os = "macos"))]
+#[cfg(apple)]
 static TOKEN_CHANNEL: Channel<Result<Vec<u8>, String>> = Channel::new();
-#[cfg(any(target_os = "ios", target_os = "macos"))]
+#[cfg(apple)]
 static NOTIFICATION_CHANNEL: Channel<IncomingRemoteNotification> = Channel::new();
 
 /// Arms launch-time buffering before `UIApplicationMain` (iOS) or `NSApplication.run` (macOS).
-#[cfg(any(target_os = "ios", target_os = "macos"))]
+#[cfg(apple)]
 #[doc(hidden)] pub fn prepare() {
     TOKEN_CHANNEL.prepare();
     NOTIFICATION_CHANNEL.prepare();
@@ -481,21 +481,21 @@ static NOTIFICATION_CHANNEL: Channel<IncomingRemoteNotification> = Channel::new(
 
 /// Stops launch-time buffering once the root iOS window or scene has started, completing any
 /// unconsumed silent pushes with [`RemoteNotificationFetchResult::NoData`].
-#[cfg(any(target_os = "ios", target_os = "macos"))]
+#[cfg(apple)]
 #[doc(hidden)] pub fn settle() {
     TOKEN_CHANNEL.settle();
     NOTIFICATION_CHANNEL.settle();
 }
 
 /// Delivers or buffers an APNs device token or registration error on iOS.
-#[cfg(any(target_os = "ios", target_os = "macos"))]
+#[cfg(apple)]
 #[doc(hidden)] pub fn try_receive_token(result: Result<Vec<u8>, String>) -> bool {
     TOKEN_CHANNEL.try_receive(result)
 }
 
 /// Delivers or buffers a silent / background remote notification on iOS. If dropped, `completion`
 /// runs synchronously with [`RemoteNotificationFetchResult::NoData`].
-#[cfg(any(target_os = "ios", target_os = "macos"))]
+#[cfg(apple)]
 #[doc(hidden)] pub fn try_receive_notification(
     user_info_json: String,
     completion: RemoteNotificationCompletion,

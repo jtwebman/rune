@@ -473,7 +473,7 @@ impl CpuFrameBackend for LinuxCpuFrame {
         if sent { l.native.native_views.after_present(); }
         if armed && !sent { l.window.cancel_present_notify(); l.window.request_redraw(); }
         state.presented = sent && visible;
-        #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+        #[cfg(all(desktop_unix, feature = "x11"))]
         if !host.wayland && sent {
             crate::platform::x11::resize_sync::ack_after_present(&l.window);
         }
@@ -481,9 +481,9 @@ impl CpuFrameBackend for LinuxCpuFrame {
     }
 
     fn on_presented_win(&mut self, win: &mut Win, _state: &CpuFrameState) {
-        #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+        #[cfg(all(desktop_unix, feature = "x11"))]
         win.reveal_x11_pending();
-        #[cfg(not(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11")))]
+        #[cfg(not(all(desktop_unix, feature = "x11")))]
         let _ = win;
     }
 

@@ -203,7 +203,7 @@ pub use content::ContentSizing;
 /// configures: after sending `set_size` + `commit`, holds the previous frame until the compositor
 /// answers with `configure` (including when the compositor clamps or keeps the old size).
 #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", desktop_unix)), allow(dead_code))]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[doc(hidden)] pub enum WaylandResize {
     #[default]
@@ -212,7 +212,7 @@ pub use content::ContentSizing;
 }
 
 #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", desktop_unix)), allow(dead_code))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[doc(hidden)] pub enum WaylandResizeEvent {
     RequestResize((u32, u32)),
@@ -221,7 +221,7 @@ pub use content::ContentSizing;
 }
 
 #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", desktop_unix)), allow(dead_code))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[doc(hidden)] pub enum WaylandResizeEffect {
     CommitAndHold((u32, u32)),
@@ -229,7 +229,7 @@ pub use content::ContentSizing;
 }
 
 #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", desktop_unix)), allow(dead_code))]
 impl WaylandResize {
     #[doc(hidden)] pub fn step(&mut self, event: WaylandResizeEvent) -> Effects<WaylandResizeEffect> {
         match (*self, event) {
@@ -272,13 +272,13 @@ impl WaylandResize {
 /// Outcome of handling a content-driven resize on a Wayland layer-shell overlay.
 #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
 #[cfg_attr(
-    not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, feature = "test-hooks", desktop_unix)),
     allow(dead_code)
 )]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[doc(hidden)] pub enum WaylandContentResize {
     /// Not backed by a Wayland layer surface; use the synchronous GPU resize path.
-    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(dead_code))]
+    #[cfg_attr(not(desktop_unix), allow(dead_code))]
     NotLayer,
     /// The layer surface is already configured at the quantized integer size and is not
     /// awaiting a configure; present this frame without holding or reacquiring.
@@ -290,7 +290,7 @@ impl WaylandResize {
 /// Resolved outcome of applying a Wayland `zwlr_layer_surface_v1.configure(w, h)` event.
 #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
 #[cfg_attr(
-    not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, feature = "test-hooks", desktop_unix)),
     allow(dead_code)
 )]
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -311,7 +311,7 @@ impl WaylandResize {
 /// instead of sending a no-op commit that may never elicit a `configure`.
 #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
 #[cfg_attr(
-    not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, feature = "test-hooks", desktop_unix)),
     allow(dead_code)
 )]
 #[doc(hidden)] pub fn plan_wayland_content_resize(
@@ -364,7 +364,7 @@ impl WaylandResize {
 /// adopting compositor-controlled `0` stretched axes and pending `Fit*` responses.
 #[cfg(all(
     not(target_arch = "wasm32"),
-    any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))),
+    any(test, feature = "test-hooks", desktop_unix),
 ))]
 #[doc(hidden)] pub const fn filter_stale_configure_size(
     configured: (u32, u32),
@@ -387,7 +387,7 @@ impl WaylandResize {
 /// Wayland [`SurfaceScale`] so fractional 120ths match `wp_viewport` buffers without `f32` drift.
 #[cfg(all(
     not(target_arch = "wasm32"),
-    any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))),
+    any(test, feature = "test-hooks", desktop_unix),
 ))]
 #[doc(hidden)] pub fn apply_wayland_configure_with_scale(
     state: &mut WaylandResize,
@@ -408,7 +408,7 @@ impl WaylandResize {
     )
 }
 
-#[cfg(all(not(target_arch = "wasm32"), any(test, feature = "test-hooks", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))))]
+#[cfg(all(not(target_arch = "wasm32"), any(test, feature = "test-hooks", desktop_unix)))]
 fn apply_wayland_configure_inner(
     state: &mut WaylandResize,
     configured: (u32, u32),

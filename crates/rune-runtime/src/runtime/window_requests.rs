@@ -623,7 +623,7 @@ impl HostState {
     }
 
     #[cfg_attr(
-        not(any(any(test, feature = "test-helpers"), all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))),
+        not(any(any(test, feature = "test-helpers"), desktop_unix)),
         allow(dead_code)
     )]
     #[inline]

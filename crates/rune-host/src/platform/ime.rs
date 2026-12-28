@@ -453,7 +453,7 @@ impl MacosImeSlot {
 
 /// Linux (Wayland and X11): winit ends the input method when turned off; also reset XKB
 /// dead-key compose state so a pending dead key never carries across focus changes or blur.
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(desktop_unix)]
 #[doc(hidden)] pub fn cancel(window: &winit::window::Window) {
     window.reset_dead_keys();
 }

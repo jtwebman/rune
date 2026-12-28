@@ -95,14 +95,14 @@ impl RuntimeCore {
     }
 
     /// The window's configured [`crate::ResizeEdges`] policy and borderless flag.
-    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(dead_code))]
+    #[cfg_attr(not(desktop_unix), allow(dead_code))]
     #[doc(hidden)] pub fn resize_edges_config(&self) -> (crate::ResizeEdges, bool) {
         (self.host.titlebar.resize_edges_policy, self.host.titlebar.resize_edges_borderless)
     }
 
     /// Interior resize bands drawn over the view for Wayland `DecorationMode::Server` windows;
     /// `None` omits the frame wrapper. A change re-runs the view.
-    #[cfg_attr(not(any(any(test, feature = "test-helpers"), all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(any(test, feature = "test-helpers"), desktop_unix)), allow(dead_code))]
     #[doc(hidden)] pub fn set_server_resize_edges(&mut self, edges: Option<crate::titlebar::linux::Sides>) {
         if edges == self.host.titlebar.server_resize_edges { return; }
         self.host.titlebar.server_resize_edges = edges;

@@ -1500,6 +1500,10 @@ name = "rune-brotli"
 version = "0.1.0"
 
 [[package]]
+name = "rune-cfg"
+version = "0.0.1"
+
+[[package]]
 name = "rune-cli"
 version = "0.0.1"
 dependencies = [
@@ -1724,6 +1728,7 @@ dependencies = [
  "procwatch",
  "raw-window-handle",
  "rune-a11y",
+ "rune-cfg",
  "rune-codecs",
  "rune-core",
  "rune-cpu-boot",
@@ -2104,6 +2109,7 @@ dependencies = [
  "bytemuck",
  "procwatch",
  "rune-a11y",
+ "rune-cfg",
  "rune-core",
  "rune-edit",
  "rune-el",

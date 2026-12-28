@@ -202,7 +202,7 @@ fn reject_duplicate_window_key(spec: AnyWindowSpec) {
     #[cfg(target_os = "macos")]
     #[doc(hidden)] pub panic: panic_trap::PanicTrap,
     /// Fatal Wayland display error captured while `ActiveEventLoop` is still alive.
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(desktop_unix)]
     #[doc(hidden)] pub display_error: Option<String>,
     /// Scheduling state for waking winit on Wayland display reads and draining mid-turn layer events.
     #[doc(hidden)] pub wayland_wake: wayland_wake::State,
@@ -235,7 +235,7 @@ fn reject_duplicate_window_key(spec: AnyWindowSpec) {
     /// Bounded background cleanup phase controller (`App::on_quit_cleanup`).
     #[doc(hidden)] pub quit_cleanup: crate::quit::cleanup::CleanupDriver,
     /// Deferred programmatic quit/relaunch waiting on Wayland `flash(true)` confirmation.
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(desktop_unix)]
     #[doc(hidden)] pub deferred_flash_quit: crate::platform::wayland::flash::QuitDefer,
     /// Desktop dev-restart state handoff (`App::dev_state` + `RUNE_DEV_STATE_FILE`).
     #[cfg(all(debug_assertions, not(target_os = "android")))]

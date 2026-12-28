@@ -25,7 +25,7 @@ impl Host {
                     pacing.set_focused(focused);
                 }
             }
-            #[cfg(any(target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+            #[cfg(any(target_os = "windows", desktop_unix))]
             {
                 self.pacing_config.focused = focused;
                 w.set_frame_cap(self.pacing_config.frame_cap());
@@ -34,7 +34,7 @@ impl Host {
                 self.app.window_focus(true);
             }
         }
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(desktop_unix)]
         if self.wayland && self.options.transparent {
             self.sync_window_backdrop(false);
         }

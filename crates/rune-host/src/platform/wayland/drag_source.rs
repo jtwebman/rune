@@ -9,12 +9,12 @@
 #[doc(hidden)] pub mod machine;
 #[doc(hidden)] pub mod mime;
 #[doc(hidden)] pub mod promised;
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(desktop_unix)]
 #[doc(hidden)] pub mod wire;
 
 /// Invokes a drag-end callback, catching any panic so an unwinding app callback never aborts or
 /// corrupts the Wayland protocol event loop.
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", desktop_unix)), allow(dead_code))]
 #[doc(hidden)] pub fn report_done(
     done: Box<dyn FnOnce(rune_transfer::drag_out::DragOutcome)>,
     outcome: rune_transfer::drag_out::DragOutcome,

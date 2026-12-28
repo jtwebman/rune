@@ -1,0 +1,1 @@
+- **Platform families have one definition.** The new `rune-cfg` build-script crate sets `cfg(apple)` and `cfg(desktop_unix)`; `rune-host` and `rune-runtime` use them instead of spelling out the target lists. Also fixes `rune-host` not compiling on Linux without `test-helpers` since #13248: `PaintState::set_suppress_under_punch` was missing there.

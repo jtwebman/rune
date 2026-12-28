@@ -149,7 +149,7 @@ impl SerialState {
     /// Returns the most recent press/down serial (pointer button press, touch-down, or keyboard
     /// key press) strictly matching `surface`, for `xdg_popup.grab` (never button/key releases
     /// and never serials from another surface).
-    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, feature = "test-hooks", desktop_unix)), allow(dead_code))]
     #[doc(hidden)] pub fn latest_popup_grab_for_surface(&self, surface: SurfaceId) -> Option<CapturedSerial> {
         let mut best: Option<(u64, CapturedSerial)> = None;
         let consider = |slot: &mut Option<(u64, CapturedSerial)>, order: u64, cap: CapturedSerial| {
@@ -177,7 +177,7 @@ impl SerialState {
         best.map(|(_, cap)| cap)
     }
 
-    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, feature = "test-hooks", desktop_unix)), allow(dead_code))]
     fn latest_entry(&self, pick: impl Fn(&SeatSerials) -> Option<InputEntry>) -> Option<CapturedSerial> {
         let mut best: Option<(u64, CapturedSerial)> = None;
         for (&seat, info) in &self.seats {
@@ -193,14 +193,14 @@ impl SerialState {
 
     /// Returns the most recent press/down serial across all seats (falling back to
     /// [`Self::latest_input`] when no press is recorded), for selection requests such as `set_selection`.
-    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, feature = "test-hooks", desktop_unix)), allow(dead_code))]
     #[doc(hidden)] pub fn latest_selection(&self) -> Option<CapturedSerial> {
         self.latest_entry(|info| info.last_press).or_else(|| self.latest_input())
     }
 
     /// Returns the most recent input serial across all seats (pointer press/release, keyboard
     /// press/release, or touch down).
-    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, feature = "test-hooks", desktop_unix)), allow(dead_code))]
     #[doc(hidden)] pub fn latest_input(&self) -> Option<CapturedSerial> {
         self.latest_entry(|info| info.last_input)
     }
@@ -427,5 +427,5 @@ fn clear_entries(info: &mut SeatSerials, pred: impl Fn(InputEntry) -> bool) {
     effects
 }
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(desktop_unix)]
 #[doc(hidden)] pub mod wire;

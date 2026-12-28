@@ -508,7 +508,7 @@ impl WindowsNativeViews {
 /// Type-erased Linux/Unix native-view coordinator backed by
 /// `crate::native_view::linux::NativeViews`.
 #[rustfmt::skip]
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+#[cfg(desktop_unix)]
 #[doc(hidden)] pub trait NativeViewsHost {
     fn set_owned_display(&mut self, display: OwnedDisplayHandle);
     fn set_wake(&self, wake: Rc<dyn Fn()>);
@@ -536,7 +536,7 @@ impl WindowsNativeViews {
 }
 
 #[rustfmt::skip]
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+#[cfg(desktop_unix)]
 impl LinuxNativeViews {
     #[inline] fn init_host(&self) -> Option<Box<dyn NativeViewsHost>> { get().map(|h| (h.new_native_views)()) }
     impl_once_cell_native_views_base!(with_mut);

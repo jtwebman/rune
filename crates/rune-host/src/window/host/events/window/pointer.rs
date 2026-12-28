@@ -46,11 +46,11 @@ use drag::begin_host_drag_out;
 
 #[inline]
 fn drain_wayland_serial(wayland: bool, window: &Window) {
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(desktop_unix)]
     if wayland && crate::platform::wayland::serial::wire::has_listeners() {
         crate::platform::wayland::serial::wire::drain_window(window);
     }
-    #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+    #[cfg(not(desktop_unix))]
     let _ = (wayland, window);
 }
 
@@ -132,7 +132,7 @@ impl Host {
         let Some(l) = self.win.as_mut() else { return };
         let app = &mut *self.app;
         let scale = l.window.scale_factor() as f32;
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(desktop_unix)]
         if self.wayland {
             crate::platform::wayland::pointer::note_window_motion(&l.window, position.x, position.y);
         }
@@ -191,11 +191,11 @@ impl Host {
         let shown = self.life.shown();
         let Some(l) = self.win.as_mut() else { return };
         drain_wayland_serial(self.wayland, &l.window);
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(desktop_unix)]
         let skip_leave = self.wayland
             && crate::app_drag::is_globally_active()
             && crate::platform::wayland::drop::is_app_drag_hovering_window(&l.window);
-        #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+        #[cfg(not(desktop_unix))]
         let skip_leave = false;
         let app = &mut *self.app;
         if !skip_leave {
@@ -228,11 +228,11 @@ impl Host {
             return;
         };
         let app = &mut *self.app;
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(desktop_unix)]
         let keep_app_drag = self.wayland
             && app.rt().owns_active_app_drag()
             && crate::platform::wayland::drop::owns_active_app_drag(&l.window);
-        #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+        #[cfg(not(desktop_unix))]
         let keep_app_drag = false;
         if keep_app_drag {
             app.rt_mut().cancel_pointer_keep_app_drag();
@@ -249,7 +249,7 @@ impl Host {
         let Some(l) = self.win.as_mut() else { return };
         let app = &mut *self.app;
         let scale = l.window.scale_factor() as f32;
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(desktop_unix)]
         if self.wayland
             && matches!(touch.phase, winit::event::TouchPhase::Started | winit::event::TouchPhase::Moved)
         {
@@ -266,7 +266,7 @@ impl Host {
                 | winit::event::TouchPhase::Ended
                 | winit::event::TouchPhase::Cancelled
         );
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(desktop_unix)]
         if self.wayland
             && touch.phase == winit::event::TouchPhase::Cancelled
             && app.rt().owns_active_app_drag()

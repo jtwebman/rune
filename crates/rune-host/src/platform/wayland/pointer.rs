@@ -161,37 +161,37 @@ fn read_tracker<R>(display: Option<usize>, f: impl FnOnce(&Tracker) -> R) -> Opt
 }
 
 /// Records pointer entry on `output_id` for `display`.
-#[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(dead_code))]
+#[cfg_attr(not(desktop_unix), allow(dead_code))]
 #[doc(hidden)] pub fn record_pointer_enter(display: usize, output_id: u32) {
     with_tracker(display, |t| t.record_pointer_enter(output_id));
 }
 
 /// Records pointer/touch motion on `output_id` for `display`.
-#[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(dead_code))]
+#[cfg_attr(not(desktop_unix), allow(dead_code))]
 #[doc(hidden)] pub fn record_pointer_motion(display: usize, output_id: u32, position: (f32, f32)) {
     with_tracker(display, |t| t.record_pointer_motion(output_id, position));
 }
 
 /// Records a window focus change for `owner` on `display`.
-#[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(dead_code))]
+#[cfg_attr(not(desktop_unix), allow(dead_code))]
 #[doc(hidden)] pub fn record_focus(display: usize, owner: FocusOwner, focused: bool, output_id: Option<u32>) {
     with_tracker(display, |t| t.record_focus(owner, focused, output_id));
 }
 
 /// Updates the output of `owner` on `display` if it currently holds focus.
-#[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(dead_code))]
+#[cfg_attr(not(desktop_unix), allow(dead_code))]
 #[doc(hidden)] pub fn update_focused_output(display: usize, owner: FocusOwner, output_id: Option<u32>) {
     with_tracker(display, |t| t.update_focused_output(owner, output_id));
 }
 
 /// Clears focus ownership for `owner` on `display`.
-#[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(dead_code))]
+#[cfg_attr(not(desktop_unix), allow(dead_code))]
 #[doc(hidden)] pub fn clear_focus(display: usize, owner: FocusOwner) {
     with_tracker(display, |t| t.clear_focus(owner));
 }
 
 /// Resolves `DisplayTarget::UnderPointer` to a connected `wl_output` global name for `display`.
-#[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(dead_code))]
+#[cfg_attr(not(desktop_unix), allow(dead_code))]
 #[doc(hidden)] pub fn resolve_under_pointer_output(
     display: Option<usize>,
     connected_outputs: &[u32],
@@ -203,7 +203,7 @@ fn read_tracker<R>(display: Option<usize>, f: impl FnOnce(&Tracker) -> R) -> Opt
 }
 
 /// Chooses the monitor index inside `connected_outputs` for `DisplayTarget::UnderPointer`.
-#[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(dead_code))]
+#[cfg_attr(not(desktop_unix), allow(dead_code))]
 #[doc(hidden)] pub fn choose_under_pointer_index(
     display: Option<usize>,
     connected_outputs: &[u32],
@@ -218,7 +218,7 @@ fn read_tracker<R>(display: Option<usize>, f: impl FnOnce(&Tracker) -> R) -> Opt
 }
 
 /// Returns the last tracked logical pointer coordinates for `display` on `output_id`.
-#[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(dead_code))]
+#[cfg_attr(not(desktop_unix), allow(dead_code))]
 #[doc(hidden)] pub fn pointer_position_for_output(display: Option<usize>, output_id: Option<u32>) -> Option<(f32, f32)> {
     read_tracker(display, |t| t.pointer_position_for(output_id)).flatten()
 }
@@ -229,7 +229,7 @@ fn read_tracker<R>(display: Option<usize>, f: impl FnOnce(&Tracker) -> R) -> Opt
     crate::sync::lock_unpoisoned(store()).remove(&display);
 }
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(desktop_unix)]
 #[doc(hidden)] pub fn display_key(raw: winit::raw_window_handle::RawDisplayHandle) -> Option<usize> {
     match raw {
         winit::raw_window_handle::RawDisplayHandle::Wayland(display) => Some(display.display.as_ptr() as usize),
@@ -237,7 +237,7 @@ fn read_tracker<R>(display: Option<usize>, f: impl FnOnce(&Tracker) -> R) -> Opt
     }
 }
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(desktop_unix)]
 fn window_wayland_ids(window: &winit::window::Window) -> Option<(usize, FocusOwner)> {
     use winit::platform::wayland::WindowExtWayland;
     let display = window.wayland_display_ptr()?.as_ptr() as usize;
@@ -245,14 +245,14 @@ fn window_wayland_ids(window: &winit::window::Window) -> Option<(usize, FocusOwn
     Some((display, FocusOwner(surface)))
 }
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(desktop_unix)]
 fn window_output_id(window: &winit::window::Window) -> Option<u32> {
     use winit::platform::wayland::MonitorHandleExtWayland;
     window.current_monitor().map(|m| m.native_id())
 }
 
 /// Records pointer enter on a winit Wayland window's current output.
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(desktop_unix)]
 #[doc(hidden)] pub fn note_window_enter(window: &winit::window::Window) {
     let Some((display, _)) = window_wayland_ids(window) else { return };
     if let Some(output_id) = window_output_id(window) {
@@ -262,7 +262,7 @@ fn window_output_id(window: &winit::window::Window) -> Option<u32> {
 
 /// Records pointer or touch motion on a winit Wayland window, converting physical coordinates into
 /// compositor logical points using `window.scale_factor()`.
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(desktop_unix)]
 #[doc(hidden)] pub fn note_window_motion(window: &winit::window::Window, phys_x: f64, phys_y: f64) {
     let Some((display, _)) = window_wayland_ids(window) else { return };
     let Some(output_id) = window_output_id(window) else { return };
@@ -272,7 +272,7 @@ fn window_output_id(window: &winit::window::Window) -> Option<u32> {
 }
 
 /// Records focus gain/loss on a winit Wayland window together with its current output.
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(desktop_unix)]
 #[doc(hidden)] pub fn note_window_focus(window: &winit::window::Window, focused: bool) {
     let Some((display, owner)) = window_wayland_ids(window) else { return };
     let output_id = focused.then(|| window_output_id(window)).flatten();
@@ -280,14 +280,14 @@ fn window_output_id(window: &winit::window::Window) -> Option<u32> {
 }
 
 /// Refreshes the focused window's tracked output when a Wayland window changes monitor/scale.
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(desktop_unix)]
 #[doc(hidden)] pub fn note_window_output_changed(window: &winit::window::Window) {
     let Some((display, owner)) = window_wayland_ids(window) else { return };
     update_focused_output(display, owner, window_output_id(window));
 }
 
 /// Clears focus tracking for a Wayland window that is hiding, releasing, or closing.
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(desktop_unix)]
 #[doc(hidden)] pub fn clear_window_focus(window: &winit::window::Window) {
     let Some((display, owner)) = window_wayland_ids(window) else { return };
     clear_focus(display, owner);

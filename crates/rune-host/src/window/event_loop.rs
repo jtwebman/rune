@@ -122,7 +122,7 @@ pub fn run<S: 'static>(app: App<S>, args: Args) -> Result<(), String> {
     format!("event loop: {error}")
 }
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(desktop_unix)]
 fn mark_wayland_display_dead(ptr: usize) {
     crate::platform::wayland::teardown::mark_display_dead(ptr);
     if std::thread::panicking() {
@@ -135,7 +135,7 @@ fn mark_wayland_display_dead(ptr: usize) {
 /// before `Windows` drops if `EventLoop::run_app` unwinds after disconnecting `wl_display`.
 #[cfg(any(
     all(any(test, feature = "test-hooks"), not(target_arch = "wasm32")),
-    all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))
+    desktop_unix
 ))]
 #[doc(hidden)] pub struct DisplayCloseGuard<F: FnOnce(usize)> {
     #[doc(hidden)] pub display_ptr: Option<usize>,
@@ -144,7 +144,7 @@ fn mark_wayland_display_dead(ptr: usize) {
 
 #[cfg(any(
     all(any(test, feature = "test-hooks"), not(target_arch = "wasm32")),
-    all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))
+    desktop_unix
 ))]
 impl<F: FnOnce(usize)> DisplayCloseGuard<F> {
     #[doc(hidden)] pub fn new(display_ptr: Option<usize>, on_drop: F) -> Self {
@@ -154,7 +154,7 @@ impl<F: FnOnce(usize)> DisplayCloseGuard<F> {
 
 #[cfg(any(
     all(any(test, feature = "test-hooks"), not(target_arch = "wasm32")),
-    all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))
+    desktop_unix
 ))]
 impl<F: FnOnce(usize)> Drop for DisplayCloseGuard<F> {
     fn drop(&mut self) {
@@ -324,7 +324,7 @@ fn run_configured(
     #[cfg(target_os = "macos")]
     crate::platform::app_icon::launched();
     let proxy = event_loop.create_proxy();
-    #[cfg(any(target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+    #[cfg(any(target_os = "windows", desktop_unix))]
     let _app_icon_guard = {
         let icon_proxy = proxy.clone();
         crate::platform::app_icon::install_waker(std::sync::Arc::new(move || {
@@ -375,7 +375,7 @@ fn run_configured(
         any_shown: false, startup_error: None,
         #[cfg(target_os = "macos")]
         panic: super::panic_trap::PanicTrap::default(),
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(desktop_unix)]
         display_error: None,
         wayland_wake: super::wayland_wake::State::default(),
         on_display_close: Vec::new(),
@@ -391,7 +391,7 @@ fn run_configured(
         focus_order: super::app_drag::FocusOrder::default(),
         free_overlay_slots: Vec::new(),
         quit_cleanup: crate::quit::cleanup::CleanupDriver::for_process(),
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(desktop_unix)]
         deferred_flash_quit: Default::default(),
         #[cfg(all(debug_assertions, not(target_os = "android")))]
         dev_state: None,
@@ -406,14 +406,14 @@ fn run_configured(
     };
     crate::app::service::prepare(&config.service_messages);
     super::shell_hooks::instance_start_dbus(config.single_instance_dbus);
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(desktop_unix)]
     let wayland_display_ptr = winit::raw_window_handle::HasDisplayHandle::display_handle(&event_loop)
         .ok()
         .and_then(|display| match display.as_raw() {
             winit::raw_window_handle::RawDisplayHandle::Wayland(wl) => Some(wl.display.as_ptr().addr()),
             _ => None,
         });
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(desktop_unix)]
     if let Some(ptr) = wayland_display_ptr {
         let _ = crate::platform::wayland::teardown::mark_display_live(ptr);
         crate::platform::wayland::popup::wire::register_display_thread(ptr);
@@ -421,7 +421,7 @@ fn run_configured(
     // Declared after `windows` so on panic unwind out of `run_app` foreign-display handles are
     // marked dead and global TLS helpers shut down *before* `windows` drops and before
     // `linux_display_guard` / `wayland_owned_display` closes `wl_display`.
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(desktop_unix)]
     let dead_display_guard = DisplayCloseGuard::new(wayland_display_ptr, mark_wayland_display_dead);
     #[cfg(target_os = "linux")]
     let desktop_pointer_wayland =
@@ -441,19 +441,19 @@ fn run_configured(
     drop(stall_watchdog);
     crate::marks::mark("loop.exited");
     drop(_desktop_pointer_guard);
-    #[cfg(any(target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+    #[cfg(any(target_os = "windows", desktop_unix))]
     drop(_app_icon_guard);
     #[cfg(target_os = "macos")]
     drop(_remote_notifications_guard);
     // Mark every surviving Wayland helper dead, detach any surviving `SessionLockWire`, and shut
     // down global TLS helpers *before* `linux_display_guard` / `wayland_owned_display` drops the
     // last `OwnedDisplayHandle` and closes `wl_display`.
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(desktop_unix)]
     {
         drop(dead_display_guard);
         windows.session_lock.forget_wayland();
         crate::platform::wayland::teardown::shutdown_globals();
-        #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+        #[cfg(all(desktop_unix, feature = "x11"))]
         crate::overlay::runtime_hooks::shell_presenters::drag_out_shutdown_x11();
     }
     // The windows' interaction timing queued its last rollups as they closed.
@@ -462,9 +462,9 @@ fn run_configured(
     crate::app::service::shutdown();
     crate::overlay::runtime_hooks::shell_presenters::clipboard_shutdown(); // Also cover an event-loop error before `exiting`.
     crate::platform::ready_signal::clear();
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(desktop_unix)]
     let display_error = windows.display_error.take();
-    #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+    #[cfg(not(desktop_unix))]
     let display_error: Option<String> = None;
     let startup_error = windows.startup_error.take();
     #[cfg(target_os = "macos")]
@@ -485,7 +485,7 @@ fn run_configured(
             // An orderly exit: the windows and their renderers go here while `wl_display` is still
             // kept open by `linux_display_guard` / `wayland_owned_display`. `RUNE_LOOP_CHECK=2`
             // found a differing picture: the process ends with 3, as a fast exit does (`quit::end_process`).
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(desktop_unix)]
             if wayland_display_ptr.is_some()
                 && (display_error.is_some() || result.is_err())
                 && !windows.hosts.is_empty()
@@ -494,7 +494,7 @@ fn run_configured(
             } else {
                 drop(windows);
             }
-            #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+            #[cfg(not(desktop_unix))]
             drop(windows);
             #[cfg(target_os = "linux")]
             drop(linux_display_guard);

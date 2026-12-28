@@ -368,7 +368,7 @@ use super::*;
     gpu.queue.present(frame);
     let present_uncommitted = l.surface.as_ref().is_some_and(rune_gpu::Surface::take_present_uncommitted);
     if present_uncommitted { l.window.cancel_present_notify(); l.window.request_redraw(); renderer.core.disarm_damage(); }
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(desktop_unix)]
     if !present_uncommitted {
         l.native.native_views.after_present();
         if std::mem::take(&mut l.native.wayland_pending_transparent) {
@@ -382,7 +382,7 @@ use super::*;
     let (Some(l), Some((gpu, _))) = (host.win.as_mut(), host.gpu.as_mut()) else {
         return crate::time::now();
     };
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+    #[cfg(all(desktop_unix, feature = "x11"))]
     if !host.wayland {
         crate::platform::x11::resize_sync::ack_after_present(&l.window);
     }

@@ -45,19 +45,19 @@ use crate::runtime::RuntimeCore;
 #[doc(hidden)] pub mod slot_wake;
 #[cfg(any(
     all(test, not(target_arch = "wasm32")),
-    all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")),
+    desktop_unix,
 ))]
 #[doc(hidden)] pub mod under_alpha;
 #[cfg(not(target_arch = "wasm32"))]
 #[doc(hidden)] pub mod usage;
 #[cfg(any(
     all(test, not(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))),
-    all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")),
+    desktop_unix,
 ))]
 #[doc(hidden)] pub mod wayland_color;
 #[cfg(any(
     all(test, not(target_arch = "wasm32")),
-    all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"), feature = "wayland-hdr10"),
+    all(desktop_unix, feature = "wayland-hdr10"),
 ))]
 #[doc(hidden)] pub mod wayland_hdr10;
 #[doc(hidden)] pub mod wide_color;
@@ -70,7 +70,7 @@ use crate::runtime::RuntimeCore;
 #[doc(hidden)] pub use configure::{ConfigureError, configure, configure_checked, generation as surface_generation};
 #[cfg(any(test, feature = "test-hooks"))]
 #[doc(hidden)] pub use configure::{ConfigureErrorKind, classify_scope_error};
-#[cfg(any(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"), test, feature = "test-hooks"))]
+#[cfg(any(all(desktop_unix, feature = "x11"), test, feature = "test-hooks"))]
 #[doc(hidden)] pub use configure::{PendingSurfaceResize, should_defer_surface_configure};
 #[cfg(target_arch = "wasm32")]
 #[doc(hidden)] pub use configure::configure_then;
@@ -100,7 +100,7 @@ use crate::runtime::RuntimeCore;
     not(target_arch = "wasm32"),
     any(
         target_os = "windows",
-        all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")),
+        desktop_unix,
     )
 ))]
 #[doc(hidden)] pub use pacing::UnpacedPresent;

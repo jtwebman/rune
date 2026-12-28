@@ -32,7 +32,7 @@ use crate::machine::Effects;
 
 /// Classified keyboard or lifecycle input for [`step`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", desktop_unix)), allow(dead_code))]
 #[doc(hidden)] pub enum Event {
     /// A non-repeat key press started or continued a dead-key / Compose sequence
     /// (no printable text was produced).
@@ -53,7 +53,7 @@ use crate::machine::Effects;
 
 /// Decision emitted by [`step`] for the current key event.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", desktop_unix)), allow(dead_code))]
 #[doc(hidden)] pub enum Effect {
     /// Swallow this `Escape` press, auto-repeat, or release from logical key
     /// routing (`on_input_key`, `on_key`, `on_key_up`, `TextEdit`, and unhandled
@@ -172,18 +172,18 @@ impl State {
     #[cfg(not(any(target_os = "ios", target_os = "android")))]
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     #[doc(hidden)] pub fn step_winit(&mut self, event: &winit::event::KeyEvent) -> bool {
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(desktop_unix)]
         {
             self.step_winit_enabled(event)
         }
-        #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+        #[cfg(not(desktop_unix))]
         {
             let _ = event;
             false
         }
     }
 
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(desktop_unix)]
     fn step_winit_enabled(&mut self, event: &winit::event::KeyEvent) -> bool {
         let pressed = event.state == winit::event::ElementState::Pressed;
         let has_printable_text = crate::window::typed_text(event)
@@ -194,7 +194,7 @@ impl State {
 
     /// Arms `SwallowingEscape` directly after an external XKB compose state (such as
     /// Wayland layer-shell) reported `ComposeOutcome::Cancelled` on an `Escape` press.
-    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, feature = "test-hooks", desktop_unix)), allow(dead_code))]
     #[doc(hidden)] pub fn arm_swallow_escape(&mut self) {
         *self = State::SwallowingEscape;
     }
@@ -202,7 +202,7 @@ impl State {
     /// Steps armed `SwallowingEscape` for follow-up repeats/releases on external XKB
     /// compose hosts (Wayland layer-shell). Returns `true` when this `Escape` repeat
     /// or release should be swallowed.
-    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, feature = "test-hooks", desktop_unix)), allow(dead_code))]
     #[doc(hidden)] pub fn step_escape_swallow(&mut self, is_escape: bool, pressed: bool, repeat: bool) -> bool {
         let ev = match (is_escape, pressed) {
             (true, true) => Event::EscapePress { repeat },

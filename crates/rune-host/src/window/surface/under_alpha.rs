@@ -137,7 +137,7 @@ impl WaylandUnderAlpha {
     }
 }
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(desktop_unix)]
 impl crate::window::host::Host {
     /// Resets dynamic Wayland under-alpha bookkeeping after a swap-chain replacement, restoring the
     /// opaque region when the window itself is opaque.

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Stage, package, verify, and (optionally) publish Rune's 74-crate development build
+# Stage, package, verify, and (optionally) publish Rune's 75-crate development build
 # (`rune-ui`, 65 `rune-ui-*` internal crates, and 8
 # public `rune-ui-*` companion crates) to crates.io without modifying any committed manifest in the repository.
 #
@@ -18,9 +18,9 @@ usage() {
 Usage: scripts/publish-crates.sh --version <semver> [options]
 
 Stages a clean git archive of <rev> outside the repository, rewrites only the
-staged manifests for the 74-crate publish closure (rune-ui, 65 rune-ui-*
+staged manifests for the 75-crate publish closure (rune-ui, 66 rune-ui-*
 internal crates, and 8 public rune-ui-*
-companion crates), scans for public-repo hygiene and secrets, packages all 74
+companion crates), scans for public-repo hygiene and secrets, packages all 75
 .crate archives in dependency order, verifies an isolated unpacked consumer
 build, and publishes only when --publish is explicitly passed.
 
@@ -158,10 +158,11 @@ fi
 CARGO_TARGET_HOST="$(to_host_path "$TARGET_DIR")"
 export CARGO_TARGET_DIR="$CARGO_TARGET_HOST"
 
-# 74-crate publish closure (core + public companion crates) in topological publish order:
+# 75-crate publish closure (core + public companion crates) in topological publish order:
 #   folder|repo_package|published_name|lib_name|license
 CRATES=(
   "crates/rune-wgsl|rune-wgsl|rune-ui-wgsl|rune_ui_wgsl|MIT"
+  "crates/rune-cfg|rune-cfg|rune-ui-cfg|rune_ui_cfg|MIT"
   "crates/rune-alloc|rune-alloc|rune-ui-alloc|rune_ui_alloc|MIT"
   "crates/rune-motion|rune-motion|rune-ui-motion|rune_ui_motion|MIT"
   "crates/rune-justify|rune-justify|rune-ui-justify|rune_ui_justify|MIT"

@@ -401,13 +401,13 @@ impl OverlayCore {
         let policy_changed = requests.pointer_edge.is_some_and(|p| p != prev_policy);
         if let Some(policy) = requests.pointer_edge {
             self.pointer_edge = policy;
-            #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+            #[cfg(desktop_unix)]
             if policy_changed && let Some(layer) = self.active_layer_mut() { layer.set_pointer_edge(policy); }
         }
         let insets_changed = requests.pointer_insets.is_some_and(|ins| ins != self.options.pointer_insets);
         if let Some(insets) = requests.pointer_insets {
             self.options.pointer_insets = insets;
-            #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+            #[cfg(desktop_unix)]
             if insets_changed && let Some(layer) = self.active_layer_mut() { layer.set_pointer_insets(insets); }
         }
         let reposition_policy = (policy_changed || insets_changed)
@@ -534,7 +534,7 @@ impl OverlayCore {
                         not(any(target_os = "macos", target_os = "ios", target_os = "android"))
                     ))]
                     Some(Backing::Layer(layer)) => layer.place(self.at),
-                    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+                    #[cfg(all(desktop_unix, feature = "x11"))]
                     Some(Backing::Xwayland(_)) => self.place_xwayland(app, Some(event_loop)),
                     None => {
                         if self.has_pending_layer() {
@@ -609,7 +609,7 @@ impl OverlayCore {
         if requests.refollow && self.presence.shown() {
             if let Some(point) = super::placement::sample_pointer(event_loop) {
                 self.refollow(app, event_loop, point);
-                #[cfg(any(target_os = "windows", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11")))]
+                #[cfg(any(target_os = "windows", all(desktop_unix, feature = "x11")))]
                 if self
                     .options
                     .placement
@@ -653,7 +653,7 @@ impl OverlayCore {
                     .1
                     .global_pointer = native.global_pointer();
             }
-            #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+            #[cfg(all(desktop_unix, feature = "x11"))]
             if let Some(x11) = &self.x11 {
                 crate::sync::lock_unpoisoned(&self.shared.native)
                     .1
@@ -738,7 +738,7 @@ impl OverlayCore {
                 self.surface_input(app, crate::platform::layer_shell::Input::Focus(focused));
             }
         }
-        #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+        #[cfg(all(desktop_unix, feature = "x11"))]
         if requests.keys == Some(KeyRequest::Take)
             && self.presence.shown()
             && self.options.keys.takes_keys()

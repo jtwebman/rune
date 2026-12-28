@@ -71,6 +71,9 @@ virtual-list = ["rune-layout/css-grid"]
 web-video = ["media", "rune-media-surface?/web-video"]
 windows-system-material = ["desktop-shell"]
 
+[build-dependencies]
+rune-cfg = { workspace = true }
+
 [dependencies]
 bytemuck = { workspace = true }
 procwatch = { workspace = true }

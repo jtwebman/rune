@@ -142,13 +142,13 @@
 
 /// Dispatches all already-queued events on `queue` without reading the display socket, ignoring
 /// unknown-opcode `BadMessage`s and returning `false` on a backend error.
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(desktop_unix)]
 #[doc(hidden)] pub use rune_transfer::pipe::drain_queue;
 
 /// True when `conn`'s backend has already recorded a fatal Wayland protocol or socket I/O error
 /// (anything other than `WouldBlock`). Reads only the Rust backend mutex and never calls into
 /// `libwayland-client`, so it is safe to call even after winit has closed the foreign `wl_display`.
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(desktop_unix)]
 #[doc(hidden)] pub fn foreign_connection_is_dead(conn: &rune_wayland::Connection) -> bool {
     match conn.backend().last_error() {
         Some(rune_wayland::backend::WaylandError::Protocol(_)) => true,
@@ -162,7 +162,7 @@
 /// Retains one `Arc` handle to a dead foreign `Connection`'s backend so `wayland-backend`'s
 /// `ConnectionState::drop` never invokes `wl_proxy_destroy` or `wl_event_queue_destroy` against a
 /// `wl_display` that winit may have already freed.
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(desktop_unix)]
 #[doc(hidden)] pub fn forget_foreign_connection(conn: &rune_wayland::Connection) {
     std::mem::forget(conn.clone());
 }

@@ -71,7 +71,7 @@ impl Host {
         self.idle_inhibit.release(); self.release_shortcuts_inhibit();
         self.reset_frame_hold();
         self.assert_no_live_frame_texture();
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(desktop_unix)]
         {
             self.cancel_wayland_activation();
             self.flush_wayland_external_links(None);
@@ -172,11 +172,11 @@ impl Host {
         rt.set_native_view_under_supported(false);
         #[cfg(any(
             target_os = "windows",
-            all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))
+            desktop_unix
         ))]
         {
             rt.set_window_backdrop_supported_mask(0);
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(desktop_unix)]
             rt.set_wayland_blur_materials(false);
             rt.set_backdrop_opaque_fallback(false);
         }
@@ -212,7 +212,7 @@ impl Host {
             self.clear_trace();
             self.idle_inhibit.release(); self.release_shortcuts_inhibit();
             if self.win.is_some() {
-                #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+                #[cfg(desktop_unix)]
                 self.flush_wayland_external_links(None);
                 self.notify_window_released();
                 #[cfg(target_os = "windows")]

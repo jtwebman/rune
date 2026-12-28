@@ -9,7 +9,7 @@ use std::sync::Mutex;
 #[cfg(not(any(target_os = "ios", target_os = "android")))]
 use std::sync::{Arc, Weak};
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(desktop_unix)]
 use winit::platform::wayland::{ActiveEventLoopExtWayland, WindowExtWayland};
 #[cfg(not(any(target_os = "ios", target_os = "android")))]
 use winit::event_loop::ActiveEventLoop;
@@ -275,7 +275,7 @@ fn platform_primary_display_scale() -> Option<f32> {
     fn monitors(&self) -> Vec<MonitorHandle>;
     fn primary(&self) -> Option<MonitorHandle>;
     fn wayland(&self) -> bool;
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(desktop_unix)]
     fn wayland_display_addr(&self) -> Option<usize>;
 }
 
@@ -289,7 +289,7 @@ impl Monitors for ActiveEventLoop {
         #[cfg(target_arch = "wasm32")]
         { false }
     }
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(desktop_unix)]
     fn wayland_display_addr(&self) -> Option<usize> {
         self.wayland_display_ptr().map(|p| p.as_ptr() as usize)
     }
@@ -300,12 +300,12 @@ impl Monitors for Window {
     fn monitors(&self) -> Vec<MonitorHandle> { self.available_monitors().collect() }
     fn primary(&self) -> Option<MonitorHandle> { self.primary_monitor() }
     fn wayland(&self) -> bool {
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(desktop_unix)]
         { self.is_wayland() }
-        #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+        #[cfg(not(desktop_unix))]
         { false }
     }
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(desktop_unix)]
     fn wayland_display_addr(&self) -> Option<usize> {
         self.wayland_display_ptr().map(|p| p.as_ptr() as usize)
     }
@@ -322,7 +322,7 @@ impl Monitors for Window {
 /// Resolves a monitor's `(position, size, scale)` using Wayland `wl_output` / `zxdg_output_v1`
 /// metadata when `native_id` is [`NativeDisplayId::Wayland`](crate::NativeDisplayId::Wayland),
 /// and returns `fallback` unchanged on other backends.
-#[cfg(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+#[cfg(any(test, feature = "test-hooks", desktop_unix))]
 #[doc(hidden)] pub fn resolve_monitor_geometry(
     native_id: Option<crate::NativeDisplayId>,
     fallback: ((i32, i32), (u32, u32), f64),
@@ -349,7 +349,7 @@ fn display_from_monitor_id(
     monitor: MonitorHandle,
     id: crate::DisplayId,
     primary: Option<&MonitorHandle>,
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(desktop_unix)]
     wayland_raw: Option<&crate::platform::wayland::output::RawOutput>,
 ) -> Display {
     let fallback = (
@@ -357,9 +357,9 @@ fn display_from_monitor_id(
         (monitor.size().width, monitor.size().height),
         monitor.scale_factor(),
     );
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(desktop_unix)]
     let (position, size, scale) = resolve_monitor_geometry(id.native_id(), fallback, wayland_raw);
-    #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+    #[cfg(not(desktop_unix))]
     let (position, size, scale) = fallback;
     Display {
         id: Some(id),
@@ -381,13 +381,13 @@ fn display_from_monitor_id(
     let monitor = window.current_monitor()?;
     let wayland = window.wayland();
     let id = crate::DisplayId::from_monitor(monitor.clone(), wayland);
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(desktop_unix)]
     let wayland_outputs = wayland
         .then(|| window.wayland_display_addr())
         .flatten()
         .map(crate::platform::wayland::output::query)
         .unwrap_or_default();
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(desktop_unix)]
     let wayland_raw = match id.native_id() {
         Some(crate::NativeDisplayId::Wayland(output_id)) => wayland_outputs.get(&output_id),
         _ => None,
@@ -397,13 +397,13 @@ fn display_from_monitor_id(
         monitor,
         id,
         primary.as_ref(),
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(desktop_unix)]
         wayland_raw,
     ))
 }
 
 /// Reads the displays from `source` using `watch`'s live Wayland output metadata.
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(desktop_unix)]
 #[doc(hidden)] pub fn read_from_wayland_watch(
     source: &impl Monitors,
     watch: &crate::platform::wayland::output::OutputWatch,
@@ -431,7 +431,7 @@ fn display_from_monitor_id(
 #[cfg(not(any(target_os = "ios", target_os = "android")))]
 #[doc(hidden)] pub fn read(source: &impl Monitors) -> Vec<Display> {
     let wayland = source.wayland();
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(desktop_unix)]
     let wayland_outputs = wayland
         .then(|| source.wayland_display_addr())
         .flatten()
@@ -443,7 +443,7 @@ fn display_from_monitor_id(
         .into_iter()
         .map(|m| {
             let id = crate::DisplayId::from_monitor(m.clone(), wayland);
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(desktop_unix)]
             let wayland_raw = match id.native_id() {
                 Some(crate::NativeDisplayId::Wayland(output_id)) => wayland_outputs.get(&output_id),
                 _ => None,
@@ -452,7 +452,7 @@ fn display_from_monitor_id(
                 m,
                 id,
                 primary.as_ref(),
-                #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+                #[cfg(desktop_unix)]
                 wayland_raw,
             )
         })

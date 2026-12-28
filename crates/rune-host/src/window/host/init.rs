@@ -542,7 +542,7 @@ impl Host {
             if interactive {
                 rt.host.set_open_with_waker(waker.clone());
             }
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(desktop_unix)]
             {
                 rt.host.defer_open_urls = interactive && wayland;
             }
@@ -673,7 +673,7 @@ impl Host {
             float_on_open,
             app_id,
             flash_wait,
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(desktop_unix)]
             deferred_flash_close: Default::default(),
             transient,
             open_inactive,

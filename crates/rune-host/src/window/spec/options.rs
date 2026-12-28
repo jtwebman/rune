@@ -730,17 +730,17 @@ const _: () = {
 
 /// Resolves the desktop application id for a window: an explicit non-blank per-window override
 /// (`App::app_id` / `WindowSpec::app_id`) takes precedence over the process-wide `rune::set_app_id`.
-#[cfg(any(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")), test, feature = "test-hooks"))]
+#[cfg(any(desktop_unix, test, feature = "test-hooks"))]
 #[doc(hidden)] pub fn effective_app_id<'a>(window: Option<&'a str>, process: Option<&'a str>) -> Option<&'a str> {
     window.map(str::trim).filter(|id| !id.is_empty()).or(process)
 }
 
 /// Applies the resolved Wayland `app_id` and X11 `WM_CLASS` to winit window creation attributes.
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(desktop_unix)]
 #[doc(hidden)] pub fn apply_unix_app_id(mut attrs: winit::window::WindowAttributes, window: Option<&str>, process: Option<&str>) -> winit::window::WindowAttributes {
     if let Some(id) = effective_app_id(window, process) {
         attrs = winit::platform::wayland::WindowAttributesExtWayland::with_name(attrs, id, id);
-        #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+        #[cfg(all(desktop_unix, feature = "x11"))]
         { attrs = winit::platform::x11::WindowAttributesExtX11::with_name(attrs, id, id); }
     }
     attrs

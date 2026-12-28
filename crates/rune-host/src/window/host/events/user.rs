@@ -158,7 +158,7 @@ impl Host {
                 super::super::render::poll_subtree_captures(self);
                 #[cfg(any(
                     target_os = "macos",
-                    all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")),
+                    desktop_unix,
                 ))]
                 let wake_redraw = self.drain_native_view_focus();
                 #[cfg(target_os = "windows")]
@@ -170,7 +170,7 @@ impl Host {
                 #[cfg(any(
                     target_os = "macos",
                     target_os = "windows",
-                    all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")),
+                    desktop_unix,
                 ))]
                 if wake_redraw {
                     self.reset_frame_hold();
@@ -377,7 +377,7 @@ impl Host {
             WakeEvent::MaterialPolicyChanged => {}
             #[cfg(target_os = "windows")]
             WakeEvent::SessionRevalidate => {}
-            #[cfg(any(target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+            #[cfg(any(target_os = "windows", desktop_unix))]
             WakeEvent::AppIconChanged => {}
             #[cfg(all(debug_assertions, not(target_os = "android")))]
             WakeEvent::SaveDevState(_) | WakeEvent::SaveDevStateAndExit => {}
@@ -410,10 +410,10 @@ impl Host {
     #[cfg(any(
         target_os = "macos",
         target_os = "windows",
-        all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")),
+        desktop_unix,
     ))]
     #[doc(hidden)] pub fn drain_native_view_focus(&mut self) -> bool {
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(desktop_unix)]
         if let Some(w) = self.win.as_mut() {
             w.native.native_views.poll();
         }
@@ -438,7 +438,7 @@ impl Host {
 
     /// Drains any pending Linux native-view focus commands/events and schedules a redraw if focus
     /// or focus-ring visibility changed.
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(desktop_unix)]
     #[doc(hidden)] pub fn poll_native_view_focus_and_redraw(&mut self) {
         if self.drain_native_view_focus() {
             self.reset_frame_hold();

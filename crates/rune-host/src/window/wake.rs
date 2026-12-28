@@ -55,7 +55,7 @@ use super::*;
     AppColorScheme,
     /// Windows/Linux: process-wide app icon changed (`set_app_icon` / `set_app_icon_choice` /
     /// `set_app_icon_resource`); every open window applies the newest choice.
-    #[cfg(any(target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+    #[cfg(any(target_os = "windows", desktop_unix))]
     AppIconChanged,
     Place(usize, Box<crate::windows::PlaceRequest>),
     /// Enters or exits borderless full screen, optionally targeting a specific display.
@@ -99,7 +99,7 @@ use super::*;
     #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
     Paste(usize),
     /// Wayland: native `wl_data_device` drop events or pipe reads are ready for `Host::flush_files`.
-    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(dead_code))]
+    #[cfg_attr(not(desktop_unix), allow(dead_code))]
     FileDrop,
     /// Wayland: a live layer surface already has events queued in libwayland from a mid-turn read;
     /// wakes the immediate next turn so `about_to_wait` drains it without entering `ControlFlow::Poll`.
@@ -228,15 +228,15 @@ use super::*;
     /// Wayland layer surface whose queue filled during a mid-turn read).
     fn has_pending_platform_events(&self) -> bool { false }
     /// Reconciles an opt-in Wayland `flash(true)` close/quit wait; returns whether still blocking.
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(desktop_unix)]
     fn reconcile_wayland_flash(&mut self, _event_loop: &ActiveEventLoop, _mode: crate::platform::wayland::flash::FlashReconcile) -> bool { false }
     /// Called when the Wayland compositor cancels our owned primary-selection source so the
     /// runtime clears its last claimed selection's key.
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(desktop_unix)]
     fn primary_selection_lost(&mut self) {}
     /// Called when a peer asks for the text of the backend's primary-selection `source`: the
     /// host whose runtime claimed it builds and hands it over in this turn, and returns true.
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(desktop_unix)]
     fn primary_text_wanted(&mut self, _source: u64) -> bool { false }
     /// The turn ends: the next frame it wants is asked for, or a paint put off runs (`redraw`).
     fn turn_ends(&mut self, _event_loop: &ActiveEventLoop, _now: Instant) {}
@@ -313,7 +313,7 @@ use super::*;
     /// Releases this host's native Wayland surfaces (window or layer surface and attached GPU
     /// surface) without tearing down app state or the GPU device, so fast exit destroys every
     /// `wl_surface` cleanly before `_exit`.
-    #[cfg(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+    #[cfg(any(test, feature = "test-hooks", desktop_unix))]
     fn release_wayland_surface(&mut self) {}
     /// The close about to come ends the app (`Host::close`).
     fn closing_ends_app(&mut self) {}
@@ -390,7 +390,7 @@ use super::*;
     #[cfg_attr(target_os = "macos", allow(dead_code))]
     fn apply_app_color_scheme(&mut self) {}
     /// Windows/Linux: applies the current process-wide app icon to this host's open window.
-    #[cfg(any(target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+    #[cfg(any(target_os = "windows", desktop_unix))]
     fn apply_app_icon(&mut self) {}
     /// Windows: reconciles `El::system_material` native vs fallback state after a system effects
     /// policy notification.

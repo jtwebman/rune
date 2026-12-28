@@ -274,7 +274,7 @@ impl Host {
         self.init_edr_headroom();
         // After `on_window`, which may resize it, and before its first focus and frame.
         self.creation_geometry();
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(desktop_unix)]
         self.hold_wayland_clipboard();
         self.placement_watch.mark_dirty();
         true
@@ -285,7 +285,7 @@ impl Host {
     /// before the native window is destroyed or dropped. Idempotent until the next
     /// `announce_created`.
     #[doc(hidden)] pub fn notify_window_released(&mut self) {
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(desktop_unix)]
         if let Some(w) = &self.win {
             crate::platform::wayland::popup::wire::destroy_for_parent_window(&w.window);
         }

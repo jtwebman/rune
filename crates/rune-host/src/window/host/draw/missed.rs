@@ -149,7 +149,7 @@ impl Host {
             stepped,
             now,
         );
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(desktop_unix)]
         {
             let rt = self.app.rt();
             let publish =
@@ -261,7 +261,7 @@ impl Host {
             #[cfg(target_os = "windows")]
             self.app.rt_mut().set_draws_while_covered(draws_covered);
             self.app.covered_wake();
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(desktop_unix)]
             if let Some(l) = self.win.as_ref() {
                 let rt = self.app.rt();
                 if crate::window::chrome::platform_sync::should_publish_drop_feedback(

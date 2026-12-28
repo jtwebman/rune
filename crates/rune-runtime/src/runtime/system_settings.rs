@@ -417,7 +417,7 @@ impl RuntimeCore {
         /// What [`Cx::natural_scrolling`] currently reports.
         #[doc(hidden)] pub fn natural_scrolling -> Option<bool> => natural_scrolling;
         /// The last stored [`crate::WindowManagerState`].
-        #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(dead_code))]
+        #[cfg_attr(not(desktop_unix), allow(dead_code))]
         #[doc(hidden)] pub fn window_manager_state -> crate::WindowManagerState => wm_state;
     }
 
@@ -450,9 +450,9 @@ impl RuntimeCore {
         pub fn set_window_backdrop_supported(backdrop: crate::WindowBackdrop, supported: bool);
         /// Replaces the entire supported-backdrop bitmask atomically; a change re-runs the view and
         /// its memos.
-        #[cfg_attr(not(any(target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")), any(test, feature = "test-helpers"))), allow(dead_code))]
+        #[cfg_attr(not(any(target_os = "windows", desktop_unix, any(test, feature = "test-helpers"))), allow(dead_code))]
         #[doc(hidden)] pub fn set_window_backdrop_supported_mask(mask: u8);
-        #[cfg_attr(not(any(target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")), any(test, feature = "test-helpers"))), allow(dead_code))]
+        #[cfg_attr(not(any(target_os = "windows", desktop_unix, any(test, feature = "test-helpers"))), allow(dead_code))]
         #[doc(hidden)] pub fn set_backdrop_opaque_fallback(fallback: bool);
         pub fn set_system_accent(accent: crate::SystemAccent);
         /// Sets the safe-area insets `[top, right, bottom, left]` in logical points reported by

@@ -75,7 +75,7 @@ impl Host {
         // `App::float_on_open`: release fixed min/max size limits on the first paint after the
         // first frame completes (after winit receives the Wayland frame callback confirming the
         // mapping commit was applied).
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(desktop_unix)]
         if let Some(l) = &mut self.win {
             for effect in float_on_open::step(&mut l.native.float_on_open, float_on_open::Event::Paint) {
                 match effect {
@@ -175,7 +175,7 @@ impl Host {
         // Wayland windows refresh chrome, desktop button layout, and configure state (decoration
         // mode, tiled edges, allowed actions, full screen, maximize) from winit's cached state
         // with no IPC; skip full chrome sync when none of those inputs changed.
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(desktop_unix)]
         if self.wayland
             && let Some(l) = &self.win
             && sync_wayland_chrome_if_changed(self.app.rt_mut(), l, self.chrome, self.titlebar)
@@ -185,7 +185,7 @@ impl Host {
         // X11 `PropertyNotify` on EWMH/GTK WM-state atoms sets a per-window flag and asks for
         // `RedrawRequested`; sync chrome only when that flag fired, or refresh the caption without
         // an X11 round trip when the desktop's button layout changed (zero IPC on ordinary redraws).
-        #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+        #[cfg(all(desktop_unix, feature = "x11"))]
         if !self.wayland && let Some(l) = &self.win {
             if winit::platform::x11::WindowExtX11::take_wm_state_changed(&*l.window) {
                 sync_chrome_core(self.app.rt_mut(), l, self.chrome, self.titlebar);
@@ -374,7 +374,7 @@ fn sync_windows_chrome_if_changed(
     WIN_CHROME_STAMPS.with(|c| c.borrow_mut().record(window_id, after));
 }
 
-#[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+#[cfg(any(test, desktop_unix))]
 #[derive(Clone, Copy, PartialEq)]
 struct WaylandChromeKey {
     wm: crate::WindowManagerState,
@@ -390,7 +390,7 @@ struct WaylandChromeKey {
     rtl: bool,
 }
 
-#[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+#[cfg(any(test, desktop_unix))]
 impl WaylandChromeKey {
     fn from_parts(
         wm: crate::WindowManagerState,
@@ -427,13 +427,13 @@ impl WaylandChromeKey {
     }
 }
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(desktop_unix)]
 thread_local! {
     static WAYLAND_CHROME_STAMPS: std::cell::RefCell<PaintKeyCache<WaylandChromeKey>> =
         const { std::cell::RefCell::new(PaintKeyCache::new()) };
 }
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(desktop_unix)]
 fn sync_wayland_chrome_if_changed(
     rt: &mut crate::runtime::RuntimeCore,
     l: &crate::window::surface::Win,

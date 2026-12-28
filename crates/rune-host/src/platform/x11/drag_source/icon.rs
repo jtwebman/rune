@@ -32,7 +32,7 @@ use rune_transfer::drag_out::DragImage;
 }
 
 /// Decodes `image` into a [`PreparedX11Icon`] with its physical hotspot offset.
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", all(desktop_unix, feature = "x11"))), allow(dead_code))]
 #[doc(hidden)] pub fn prepare_x11_icon(
     image: &DragImage,
     bounds: [f32; 4],
@@ -82,7 +82,7 @@ use rune_transfer::drag_out::DragImage;
 
 /// Computes the clamped X11 `INT16` top-left window origin placing an icon with `hotspot` under
 /// `(root_x, root_y)` so `CreateWindow` and `ConfigureWindow` cannot wrap past `i16::MIN..=i16::MAX`.
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", all(desktop_unix, feature = "x11"))), allow(dead_code))]
 #[inline]
 #[doc(hidden)] pub const fn icon_window_origin(
     root_x: i16,
@@ -127,7 +127,7 @@ use rune_transfer::drag_out::DragImage;
         .map(|v| (v.visual_id, 24))
 }
 
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+#[cfg(all(desktop_unix, feature = "x11"))]
 #[doc(hidden)] pub mod window {
     use rune_x11::{
         ConnectionError, XcbConn,

@@ -4,7 +4,7 @@
 //! filtering cross-platform so every invariant runs headless on every target.
 
 #![cfg_attr(
-    not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, feature = "test-hooks", desktop_unix)),
     allow(dead_code)
 )]
 

@@ -12,14 +12,14 @@
 
 use crate::window::spec::{TransientOutcome, is_valid_wayland_handle};
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(desktop_unix)]
 #[doc(hidden)] pub mod wire;
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(desktop_unix)]
 #[doc(hidden)] pub use wire::{TransientGuard, attach};
 
 /// Result of the bounded `wl_display.sync` roundtrip after `import_toplevel` + `set_parent_of`.
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", desktop_unix)), allow(dead_code))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[doc(hidden)] pub enum SyncResult {
     Done,
@@ -28,7 +28,7 @@ use crate::window::spec::{TransientOutcome, is_valid_wayland_handle};
 }
 
 /// Validates a raw foreign handle string before issuing `zxdg_importer_v2.import_toplevel`.
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", desktop_unix)), allow(dead_code))]
 #[doc(hidden)] pub fn validate_foreign_handle(handle: &str) -> Result<&str, TransientOutcome> {
     if is_valid_wayland_handle(handle) {
         Ok(handle)
@@ -38,7 +38,7 @@ use crate::window::spec::{TransientOutcome, is_valid_wayland_handle};
 }
 
 /// Classifies the outcome of a foreign `zxdg_importer_v2` import after the bounded sync roundtrip.
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", desktop_unix)), allow(dead_code))]
 #[doc(hidden)] pub const fn classify_foreign_import(
     destroyed: bool,
     sync: SyncResult,

@@ -23,7 +23,7 @@ impl Default for State {
 impl State {
     /// True when no frame callback is outstanding, so presenting will not block in Mesa's
     /// FIFO wait.
-    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, feature = "test-hooks", desktop_unix)), allow(dead_code))]
     #[doc(hidden)] pub fn ready(self) -> bool {
         matches!(self, State::Ready { .. })
     }
@@ -48,7 +48,7 @@ impl State {
 
 /// Advances the frame-callback state machine and returns any `wl_surface.frame` request to
 /// issue on the surface's private queue.
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", desktop_unix)), allow(dead_code))]
 #[doc(hidden)] pub fn step(state: &mut State, event: Event) -> Effects<Effect> {
     match (*state, event) {
         (State::Ready { next }, Event::Request) => {

@@ -17,7 +17,7 @@ use crate::machine::Effects;
 /// Why attaching a lock surface to a `wl_output` was refused.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(
-    not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, feature = "test-hooks", desktop_unix)),
     allow(dead_code)
 )]
 #[doc(hidden)] pub enum SurfaceReject {
@@ -30,7 +30,7 @@ use crate::machine::Effects;
 /// One output's `ext_session_lock_surface_v1` tracked under an active lock.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(
-    not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, feature = "test-hooks", desktop_unix)),
     allow(dead_code)
 )]
 #[doc(hidden)] pub struct SurfaceEntry {
@@ -44,7 +44,7 @@ use crate::machine::Effects;
 /// Explicit phase of a Wayland `ext_session_lock_v1` session lock.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 #[cfg_attr(
-    not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, feature = "test-hooks", desktop_unix)),
     allow(dead_code)
 )]
 #[doc(hidden)] pub enum State {
@@ -83,7 +83,7 @@ use crate::machine::Effects;
 /// Inputs to [`step`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(
-    not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, feature = "test-hooks", desktop_unix)),
     allow(dead_code)
 )]
 #[doc(hidden)] pub enum Event {
@@ -115,7 +115,7 @@ use crate::machine::Effects;
 /// Wire and notification effects returned by [`step`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(
-    not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, feature = "test-hooks", desktop_unix)),
     allow(dead_code)
 )]
 #[doc(hidden)] pub enum Effect {
@@ -154,7 +154,7 @@ use crate::machine::Effects;
 impl State {
     /// True while a lock is `Locking`, `Locked`, or `Unlocking`.
     #[cfg_attr(
-        not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+        not(any(test, feature = "test-hooks", desktop_unix)),
         allow(dead_code)
     )]
     #[doc(hidden)] pub fn is_active(&self) -> bool {
@@ -169,7 +169,7 @@ impl State {
 
     /// True while `unlock_and_destroy` has been sent and `wl_display.sync` is still pending.
     #[cfg_attr(
-        not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+        not(any(test, feature = "test-hooks", desktop_unix)),
         allow(dead_code)
     )]
     #[doc(hidden)] pub fn is_unlocking(&self) -> bool {

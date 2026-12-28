@@ -122,7 +122,7 @@ impl OutputTransform {
 /// `zxdg_output_v1` has delivered initial metadata), so callers never observe half-applied
 /// scale, mode, rotation, or position updates.
 #[cfg_attr(
-    not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, feature = "test-hooks", desktop_unix)),
     allow(dead_code)
 )]
 #[derive(Default)]
@@ -133,7 +133,7 @@ impl OutputTransform {
 }
 
 #[cfg_attr(
-    not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, feature = "test-hooks", desktop_unix)),
     allow(dead_code)
 )]
 #[derive(Clone, Copy, Debug)]
@@ -147,7 +147,7 @@ impl OutputTransform {
 }
 
 #[cfg_attr(
-    not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, feature = "test-hooks", desktop_unix)),
     allow(dead_code)
 )]
 #[cfg_attr(not(any(test, feature = "test-hooks")), allow(dead_code))]
@@ -253,7 +253,7 @@ impl OutputTracker {
 }
 
 #[cfg_attr(
-    not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, feature = "test-hooks", desktop_unix)),
     allow(dead_code)
 )]
 #[cfg_attr(not(any(test, feature = "test-hooks")), allow(dead_code))]
@@ -265,7 +265,7 @@ impl TrackedRaw {
     }
 }
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(desktop_unix)]
 #[doc(hidden)] pub mod wayland {
     use super::{FxHashMap, OutputTransform, RawOutput};
     use winit::platform::wayland as rw_wayland;
@@ -343,5 +343,5 @@ impl TrackedRaw {
     }
 }
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(desktop_unix)]
 #[doc(hidden)] pub use wayland::{OutputWatch, query};

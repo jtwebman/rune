@@ -10,7 +10,7 @@ use crate::runtime::Waker;
 /// Wakes the event loop when an XWayland overlay's own X connection becomes readable.
 /// Wayland layer surfaces wake through winit's `set_wake_on_wayland_read` instead of a
 /// background reader thread.
-#[cfg_attr(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), not(feature = "x11")), allow(dead_code))]
+#[cfg_attr(all(desktop_unix, not(feature = "x11")), allow(dead_code))]
 #[doc(hidden)] pub struct Watch {
     stop: Arc<AtomicBool>,
     /// Wakes `poll(2)` immediately on drop so teardown joins without waiting out a poll timeout.
@@ -21,7 +21,7 @@ use crate::runtime::Waker;
     thread: Option<std::thread::JoinHandle<()>>,
 }
 
-#[cfg_attr(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), not(feature = "x11")), allow(dead_code))]
+#[cfg_attr(all(desktop_unix, not(feature = "x11")), allow(dead_code))]
 impl Watch {
     #[allow(unsafe_code)]
     #[doc(hidden)] pub fn spawn(fd: RawFd, wake: Waker) -> Watch {

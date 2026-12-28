@@ -199,7 +199,7 @@ impl Host {
         if let Some(w) = &self.win {
             w.native.cloak.lift_if_due(&w.window, now, self.native_handle.is_concealed());
         }
-        #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+        #[cfg(all(desktop_unix, feature = "x11"))]
         if let Some(w) = &self.win {
             w.lift_x11_cloak_if_due(now);
         }
@@ -208,7 +208,7 @@ impl Host {
             self.watch_handover(now);
             self.flush_pending_backdrop_transparency(event_loop);
         }
-        #[cfg(not(any(target_os = "windows", target_os = "linux", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))))]
+        #[cfg(not(any(target_os = "windows", target_os = "linux", all(desktop_unix, feature = "x11"))))]
         let _ = (event_loop, now);
     }
 
@@ -401,7 +401,7 @@ impl Host {
                 #[cfg(target_os = "macos")]
                 w.native.background_color.reset();
             }
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(desktop_unix)]
             if !defer_wayland_transparent {
                 w.native.wayland_pending_transparent = false;
             }
@@ -433,7 +433,7 @@ impl Host {
             }
 
             if configure_ok {
-                #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+                #[cfg(desktop_unix)]
                 {
                     w.native.wayland_under_alpha.reset();
                     if defer_wayland_transparent {
@@ -537,7 +537,7 @@ impl Host {
             self.land_opacity();
         }
         self.native_handle.clear_minimized_state();
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(desktop_unix)]
         {
             if let Some(w) = &self.win {
                 crate::platform::wayland::pointer::clear_window_focus(&w.window);
@@ -614,11 +614,11 @@ impl Host {
         rt.set_window_backdrop(WindowBackdrop::None);
         #[cfg(any(
             target_os = "windows",
-            all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))
+            desktop_unix
         ))]
         {
             rt.set_window_backdrop_supported_mask(0);
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(desktop_unix)]
             rt.set_wayland_blur_materials(false);
             rt.set_backdrop_opaque_fallback(false);
         }

@@ -249,7 +249,7 @@ impl WindowFrame<'_> {
                 );
                 self.host.app.rt_mut().paint.set_suppress_under_punch(suppress);
             }
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(desktop_unix)]
             {
                 let suppress = crate::window::surface::under_alpha::should_suppress_under_punch(
                     self.host.wayland,
@@ -415,7 +415,7 @@ impl WindowFrame<'_> {
         {
             return false;
         }
-        #[cfg(any(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"), target_os = "windows"))]
+        #[cfg(any(all(desktop_unix, feature = "x11"), target_os = "windows"))]
         if l.has_pending_surface_resize() {
             return false;
         }
@@ -470,7 +470,7 @@ impl WindowFrame<'_> {
         if let Some((gpu, renderer)) = &mut self.host.gpu {
             crate::frame::host_step::watch_element_shaders(renderer, gpu, self.host.app.rt_mut());
         }
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(desktop_unix)]
         self.host.sync_wayland_drop();
         let now = self.state.now.unwrap_or_else(crate::time::now);
         let pacing_code = self.host.frame_reports.wanted().then(|| self.current_pacing_code());

@@ -263,7 +263,7 @@ impl LoopGate {
 #[doc(hidden)] pub struct PresentSubmitted {
     #[doc(hidden)] pub materials_ok: bool,
     #[doc(hidden)] pub after_presented_wait: Option<crate::frame::after_presented::WaitKind>,
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(desktop_unix)]
     #[doc(hidden)] pub wayland_frame_id: Option<u64>,
 }
 
@@ -380,7 +380,7 @@ impl LoopGate {
                         ));
                     }
                 }
-                #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+                #[cfg(all(desktop_unix, feature = "x11"))]
                 Backing::Xwayland(_) => {
                     if want_present_feedback {
                         after_presented_wait = Some(crate::frame::after_presented::WaitKind::NextTurn { ready: false });
@@ -434,7 +434,7 @@ impl LoopGate {
                 w.cancel_present_notify();
             }
         }
-        #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+        #[cfg(all(desktop_unix, feature = "x11"))]
         if let Backing::Window(w) = &live.backing {
             crate::platform::x11::resize_sync::ack_after_present(w);
         }

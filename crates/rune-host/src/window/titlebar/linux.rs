@@ -347,7 +347,7 @@ static CACHED_FALLBACK_LAYOUT: crate::platform::preferences::CachedPref<ButtonLa
 }
 
 /// Monotonic generation bumped whenever `set_desktop_layout` changes the stored layout.
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", all(desktop_unix, feature = "x11"))), allow(dead_code))]
 #[doc(hidden)] pub fn desktop_layout_generation() -> u64 {
     DESKTOP_GENERATION.load(Ordering::Acquire)
 }
@@ -425,7 +425,7 @@ static CACHED_FALLBACK_LAYOUT: crate::platform::preferences::CachedPref<ButtonLa
 /// Pure decision helper behind [`wayland_uses_csd_corners`]: whether a window with `titlebar`
 /// and `borderless` on `is_wayland` opts into Rune's Wayland 4-corner CSD rounding.
 #[cfg_attr(
-    not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, feature = "test-hooks", desktop_unix)),
     allow(dead_code)
 )]
 #[doc(hidden)] pub fn uses_wayland_csd_corners(
@@ -444,7 +444,7 @@ static CACHED_FALLBACK_LAYOUT: crate::platform::preferences::CachedPref<ButtonLa
 /// Whether a Wayland window uses Rune's own client-side frame (either default system CSD or
 /// custom `App::titlebar` own-frame, never borderless), so its surface keeps alpha for
 /// `csd_corners` 4-corner rounding.
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(desktop_unix)]
 #[doc(hidden)] pub fn wayland_uses_csd_corners(
     window: &winit::window::Window,
     titlebar: Option<crate::Titlebar>,
@@ -468,7 +468,7 @@ static CACHED_FALLBACK_LAYOUT: crate::platform::preferences::CachedPref<ButtonLa
 /// - Otherwise Wayland checks `rune-window`'s live `zxdg_decoration_manager_v1` global (true when
 ///   absent, as on GNOME — both for `App::titlebar` overlays and default system CSD headerbars)
 ///   and X11 keeps the native frame.
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(desktop_unix)]
 #[doc(hidden)] pub fn choose(
     event_loop: &winit::event_loop::ActiveEventLoop,
     titlebar: Option<crate::Titlebar>,
@@ -479,7 +479,7 @@ static CACHED_FALLBACK_LAYOUT: crate::platform::preferences::CachedPref<ButtonLa
 /// Returns `(own_frame, forced_native)` for a newly created Linux/BSD window, reading
 /// `RUNE_LINUX_FRAME` once so both flags always agree (`forced_native` is `true` only when
 /// `RUNE_LINUX_FRAME=0` explicitly pinned native decorations).
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(desktop_unix)]
 #[doc(hidden)] pub fn choose_frame(
     event_loop: &winit::event_loop::ActiveEventLoop,
     titlebar: Option<crate::Titlebar>,
@@ -515,7 +515,7 @@ static CACHED_FALLBACK_LAYOUT: crate::platform::preferences::CachedPref<ButtonLa
 
 /// Whether this session's Wayland compositor has no exterior grab borders in
 /// `DecorationMode::Server`, cached once from `NIRI_SOCKET` and `XDG_CURRENT_DESKTOP`.
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(desktop_unix)]
 #[doc(hidden)] pub fn no_grab_compositor() -> bool {
     static DETECTED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *DETECTED.get_or_init(|| {

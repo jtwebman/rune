@@ -43,7 +43,7 @@ pub const fn cdylib_extension() -> &'static str {
     {
         "dll"
     }
-    #[cfg(any(target_os = "macos", target_os = "ios"))]
+    #[cfg(apple)]
     {
         "dylib"
     }

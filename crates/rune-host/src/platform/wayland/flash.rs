@@ -44,7 +44,7 @@ const MAX_FALLBACK_WAIT: Duration = Duration::from_secs(365 * 24 * 60 * 60);
 #[cfg_attr(
     not(any(
         test, feature = "test-hooks",
-        all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))
+        desktop_unix
     )),
     allow(dead_code)
 )]
@@ -57,7 +57,7 @@ const MAX_FALLBACK_WAIT: Duration = Duration::from_secs(365 * 24 * 60 * 60);
 /// Wire seam for sending `wl_display.get_registry` followed by `wl_display.sync` and a
 /// non-blocking flush so request order and fatal-flush teardown are tested deterministically.
 #[cfg_attr(
-    not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, feature = "test-hooks", desktop_unix)),
     allow(dead_code)
 )]
 #[doc(hidden)] pub trait RegistryWire {
@@ -74,7 +74,7 @@ const MAX_FALLBACK_WAIT: Duration = Duration::from_secs(365 * 24 * 60 * 60);
 /// Returns `true` when `wl_callback.done` is awaited, or `false` after cleaning up both proxies
 /// if flushing hit a fatal connection error.
 #[cfg_attr(
-    not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, feature = "test-hooks", desktop_unix)),
     allow(dead_code)
 )]
 #[doc(hidden)] pub fn begin_registry_discovery(wire: &mut impl RegistryWire) -> bool {
@@ -99,7 +99,7 @@ const MAX_FALLBACK_WAIT: Duration = Duration::from_secs(365 * 24 * 60 * 60);
 #[cfg_attr(
     not(any(
         test, feature = "test-hooks",
-        all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))
+        desktop_unix
     )),
     allow(dead_code)
 )]
@@ -118,7 +118,7 @@ const MAX_FALLBACK_WAIT: Duration = Duration::from_secs(365 * 24 * 60 * 60);
 #[cfg_attr(
     not(any(
         test, feature = "test-hooks",
-        all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))
+        desktop_unix
     )),
     allow(dead_code)
 )]
@@ -142,7 +142,7 @@ const MAX_FALLBACK_WAIT: Duration = Duration::from_secs(365 * 24 * 60 * 60);
 #[cfg_attr(
     not(any(
         test, feature = "test-hooks",
-        all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))
+        desktop_unix
     )),
     allow(dead_code)
 )]
@@ -156,7 +156,7 @@ const MAX_FALLBACK_WAIT: Duration = Duration::from_secs(365 * 24 * 60 * 60);
 #[cfg_attr(
     not(any(
         test, feature = "test-hooks",
-        all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))
+        desktop_unix
     )),
     allow(dead_code)
 )]
@@ -175,7 +175,7 @@ impl CloseDefer {
     }
 
     #[cfg_attr(
-        not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))),
+        not(desktop_unix),
         allow(dead_code)
     )]
     #[doc(hidden)] pub fn clear(&mut self) {
@@ -189,7 +189,7 @@ impl CloseDefer {
 #[cfg_attr(
     not(any(
         test, feature = "test-hooks",
-        all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))
+        desktop_unix
     )),
     allow(dead_code)
 )]
@@ -203,7 +203,7 @@ impl CloseDefer {
 #[cfg_attr(
     not(any(
         test, feature = "test-hooks",
-        all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))
+        desktop_unix
     )),
     allow(dead_code)
 )]
@@ -237,7 +237,7 @@ impl QuitDefer {
 }
 
 /// How `Windows` asks each host to reconcile its Wayland `flash(true)` wait during cleanup or quit.
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(desktop_unix)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[doc(hidden)] pub enum FlashReconcile {
     /// Flush any deferred programmatic close whose wait already ended (completed, timed out,
@@ -254,7 +254,7 @@ impl QuitDefer {
 #[cfg_attr(
     not(any(
         test, feature = "test-hooks",
-        all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))
+        desktop_unix
     )),
     allow(dead_code)
 )]
@@ -276,7 +276,7 @@ impl QuitDefer {
 #[cfg_attr(
     not(any(
         test, feature = "test-hooks",
-        all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))
+        desktop_unix
     )),
     allow(dead_code)
 )]
@@ -298,7 +298,7 @@ impl QuitDefer {
 #[cfg_attr(
     not(any(
         test, feature = "test-hooks",
-        all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))
+        desktop_unix
     )),
     allow(dead_code)
 )]
@@ -325,7 +325,7 @@ impl QuitDefer {
 
 #[cfg(any(
     all(any(test, feature = "test-hooks"), not(target_arch = "wasm32")),
-    all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))
+    desktop_unix
 ))]
 mod ui_thread {
     use std::cell::Cell;
@@ -381,7 +381,7 @@ mod ui_thread {
 
     /// Returns `true` when the caller should skip exiting right now because a Wayland window holds
     /// a blocking `flash(true)` wait and the quit has been queued for `Windows::cleanup`.
-    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(dead_code))]
+    #[cfg_attr(not(desktop_unix), allow(dead_code))]
     #[doc(hidden)] pub fn is_session_end_reason() -> bool {
         crate::quit::quit_request_asking()
             .map(|(reason, _, _)| reason)
@@ -391,7 +391,7 @@ mod ui_thread {
 
     /// Queues `after` and returns `true` if programmatic quit must defer for an active Wayland
     /// `flash(true)` wait on the current event loop.
-    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(dead_code))]
+    #[cfg_attr(not(desktop_unix), allow(dead_code))]
     #[doc(hidden)] pub fn try_defer_quit(
         wayland: bool,
         caller_gpu_loss_failed: bool,
@@ -418,19 +418,19 @@ mod ui_thread {
 
 #[cfg(any(
     all(any(test, feature = "test-hooks"), not(target_arch = "wasm32")),
-    all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))
+    desktop_unix
 ))]
 #[doc(hidden)] pub use ui_thread::{
     any_blocking, has_deferred_quit, has_queued_quit, reset_thread_state, set_any_blocking,
     set_deferred_quit_active, take_queued_quit,
 };
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(desktop_unix)]
 #[doc(hidden)] pub use ui_thread::{is_session_end_reason, try_defer_quit};
 #[cfg(all(any(test, feature = "test-hooks"), not(target_arch = "wasm32")))]
 #[doc(hidden)] pub use ui_thread::queue_deferred_quit;
 
 /// Reports whether winit's shared Wayland display connection already recorded a fatal error.
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(desktop_unix)]
 #[doc(hidden)] pub fn has_display_error(event_loop: &winit::event_loop::ActiveEventLoop) -> bool {
     winit::raw_window_handle::HasDisplayHandle::display_handle(event_loop)
         .ok()

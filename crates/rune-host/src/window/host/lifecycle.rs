@@ -253,7 +253,7 @@ impl Host {
         crate::window::spec::limits::apply_to_options(limits, &mut self.options);
         let next = self.options.size_limits(self.geometry.min_size);
         let Some(w) = &mut self.win else { return };
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(desktop_unix)]
         if w.native.float_on_open.is_locked() {
             // Keep the fixed opening limits until `float_on_open::release` runs after the
             // mapping frame callback; release reads the updated `self.options` limits.
@@ -275,7 +275,7 @@ impl Host {
                 }
             }
         }
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(desktop_unix)]
         if self.wayland {
             // Ensure the pending `xdg_toplevel` size-limit state commits even while idle.
             w.presented = None;
@@ -296,11 +296,11 @@ impl Host {
         } else if let Some(r) = ratio {
             w.native.aspect_ratio = crate::platform::win32::AspectRatio::install(&w.window, r);
         }
-        #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+        #[cfg(all(desktop_unix, feature = "x11"))]
         if !self.wayland {
             crate::platform::x11::aspect_ratio::set_aspect_ratio(&w.window, ratio);
         }
-        #[cfg(not(any(target_os = "macos", target_os = "windows", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))))]
+        #[cfg(not(any(target_os = "macos", target_os = "windows", all(desktop_unix, feature = "x11"))))]
         let _ = w;
     }
 
@@ -447,7 +447,7 @@ impl Host {
 
     #[doc(hidden)] pub fn shell_with_native_dialogs(&mut self, event_loop: &ActiveEventLoop, native_dialogs: bool) {
         let _guard = (!native_dialogs).then(crate::compose::suppress_offscreen_dialogs);
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(desktop_unix)]
         if native_dialogs { self.flush_deferred_open_urls(Some(event_loop)); }
         self.apply_gpu_resource_requests();
         self.apply_tx_macos_document();
@@ -507,7 +507,7 @@ impl Host {
                     }
                 }
             }
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(desktop_unix)]
             if self.deferred_flash_close.is_pending() || crate::platform::wayland::flash::has_deferred_quit() {
                 return;
             }
@@ -591,7 +591,7 @@ impl Host {
             let _ = hold::step(&mut self.frame_hold, FrameHoldEvent::Reset);
             self.secure_input.set(false);
             l.stop_pacing();
-            #[cfg(any(target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+            #[cfg(any(target_os = "windows", desktop_unix))]
             let _ = l.native.poll_pace.step(crate::window::poll_pace::PollPaceEvent::Reset);
             self.idle = true;
             self.app.set_live_visible(live);

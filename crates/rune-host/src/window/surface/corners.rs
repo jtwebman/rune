@@ -18,9 +18,9 @@ impl Host {
     /// (`window/host/create.rs`), and is still opaque to Rune: its clear colour, its root fill and its
     /// device are an opaque window's, and only those corner pixels are transparent (`winit` keeps
     /// the rest of the window an opaque region).
-    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(unused_variables))]
+    #[cfg_attr(not(desktop_unix), allow(unused_variables))]
     #[doc(hidden)] pub fn client_frame(&self, window: &winit::window::Window) -> bool {
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(desktop_unix)]
         if self.wayland {
             let uses_csd = crate::titlebar::linux::wayland_uses_csd_corners(
                 window,
@@ -39,7 +39,7 @@ impl Host {
     /// Whether this window is decorated at all on Wayland, and so may have a client-side frame:
     /// what the surface is asked for, without asking winit which decorations the compositor
     /// settled on (`client_frame`).
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(desktop_unix)]
     #[doc(hidden)] pub fn rounds_corners(&self) -> bool {
         self.wayland && !self.options.borderless
     }
@@ -50,11 +50,11 @@ impl Host {
     /// returning so opaque-region and behind-window blur updates never observe a stale `0.0`
     /// radius across maximize -> restore transitions prior to the next draw.
     #[cfg_attr(
-        not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))),
+        not(desktop_unix),
         allow(dead_code, unused_variables)
     )]
     #[doc(hidden)] pub fn sync_corner_radius_points(&self, window: &Win) -> f32 {
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(desktop_unix)]
         {
             let wm = self.app.rt().window_manager_state();
             let tiled = wm.tiled_edges.unwrap_or_default();
@@ -83,7 +83,7 @@ impl Host {
             }
             radius
         }
-        #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+        #[cfg(not(desktop_unix))]
         0.
     }
 
@@ -92,11 +92,11 @@ impl Host {
     /// such frame draws it, and when its surface can't composite translucent pixels: the content
     /// then paints as it always did, square to its edges.
     #[cfg_attr(
-        not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))),
+        not(desktop_unix),
         allow(unused_variables)
     )]
     #[doc(hidden)] pub fn corner_radius(&self, window: &Win) -> f32 {
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(desktop_unix)]
         {
             let radius = self.sync_corner_radius_points(window);
             if radius > 0. {
@@ -112,7 +112,7 @@ impl Host {
 /// `Auto` resolves to `OPAQUE` when a window opened before its initial configure assuming server
 /// decorations.
 #[cfg_attr(
-    not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, feature = "test-hooks", desktop_unix)),
     allow(dead_code)
 )]
 #[doc(hidden)] pub const fn surface_has_csd_alpha(alpha_mode: rune_gpu::CompositeAlphaMode) -> bool {
@@ -122,7 +122,7 @@ impl Host {
 /// Computes the live logical Wayland CSD 4-corner radius (in window points) from current window
 /// state without reading any previously stored value on `winit`.
 #[cfg_attr(
-    not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, feature = "test-hooks", desktop_unix)),
     allow(dead_code)
 )]
 #[doc(hidden)] pub fn live_csd_corner_radius_points(
@@ -144,7 +144,7 @@ impl Host {
 /// Converts a Wayland client-side frame's bottom corner radius (in logical window points) to
 /// device pixels. The frame draws at the window's backing scale, unaffected by `Cx::zoom`.
 #[cfg_attr(
-    not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, feature = "test-hooks", desktop_unix)),
     allow(dead_code)
 )]
 #[doc(hidden)] pub fn radius_in_device_pixels(radius_points: f32, rt: &crate::runtime::RuntimeCore) -> f32 {

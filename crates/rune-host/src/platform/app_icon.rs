@@ -2,7 +2,7 @@
 //! windows' and the taskbar's on Windows, its windows' on Linux), so an app needs no platform glue
 //! of its own.
 
-#[cfg(any(target_os = "macos", target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+#[cfg(any(target_os = "macos", target_os = "windows", desktop_unix))]
 use std::sync::Mutex;
 
 /// What the app's icon is: the bundle's (or executable's) own, one image, or a light/dark pair
@@ -140,7 +140,7 @@ pub fn set_app_icon_choice(icon: AppIcon) -> Result<(), String> {
         }
         notify_changed();
     }
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(desktop_unix)]
     {
         match icon {
             AppIcon::Bundle => {
@@ -169,7 +169,7 @@ pub fn set_app_icon_choice(icon: AppIcon) -> Result<(), String> {
         }
         notify_changed();
     }
-    #[cfg(not(any(target_os = "macos", target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))))]
+    #[cfg(not(any(target_os = "macos", target_os = "windows", desktop_unix)))]
     let _ = icon;
     #[allow(unreachable_code)]
     Ok(())
@@ -178,7 +178,7 @@ pub fn set_app_icon_choice(icon: AppIcon) -> Result<(), String> {
 /// Decodes app-icon bytes into straight-alpha sRGB RGBA8 directly through `rune_image` (PNG via
 /// `png_rgba8` at native dimensions; other enabled raster formats such as JPEG via
 /// `raster_rgba_cover` at 256×256).
-#[cfg(all(feature = "png", any(target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))))]
+#[cfg(all(feature = "png", any(target_os = "windows", desktop_unix)))]
 fn decode_icon_rgba(bytes: &[u8]) -> Result<(u32, u32, Vec<u8>), String> {
     if bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
         let img = crate::image::png_rgba8(bytes).map_err(|e| icon_err(&e))?;
@@ -192,7 +192,7 @@ fn decode_icon_rgba(bytes: &[u8]) -> Result<(u32, u32, Vec<u8>), String> {
 }
 
 /// `set_app_icon_choice`'s decode error, built off the hot path only when the bytes don't decode.
-#[cfg(all(feature = "png", any(target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))))]
+#[cfg(all(feature = "png", any(target_os = "windows", desktop_unix)))]
 #[cold]
 #[inline(never)]
 fn icon_err(e: &dyn std::fmt::Display) -> String {
@@ -212,18 +212,18 @@ pub fn set_app_icon_resource(id: u16) {
     notify_changed();
 }
 
-#[cfg(any(target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+#[cfg(any(target_os = "windows", desktop_unix))]
 type IconWaker = std::sync::Arc<dyn Fn() + Send + Sync>;
 
-#[cfg(any(target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+#[cfg(any(target_os = "windows", desktop_unix))]
 static WAKER: Mutex<Option<IconWaker>> = Mutex::new(None);
 
 /// Clears the installed app-icon event-loop waker when the native loop exits.
-#[cfg(any(target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+#[cfg(any(target_os = "windows", desktop_unix))]
 #[doc(hidden)]
 pub struct WakerGuard(());
 
-#[cfg(any(target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+#[cfg(any(target_os = "windows", desktop_unix))]
 impl Drop for WakerGuard {
     fn drop(&mut self) {
         let prev = WAKER.lock().unwrap_or_else(|e| e.into_inner()).take();
@@ -233,7 +233,7 @@ impl Drop for WakerGuard {
 
 /// Registers the native event-loop waker notified after `set_app_icon`, `set_app_icon_choice`, or
 /// `set_app_icon_resource` stores a new icon so already-open windows pick it up.
-#[cfg(any(target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+#[cfg(any(target_os = "windows", desktop_unix))]
 #[doc(hidden)]
 pub fn install_waker(waker: IconWaker) -> WakerGuard {
     let prev = WAKER.lock().unwrap_or_else(|e| e.into_inner()).replace(waker);
@@ -241,7 +241,7 @@ pub fn install_waker(waker: IconWaker) -> WakerGuard {
     WakerGuard(())
 }
 
-#[cfg(any(target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+#[cfg(any(target_os = "windows", desktop_unix))]
 fn notify_changed() {
     let waker = WAKER.lock().unwrap_or_else(|e| e.into_inner()).clone();
     if let Some(wake) = waker {
@@ -312,10 +312,10 @@ fn current_windows_icons() -> Option<(Option<winit::window::Icon>, Option<winit:
 }
 
 /// Linux: the icon's square RGBA pixels, `LINUX_SIZE` on a side.
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(desktop_unix)]
 #[doc(hidden)] pub static LINUX: Mutex<Option<Vec<u8>>> = Mutex::new(None);
 /// Linux: one size serves both protocols; the compositor or window manager scales it down.
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(desktop_unix)]
 #[doc(hidden)] pub const LINUX_SIZE: u32 = 256;
 
 #[cfg(all(feature = "png", unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
@@ -323,7 +323,7 @@ fn linux_pixels(w: u32, h: u32, rgba: &[u8]) -> Vec<u8> {
     resize::resize_icon_rgba(w, h, rgba, LINUX_SIZE, LINUX_SIZE)
 }
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(desktop_unix)]
 fn current_linux_icon() -> Option<winit::window::Icon> {
     let rgba = LINUX.lock().unwrap_or_else(|e| e.into_inner()).clone()?;
     winit::window::Icon::from_rgba(rgba, LINUX_SIZE, LINUX_SIZE).ok()
@@ -331,7 +331,7 @@ fn current_linux_icon() -> Option<winit::window::Icon> {
 
 /// Linux: `attrs` with the app's icon, once `set_app_icon` has one. winit sends it as
 /// `xdg-toplevel-icon-v1` on Wayland (before the window's first commit) and `_NET_WM_ICON` on X11.
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(desktop_unix)]
 #[doc(hidden)] pub fn with_icon(attrs: winit::window::WindowAttributes) -> winit::window::WindowAttributes {
     match current_linux_icon() {
         None => attrs,
@@ -341,7 +341,7 @@ fn current_linux_icon() -> Option<winit::window::Icon> {
 
 /// Linux: applies the current app icon (or clears it for `AppIcon::Bundle`) to an already-open
 /// window.
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(desktop_unix)]
 #[doc(hidden)] pub fn apply_to_window(window: &winit::window::Window) {
     window.set_window_icon(current_linux_icon());
 }

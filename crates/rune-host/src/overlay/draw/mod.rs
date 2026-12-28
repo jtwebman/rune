@@ -20,10 +20,10 @@ pub(crate) use damage::{
 #[doc(hidden)] pub use present::{CoveredCommitGate, covered_commit_gate};
 #[cfg(any(test, feature = "test-hooks"))]
 #[doc(hidden)] pub use work::overlay_requires_whole_frame;
-#[cfg(any(test, feature = "test-hooks", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")))))]
+#[cfg(any(test, feature = "test-hooks", desktop_unix))]
 #[doc(hidden)] pub use present::present_mode_commits_without_frame_callback;
 
-#[cfg(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+#[cfg(any(test, feature = "test-hooks", desktop_unix))]
 use warm::{deliver_layer_ime, sync_layer_ime};
 #[cfg(any(test, feature = "test-hooks"))]
 use warm::layer_resize_scale;
@@ -105,12 +105,12 @@ impl OverlayCore {
     /// connection so nothing queues for the first show.
     fn drain_hidden(&mut self, app: &mut dyn OverlayApp) {
         self.poll_pending_layer(app);
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(desktop_unix)]
         {
             self.sync_layer_drop_interest(app.rt());
             let closed = match self.surface.live_mut().map(|l| &mut l.backing) {
                 Some(Backing::Layer(layer)) => layer.drain().map(|kind| (kind, layer.close_reason().map(str::to_owned))),
-                #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+                #[cfg(all(desktop_unix, feature = "x11"))]
                 Some(Backing::Xwayland(surface)) => {
                     surface.drain();
                     None
@@ -133,7 +133,7 @@ impl OverlayCore {
     }
 
     /// One input event a layer or XWayland surface read on its own connection.
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(desktop_unix)]
     #[doc(hidden)] pub fn surface_input(&mut self, app: &mut dyn OverlayApp, input: crate::platform::layer_shell::Input) {
         use crate::platform::layer_shell::Input;
         let _input = (!matches!(input, Input::Focus(_) | Input::EnteredKeys(_) | Input::ClearEnteredKeys(_))
@@ -320,7 +320,7 @@ impl OverlayCore {
 
     /// Publishes whether keyboard focus is inside a secure field to a live or pending Wayland
     /// layer surface so its exclusive-keyboard stall watchdog never releases keys mid-password.
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(desktop_unix)]
     #[doc(hidden)] pub fn sync_layer_secure_focus(&mut self, rt: &RuntimeCore) {
         let secure = rt.has_secure_focus();
         match self.surface.live_mut() {
@@ -334,7 +334,7 @@ impl OverlayCore {
     }
 
     /// Snapshot key gating `RuntimeCore::drop_target_kinds()` scans for a Wayland layer surface.
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(desktop_unix)]
     #[doc(hidden)] pub fn layer_drop_sync_key(
         rt: &RuntimeCore,
     ) -> crate::platform::wayland::drop::binding::SyncKey {
@@ -347,7 +347,7 @@ impl OverlayCore {
     }
 
     /// Computes incoming `DropInterest` for a Wayland layer surface from `rt`'s live view tree.
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(desktop_unix)]
     #[doc(hidden)] pub fn layer_drop_interest(
         rt: &RuntimeCore,
     ) -> crate::platform::wayland::drop::types::DropInterest {
@@ -357,7 +357,7 @@ impl OverlayCore {
 
     /// Syncs the overlay's computed `DropInterest` to its live or pending Wayland layer surface
     /// whenever `SyncKey` changes (zero tree scans on steady frames).
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(desktop_unix)]
     #[doc(hidden)] pub fn sync_layer_drop_interest(&mut self, rt: &RuntimeCore) {
         if self.active_layer().is_none() {
             self.layer_drop_sync = None;
@@ -388,14 +388,14 @@ impl OverlayCore {
                 crate::input::host_events::sync_ime(window, app.rt_mut(), &mut self.ime, focused);
                 false
             }
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(desktop_unix)]
             Backing::Layer(layer) => {
                 layer.set_secure_focus(app.rt().has_secure_focus());
                 let focused = layer.has_keyboard_focus();
                 let compose_active = layer.has_pending_compose();
                 sync_layer_ime(app.rt_mut(), &mut self.ime, focused, compose_active, |step| layer.sync_ime(step))
             }
-            #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+            #[cfg(all(desktop_unix, feature = "x11"))]
             Backing::Xwayland(_) => false,
         }
     }
@@ -468,11 +468,11 @@ impl OverlayCore {
 
     /// A timer frame that would draw what's on screen: what a drawn frame does besides drawing.
     fn unchanged_frame(&mut self, app: &mut dyn OverlayApp) -> bool {
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(desktop_unix)]
         {
             self.unchanged_frame_with_commit(app, false, Self::commit_live_layer_geometry_only)
         }
-        #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+        #[cfg(not(desktop_unix))]
         {
             self.unchanged_frame_with_commit(app, false, |_| {})
         }

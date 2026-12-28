@@ -16,7 +16,7 @@
 
 #![allow(unsafe_code)]
 
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(apple)]
 mod apple;
 
 #[cfg(any(
@@ -274,17 +274,17 @@ fn platform_is_cached() -> bool {
 
 // ── Apple (macOS & iOS) ───────────────────────────────────────────────────────────────────────────
 
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(apple)]
 fn platform_current() -> HourCycle {
     apple::current()
 }
 
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(apple)]
 fn platform_cached() -> HourCycle {
     apple::cached()
 }
 
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(apple)]
 fn platform_is_cached() -> bool {
     apple::is_cached()
 }

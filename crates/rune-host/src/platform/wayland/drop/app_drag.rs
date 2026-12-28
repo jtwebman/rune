@@ -9,7 +9,7 @@
 //! the typed [`crate::DragPayload`] remains solely in the UI-thread `APP_DRAG` slot.
 
 #![cfg_attr(
-    not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))),
+    not(desktop_unix),
     allow(dead_code)
 )]
 
