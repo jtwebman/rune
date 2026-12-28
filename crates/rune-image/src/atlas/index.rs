@@ -55,6 +55,23 @@ impl ImageAtlas {
         }
     }
 
+    /// Forgets which rows of each page changed, once a presenter other than the GPU renderer has
+    /// copied them from [`ImagePage::data`](super::ImagePage::data) into textures of its own.
+    ///
+    /// Between two calls `ImagePage::dirty` covers every row whose texels changed, and the whole
+    /// page after it was resized, repacked or started over. A page that is new, or reuses the
+    /// place of an old one, has a new `page_id`, and may be dirty only where images are.
+    ///
+    /// What a GPU renderer goes by (the full-upload flag, writes waiting for a texture, the queue
+    /// of dirty pages) stays: its textures haven't been given anything.
+    pub fn clear_dirty_rows(&mut self) {
+        for page in &mut self.pages {
+            page.dirty = None;
+            page.dirty_rects.clear();
+            page.dirty_overflow = false;
+        }
+    }
+
     /// Total slot-table scan visits performed on this atlas (test hook for O(visible) assertions).
     #[cfg(any(test, feature = "test-hooks"))]
     #[doc(hidden)]
@@ -263,3 +280,7 @@ impl ImageAtlas {
         self.budget_pages_dirty = true;
     }
 }
+
+#[cfg(test)]
+#[path = "dirty_rows_tests.rs"]
+mod tests;

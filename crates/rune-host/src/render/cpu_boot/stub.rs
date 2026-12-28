@@ -320,6 +320,53 @@ impl<'a> Scene<'a> {
     }
 }
 
+/// One frame for a [`FramePresenter`] when `cpu-boot` is disabled.
+pub struct PresentFrame<'a> {
+    pub scene: &'a Scene<'a>,
+    pub instances: &'a [Instance],
+    pub spatial_nodes: &'a [SpatialNode],
+    pub atlas: &'a Atlas,
+    pub images: &'a ImageAtlas,
+    pub size: (u32, u32),
+    pub clear: [f32; 4],
+    pub fade_stops: [f32; 2],
+    pub srgb_blend: bool,
+}
+
+/// Frame presenter trait stub when `cpu-boot` is disabled.
+#[allow(unsafe_code)]
+pub trait FramePresenter {
+    /// # Safety
+    /// `window` must be live, with nothing else connected to it, until [`detach`](Self::detach)
+    /// returns or the presenter is dropped.
+    unsafe fn attach(
+        &mut self,
+        window: *mut std::ffi::c_void,
+        size: (u32, u32),
+        transparent: bool,
+    ) -> Result<(), String>;
+
+    fn resize(&mut self, size: (u32, u32));
+
+    fn detach(&mut self);
+
+    fn present(&mut self, frame: &PresentFrame<'_>) -> Result<bool, String>;
+
+    fn trim(&mut self) {}
+}
+
+pub type PresenterFactory = fn() -> Box<dyn FramePresenter>;
+
+/// Always `false` when `cpu-boot` is disabled: no host takes a presenter without it.
+pub fn install_presenter(_factory: PresenterFactory) -> bool {
+    false
+}
+
+/// Always `None` when `cpu-boot` is disabled.
+pub fn new_presenter() -> Option<Box<dyn FramePresenter>> {
+    None
+}
+
 /// Always reports [`NeedsGpu::Target`] when `cpu-boot` is disabled.
 pub fn paint(
     _scene: &Scene<'_>,

@@ -40,8 +40,9 @@ pub use rune_cpu_boot::record;
 #[cfg(feature = "cpu-boot")]
 pub use rune_cpu_boot::{
     CpuBackdrop, CpuEffectHook, CpuEffectSite, CpuEffectTarget, CpuPixelFormat, Drift, FillReport,
-    Image, Painted, Pixels, Report, Scene, Target, attach_text, drift, drift_wanted, fill_masks,
-    last_drift, paint, paint_with,
+    FramePresenter, Image, Painted, Pixels, PresentFrame, PresenterFactory, Report, Scene, Target,
+    attach_text, drift, drift_wanted, fill_masks, install_presenter, last_drift, new_presenter,
+    paint, paint_with,
 };
 
 /// Retained-buffer CPU painter backed by [`rune_cpu_boot::CpuPainter`].
@@ -110,8 +111,9 @@ impl std::ops::DerefMut for CpuPainter {
 #[allow(unused_imports)]
 pub use stub::{
     CpuBackdrop, CpuEffectHook, CpuEffectSite, CpuEffectTarget, CpuPainter, CpuPixelFormat, Drift,
-    FillReport, Image, Painted, Pixels, Scene, attach_text, drift, drift_wanted, fill_masks,
-    last_drift, paint, paint_with, record,
+    FillReport, FramePresenter, Image, Painted, Pixels, PresentFrame, PresenterFactory, Scene,
+    attach_text, drift, drift_wanted, fill_masks, install_presenter, last_drift, new_presenter,
+    paint, paint_with, record,
 };
 #[cfg(not(feature = "cpu-boot"))]
 #[allow(unused_imports)]
