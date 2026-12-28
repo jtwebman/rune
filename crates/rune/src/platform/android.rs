@@ -116,6 +116,8 @@ mod stack_tests;
 #[cfg(any(target_os = "android", test))]
 pub(crate) mod surface;
 pub(crate) mod touch;
+#[cfg(target_os = "android")]
+pub mod video_layer;
 #[cfg(test)]
 mod touch_latency_tests;
 #[cfg(test)]
