@@ -75,7 +75,7 @@ impl FrameHost for WindowFrame<'_> {
         let gate_now = crate::time::now();
         #[cfg(any(
             target_os = "windows",
-            all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")),
+            all(unix, not(target_vendor = "apple"), not(target_os = "android")),
         ))]
         {
             self.state.gate_now = Some(gate_now);

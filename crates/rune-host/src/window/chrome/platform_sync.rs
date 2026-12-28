@@ -91,7 +91,7 @@ fn sync_platform_core_inner(l: &mut Win, rt: &mut RuntimeCore, secure_input: &mu
             }
         }
     }
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     {
         let publish = should_publish_drop_feedback(rt.files_held());
         if l.native.drop_target.is_some() {
@@ -137,7 +137,7 @@ pub fn should_publish_drop_feedback(files_held: bool) -> bool {
 
 /// Maps runtime [`DropFeedback`] to the X11 XDND action atom reported in `XdndStatus` and
 /// `XdndFinished` (`None` when the target rejects the drag).
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"), feature = "x11"))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android"), feature = "x11"))]
 #[inline]
 pub(crate) fn x11_dnd_action_from_feedback(
     fb: &crate::el::DropFeedback,
@@ -160,7 +160,7 @@ pub(crate) fn x11_dnd_action_from_feedback(
 /// to the active Linux drop backend, or settles reads with `DropReadError::Unavailable` when no
 /// MIME-offer backend is active. Returns `true` if a synchronous error reply was queued on `rt`.
 pub(crate) fn flush_drop_offer_requests(l: &Win, rt: &mut RuntimeCore) -> bool {
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     {
         if l.native.drop_target.is_some() {
             if !rt.take_drop_read_cancels().is_empty() {
@@ -197,7 +197,7 @@ pub(crate) fn flush_drop_offer_requests(l: &Win, rt: &mut RuntimeCore) -> bool {
             return false;
         }
     }
-    #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+    #[cfg(not(all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
     let _ = l;
     let _ = rt.take_drop_read_cancels();
     let mut queued = false;
@@ -210,7 +210,7 @@ pub(crate) fn flush_drop_offer_requests(l: &Win, rt: &mut RuntimeCore) -> bool {
 
 /// Syncs whether an X11 window mounts local-file and/or `El::on_drop_offer` targets, gated on
 /// `(commit_generation, active_modal)` so steady frames never scan the tree.
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"), feature = "x11"))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android"), feature = "x11"))]
 pub(crate) fn sync_x11_dnd_interest(l: &Win, rt: &RuntimeCore) {
     let key = (rt.commit_generation(), rt.active_modal());
     if l.native.x11_dnd_interest_key.get() == Some(key) {
@@ -221,7 +221,7 @@ pub(crate) fn sync_x11_dnd_interest(l: &Win, rt: &RuntimeCore) {
     winit::platform::x11::WindowExtX11::set_x11_dnd_offer_interest(l.window.as_ref(), files, mimes);
 }
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"), feature = "x11"))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android"), feature = "x11"))]
 #[inline]
 pub(crate) fn x11_dnd_action_from_op(
     op: rune_transfer::drag_out::DragOperation,

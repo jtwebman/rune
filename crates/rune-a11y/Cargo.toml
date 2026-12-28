@@ -24,7 +24,7 @@ rune-text-types = { workspace = true }
 [target.'cfg(target_os = "macos")'.dependencies]
 rune-objc = { workspace = true, features = ["app-kit", "foundation"], optional = true }
 
-[target.'cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))'.dependencies]
+[target.'cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))'.dependencies]
 rune-dbus = { workspace = true, optional = true }
 
 [target.'cfg(target_os = "windows")'.dependencies]

@@ -90,7 +90,7 @@ impl AnyHost for Host {
         self.win.as_ref().is_some_and(|w| crate::platform::win32::in_size_move(&w.window))
     }
     fn has_live_wayland_layer(&self) -> bool {
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         return self.wayland
             && !self.gpu_loss_failed()
             && self.win.as_ref().is_some_and(|w| {
@@ -98,11 +98,11 @@ impl AnyHost for Host {
                     || w.native.wayland_present.as_ref().is_some_and(|p| p.needs_wake_on_read())
                     || w.native.activator.needs_wake_on_read()
             });
-        #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+        #[cfg(not(all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
         false
     }
     fn has_pending_platform_events(&self) -> bool {
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         return self.wayland
             && !self.gpu_loss_failed()
             && self.win.as_ref().is_some_and(|w| {
@@ -110,17 +110,17 @@ impl AnyHost for Host {
                     || w.native.wayland_present.as_ref().is_some_and(|p| p.has_pending_events())
                     || w.native.activator.has_pending_events()
             });
-        #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+        #[cfg(not(all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
         false
     }
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     fn reconcile_wayland_flash(&mut self, el: &ActiveEventLoop, mode: crate::platform::wayland::flash::FlashReconcile) -> bool { self.in_turn(|h| h.reconcile_wayland_flash_in_turn(el, mode)) }
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     fn primary_selection_lost(&mut self) {
         #[cfg(target_os = "linux")]
         self.app.rt_mut().primary_selection_lost();
     }
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     fn primary_text_wanted(&mut self, source: u64) -> bool {
         #[cfg(target_os = "linux")]
         if self.app.rt_mut().primary_text_wanted(source) {
@@ -285,11 +285,11 @@ impl AnyHost for Host {
         }
     }
     fn release_window_hook(&mut self) { self.notify_window_released(); }
-    #[cfg(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+    #[cfg(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
     fn release_wayland_surface(&mut self) {
         // Drop only `Win` (a11y, Wayland native helpers, `wgpu::Surface`, and `Arc<Window>`) in
         // protocol order while leaving `self.gpu` and `self.app` untouched for fast exit.
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         if self.wayland {
             self.idle_inhibit.release(); self.release_shortcuts_inhibit();
             self.flush_wayland_external_links(None);
@@ -342,7 +342,7 @@ impl AnyHost for Host {
     fn apply_pending(&mut self, event_loop: &ActiveEventLoop) { self.in_turn(|h| h.apply_pending_in_turn(event_loop)) }
     fn reopen(&mut self, event_loop: &ActiveEventLoop) { self.in_turn(|h| h.reopen_in_turn(event_loop)) }
     fn apply_app_color_scheme(&mut self) { self.sync_app_color_scheme(); }
-    #[cfg(any(target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+    #[cfg(any(target_os = "windows", all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
     fn apply_app_icon(&mut self) {
         if let Some(w) = &self.win { crate::platform::app_icon::apply_to_window(&w.window); }
     }

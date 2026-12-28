@@ -194,7 +194,7 @@ fn vanish_snapshot_preserves_first_placement_until_cleared() {
 
     // `Host::publish` (`set_shown(true)`) and `terminate_in_turn` (`mark_closed`) must not wipe it
     // before `on_quit` / `on_close` finish reading placement.
-    #[cfg(not(any(target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
     handle.set_shown(true);
     handle.mark_closed(None);
     assert_eq!(handle.resolve_live_placement(|| Some(exiting)), Some(full_screen));

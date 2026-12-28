@@ -204,7 +204,7 @@ impl SparePolicy {
     /// (including Intel integrated Macs on Metal) keep [`Self::INTEGRATED_GPU`] (`2 MiB` SDR cap).
     #[inline]
     pub fn for_adapter_info(info: &rune_gpu::AdapterInfo) -> Self {
-        Self::for_adapter_info_for_target(info, cfg!(any(target_os = "android", target_os = "ios")))
+        Self::for_adapter_info_for_target(info, cfg!(any(target_os = "android", target_os = "ios", target_os = "tvos")))
     }
 
     /// Pure policy selector parameterized by `is_mobile_os` so unit tests on every host OS can

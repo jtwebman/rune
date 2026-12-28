@@ -324,7 +324,7 @@ pub mod runtime {
             pub use rune_runtime::runtime::scroll::x::invalidate_windows_wheel_spi_cache;
             #[allow(unused_imports)]
             pub use rune_runtime::runtime::scroll::x::wheel_delta;
-            #[cfg(not(any(target_os = "ios", target_os = "android")))]
+            #[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
             #[allow(unused_imports)]
             pub use rune_runtime::runtime::scroll::x::wheel_delta_routed;
             #[allow(unused_imports)]

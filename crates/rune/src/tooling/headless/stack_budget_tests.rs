@@ -17,7 +17,7 @@ fn headless_types_stay_within_stack_budget() {
 }
 
 #[cfg(all(
-    not(any(target_os = "android", target_os = "ios")),
+    not(any(target_os = "android", target_os = "ios", target_os = "tvos")),
     any(debug_assertions, feature = "tooling"),
 ))]
 #[test]

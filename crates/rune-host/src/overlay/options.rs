@@ -1,9 +1,9 @@
 //! Placement and input policy for native overlays. Coordinates inside a display are points.
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 use crate::window::shell_hooks::OnMaterials;
 use crate::{Align, Cx, El, ScreenEdge};
-#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
 #[doc(hidden)] pub type OnMaterials = Box<dyn FnMut(crate::app::shell_hooks::MaterialFrame<'_>)>;
 
 #[path = "configured.rs"]
@@ -12,7 +12,7 @@ mod configured;
 #[path = "display_id.rs"]
 mod display_id;
 #[doc(hidden)] pub use display_id::DisplayIdInner;
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub use display_id::same_monitor;
 pub use display_id::{DisplayId, DisplayTarget, NativeDisplayId};
 
@@ -342,9 +342,9 @@ pub struct OverlaySpec<T: 'static> {
     #[doc(hidden)] pub on_placement: Option<fn(&mut T, ResolvedPlacement, &mut crate::Tx)>,
     #[doc(hidden)] pub on_displays: Option<fn(&mut T, &crate::DisplayEvent, &[crate::Display], &mut crate::Tx)>,
     #[doc(hidden)] pub on_active_space: Option<fn(&mut T, &mut crate::Tx)>,
-    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "android"), allow(dead_code))]
+    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"), allow(dead_code))]
     #[doc(hidden)] pub on_frame_encoded: Option<crate::frame::encoded::OnFrameEncoded>,
-    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "android"), allow(dead_code))]
+    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"), allow(dead_code))]
     #[doc(hidden)] pub on_frame_drawn: Option<crate::frame::encoded::OnFrameDrawn<T>>,
     #[doc(hidden)] pub wayland_layer: crate::overlay::wayland_layer::WaylandLayerConfig,
     #[doc(hidden)] pub wayland_surface: WaylandSurface,
@@ -480,7 +480,7 @@ pub struct OverlayCapabilities {
 impl OverlayCapabilities {
     /// A backend that places, stacks and passes clicks through as asked (every one but the
     /// Wayland toplevel fallback), with what else it reports.
-    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "android"), allow(dead_code))]
+    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"), allow(dead_code))]
     #[doc(hidden)] pub const fn placed(capture_exclusion: OverlaySupport, nonactivating_keys: OverlaySupport, global_pointer: OverlaySupport) -> Self {
         let s = OverlaySupport::Supported;
         OverlayCapabilities { capture_exclusion, nonactivating_keys, global_pointer, placement: s, always_on_top: s, click_through: s, idle_inhibit: OverlaySupport::Unsupported, shortcuts_inhibit: OverlaySupport::Unsupported, outside: OverlaySupport::Unsupported }

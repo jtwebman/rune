@@ -100,7 +100,7 @@ impl<T> Drop for PrewarmInitSlot<T> {
     #[cfg(all(any(test, feature = "test-hooks"), not(target_arch = "wasm32")))]
     fn start(&mut self);
     #[cfg(not(target_arch = "wasm32"))]
-    #[cfg_attr(any(target_os = "android", target_os = "ios"), allow(dead_code))]
+    #[cfg_attr(any(target_os = "android", target_os = "ios", target_os = "tvos"), allow(dead_code))]
     fn starter(&self) -> Box<dyn FnOnce()>;
     fn finish(self: Box<Self>) -> S;
     #[cfg(any(test, feature = "test-hooks"))]
@@ -193,7 +193,7 @@ impl<S: 'static> App<S> {
     /// Captures a main-thread starter closure that transitions an [`App::init_send`] state from
     /// `Cold` to `Running` right before `EventLoop::build()` blocks on platform startup.
     #[cfg(not(target_arch = "wasm32"))]
-    #[cfg_attr(any(target_os = "android", target_os = "ios"), allow(dead_code))]
+    #[cfg_attr(any(target_os = "android", target_os = "ios", target_os = "tvos"), allow(dead_code))]
     #[doc(hidden)] pub fn prewarm_init_starter(&self) -> Option<Box<dyn FnOnce()>> {
         match &self.init {
             AppInit::Prewarm(prewarm) => Some(prewarm.starter()),
@@ -235,11 +235,11 @@ impl<S: 'static> App<S> {
     /// Whether this app itself (ignoring attached secondary windows) opens or prewarms a native
     /// surface at launch.
     #[cfg(not(target_arch = "wasm32"))]
-    #[cfg_attr(any(target_os = "android", target_os = "ios"), allow(dead_code))]
+    #[cfg_attr(any(target_os = "android", target_os = "ios", target_os = "tvos"), allow(dead_code))]
     pub(crate) fn opens_at_launch_self(&self) -> bool {
-        #[cfg(not(any(target_os = "ios", target_os = "android")))]
+        #[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
         let has_launch_overlay = self.overlays.iter().any(|o| o.opens_at_launch());
-        #[cfg(any(target_os = "ios", target_os = "android"))]
+        #[cfg(any(target_os = "ios", target_os = "tvos", target_os = "android"))]
         let has_launch_overlay = false;
         self.open || has_launch_overlay
     }
@@ -247,7 +247,7 @@ impl<S: 'static> App<S> {
     /// Whether this app (or any secondary window / overlay registered on it) opens or prewarms a
     /// native surface at launch rather than starting completely windowless.
     #[cfg(not(target_arch = "wasm32"))]
-    #[cfg_attr(any(target_os = "android", target_os = "ios"), allow(dead_code))]
+    #[cfg_attr(any(target_os = "android", target_os = "ios", target_os = "tvos"), allow(dead_code))]
     #[doc(hidden)] pub fn opens_at_launch(&self) -> bool {
         self.opens_at_launch_self()
             || self.windows.iter().any(crate::AnyWindowSpec::opens_at_launch)
@@ -329,11 +329,11 @@ impl<S: 'static> App<S> {
         if let Err(err) = self.try_run() {
             eprintln!("rune: android host failed to start: {err}");
         }
-        #[cfg(target_os = "ios")]
+        #[cfg(any(target_os = "ios", target_os = "tvos"))]
         if let Err(err) = self.try_run() {
             eprintln!("rune: iOS host failed to start: {err}");
         }
-        #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android"), not(target_os = "ios")))]
+        #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android"), not(target_os = "ios"), not(target_os = "tvos")))]
         finish_start(self.run_start(RunScope::Process).map(|_| ()));
     }
 
@@ -355,12 +355,12 @@ impl<S: 'static> App<S> {
         android_try_run(self)
     }
 
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     pub fn try_run(self) -> Result<(), String> {
         ios_try_run(self)
     }
 
-    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android"), not(target_os = "ios")))]
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android"), not(target_os = "ios"), not(target_os = "tvos")))]
     pub fn try_run(self) -> Result<(), String> {
         self.try_run_report().map(|_| ())
     }
@@ -370,7 +370,7 @@ impl<S: 'static> App<S> {
     /// published one (`None` for windowed runs, `--help`, `--html`, or `--list-*`). Keeps
     /// [`headless_run`](fn@super::headless_run) scoped to the call and restores the previous slot on
     /// return or unwind.
-    #[cfg(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))]
+    #[cfg(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))]
     pub fn try_run_report(self) -> Result<Option<&'static HeadlessRun>, String> {
         self.try_run().map(|()| None)
     }
@@ -380,12 +380,12 @@ impl<S: 'static> App<S> {
     /// published one (`None` for windowed runs, `--help`, `--html`, or `--list-*`). Keeps
     /// [`headless_run`](fn@super::headless_run) scoped to the call and restores the previous slot on
     /// return or unwind.
-    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android"), not(target_os = "ios")))]
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android"), not(target_os = "ios"), not(target_os = "tvos")))]
     pub fn try_run_report(self) -> Result<Option<&'static HeadlessRun>, String> {
         finish_try_start_report(self.run_start(RunScope::Scoped))
     }
 
-    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android"), not(target_os = "ios")))]
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android"), not(target_os = "ios"), not(target_os = "tvos")))]
     fn run_start(mut self, scope: RunScope) -> Result<Option<&'static HeadlessRun>, StartError> {
         let (args, extra) = match self.argv.take() {
             Some(argv) => tooling_hooks::try_parse_from(argv)?,
@@ -514,7 +514,7 @@ fn android_try_run<S: 'static>(mut app: App<S>) -> Result<(), String> {
     )
 }
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 fn ios_try_run<S: 'static>(app: App<S>) -> Result<(), String> {
     crate::platform::target_hooks::ios_run(crate::platform::target_hooks::ErasedIosApp::from_app(app))
 }

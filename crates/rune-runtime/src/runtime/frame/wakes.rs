@@ -507,7 +507,7 @@ impl RuntimeCore {
     /// Schedules an immediate wake at `now_clock()` so an async host callback (such as a
     /// Wayland `open_url_then` completion) still runs via `covered_wake` if the window's
     /// `wl_surface.frame` callback stalls while covered.
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     #[doc(hidden)] pub fn wake_now(&mut self) {
         let now = self.now_clock();
         self.schedule_wakes_from(now, [std::time::Duration::ZERO]);

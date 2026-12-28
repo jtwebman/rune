@@ -17,7 +17,7 @@ pub mod tooling {
     pub(crate) mod test_png;
 }
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 #[doc(hidden)]
 #[allow(hidden_glob_reexports)]
 #[path = "../src/platform"]
@@ -325,7 +325,7 @@ pub mod overlay;
 pub mod window {
     #[allow(unused_imports, ambiguous_glob_reexports)]
     pub use rune_host::window::*;
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     #[doc(hidden)]
     #[path = "."]
     pub mod retire {

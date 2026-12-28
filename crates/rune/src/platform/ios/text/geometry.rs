@@ -425,7 +425,7 @@ pub(crate) fn character_range_at_point(
 
 // ── UIKit `UITextSelectionRect` subclass (`RuneTextSelectionRect`) ──────────────────────────
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 #[allow(unsafe_code)]
 mod uikit {
     use std::ffi::CStr;
@@ -548,5 +548,5 @@ mod uikit {
     }
 }
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 pub(super) use uikit::make_selection_rects_array;

@@ -7,7 +7,7 @@
 
 use super::*;
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "android", target_os = "ios")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos")))]
 use std::sync::OnceLock;
 
 /// Environment variable that seeds desktop preview display features when a host or test has not
@@ -342,7 +342,7 @@ fn parse_nonneg_f32(token: &str) -> Option<f32> {
 /// layouts without hardware; always `&[]` on Android, iOS, and web (where the host owns reporting).
 #[inline]
 #[doc(hidden)] pub fn default_display_features() -> &'static [DisplayFeature] {
-    #[cfg(not(any(target_arch = "wasm32", target_os = "android", target_os = "ios")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos")))]
     {
         static PREVIEW: OnceLock<Box<[DisplayFeature]>> = OnceLock::new();
         PREVIEW.get_or_init(|| {
@@ -351,7 +351,7 @@ fn parse_nonneg_f32(token: &str) -> Option<f32> {
                 .unwrap_or_else(|| Box::new([]))
         })
     }
-    #[cfg(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))]
+    #[cfg(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))]
     {
         &[]
     }

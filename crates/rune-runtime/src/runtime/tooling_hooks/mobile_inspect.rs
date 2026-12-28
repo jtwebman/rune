@@ -3,20 +3,20 @@
 
 #![forbid(unsafe_code)]
 
-#[cfg(any(target_os = "android", target_os = "ios"))]
+#[cfg(any(target_os = "android", target_os = "ios", target_os = "tvos"))]
 use std::net::SocketAddr;
 use std::sync::Arc;
-#[cfg(any(target_os = "android", target_os = "ios"))]
+#[cfg(any(target_os = "android", target_os = "ios", target_os = "tvos"))]
 use std::sync::OnceLock;
 use std::sync::atomic::AtomicU64;
 
-#[cfg(any(target_os = "android", target_os = "ios"))]
+#[cfg(any(target_os = "android", target_os = "ios", target_os = "tvos"))]
 use crate::runtime::Waker;
 use crate::runtime::{AppDriver, RuntimeCore};
-#[cfg(any(target_os = "android", target_os = "ios"))]
+#[cfg(any(target_os = "android", target_os = "ios", target_os = "tvos"))]
 use crate::time::Instant;
 
-#[cfg(any(target_os = "android", target_os = "ios"))]
+#[cfg(any(target_os = "android", target_os = "ios", target_os = "tvos"))]
 const INSPECT_TOOLING_DISABLED_ERROR: &str = "--inspect-socket requires a debug build with the default rune/json feature or the rune/tooling feature (run with --features rune/tooling)";
 
 /// Summary metadata for one live mobile window or page exposed over `--inspect-socket`.
@@ -58,7 +58,7 @@ const INSPECT_TOOLING_DISABLED_ERROR: &str = "--inspect-socket requires a debug 
 
 /// Type-erased bound mobile `--inspect-socket` coordinator backed by
 /// `tooling::inspect_socket::mobile::MobileInspectBridge`.
-#[cfg(any(target_os = "android", target_os = "ios"))]
+#[cfg(any(target_os = "android", target_os = "ios", target_os = "tvos"))]
 #[doc(hidden)] pub trait MobileInspectBridge {
     fn bound_tcp_addr(&self) -> Option<SocketAddr>;
     fn next_deadline(&self) -> Option<Instant>;
@@ -68,27 +68,27 @@ const INSPECT_TOOLING_DISABLED_ERROR: &str = "--inspect-socket requires a debug 
 }
 
 /// Owned handle to a live [`MobileInspectBridge`].
-#[cfg(any(target_os = "android", target_os = "ios"))]
+#[cfg(any(target_os = "android", target_os = "ios", target_os = "tvos"))]
 #[doc(hidden)] pub type MobileInspectBridgeHandle = Box<dyn MobileInspectBridge>;
 
 /// Non-generic callbacks supplied by `crate::tooling` for mobile `--inspect-socket` hosts.
-#[cfg(any(target_os = "android", target_os = "ios"))]
+#[cfg(any(target_os = "android", target_os = "ios", target_os = "tvos"))]
 #[doc(hidden)] pub struct MobileInspectHooks {
     #[doc(hidden)] pub resolve_endpoint:
         fn(Option<&str>, Option<&str>, Option<&str>) -> Result<Option<String>, String>,
     #[doc(hidden)] pub bind: fn(&str, Waker, Option<String>) -> Result<MobileInspectBridgeHandle, String>,
 }
 
-#[cfg(any(target_os = "android", target_os = "ios"))]
+#[cfg(any(target_os = "android", target_os = "ios", target_os = "tvos"))]
 static HOOKS: OnceLock<MobileInspectHooks> = OnceLock::new();
 
 /// Registers the mobile inspect callback table. The first registration wins.
-#[cfg(any(target_os = "android", target_os = "ios"))]
+#[cfg(any(target_os = "android", target_os = "ios", target_os = "tvos"))]
 #[doc(hidden)] pub fn register(hooks: MobileInspectHooks) {
     HOOKS.get_or_init(|| hooks);
 }
 
-#[cfg(any(target_os = "android", target_os = "ios"))]
+#[cfg(any(target_os = "android", target_os = "ios", target_os = "tvos"))]
 #[inline]
 fn get() -> Option<&'static MobileInspectHooks> {
     if let Some(hooks) = HOOKS.get() {
@@ -97,7 +97,7 @@ fn get() -> Option<&'static MobileInspectHooks> {
     register_default()
 }
 
-#[cfg(any(target_os = "android", target_os = "ios"))]
+#[cfg(any(target_os = "android", target_os = "ios", target_os = "tvos"))]
 #[cold]
 #[inline(never)]
 fn register_default() -> Option<&'static MobileInspectHooks> {
@@ -105,7 +105,7 @@ fn register_default() -> Option<&'static MobileInspectHooks> {
     HOOKS.get()
 }
 
-#[cfg(any(target_os = "android", target_os = "ios"))]
+#[cfg(any(target_os = "android", target_os = "ios", target_os = "tvos"))]
 #[inline]
 #[doc(hidden)] pub fn resolve_endpoint(
     explicit: Option<&str>,
@@ -125,7 +125,7 @@ fn register_default() -> Option<&'static MobileInspectHooks> {
     }
 }
 
-#[cfg(any(target_os = "android", target_os = "ios"))]
+#[cfg(any(target_os = "android", target_os = "ios", target_os = "tvos"))]
 #[inline]
 #[doc(hidden)] pub fn bind(
     endpoint: &str,

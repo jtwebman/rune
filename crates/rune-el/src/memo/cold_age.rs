@@ -21,9 +21,9 @@
 /// Seconds a proven-cold memo entry stays cached before the `TrimUnused` sweep drops it.
 /// Desktop keeps recently visited tabs warm for 120 s across active 30 s sweeps; `wasm32` and
 /// mobile (`ios`, `android`) keep the tighter 15 s ceiling.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub const COLD_MAX_AGE_SECS: f64 = 120.0;
-#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
 #[doc(hidden)] pub const COLD_MAX_AGE_SECS: f64 = 15.0;
 
 /// The unset stamp of a live (or never-stamped) entry.

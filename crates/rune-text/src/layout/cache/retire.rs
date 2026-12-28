@@ -26,9 +26,9 @@ pub(super) const RETIRE_CLOCK_STRIDE: usize = 16;
 pub(super) const RETIRE_MAX_BATCHES: usize = 4;
 /// Maximum queued `Paragraph` records across all retired batches before oldest batches drain
 /// synchronously as backpressure.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 pub(super) const RETIRE_HARD_CAP_RECORDS: usize = 196_608;
-#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
 pub(super) const RETIRE_HARD_CAP_RECORDS: usize = 24_576;
 /// Per-frame retirement budget during active frames (when `build()` ran).
 pub(crate) const RETIRE_ACTIVE_BUDGET: Duration = Duration::from_micros(500);

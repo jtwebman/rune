@@ -88,7 +88,7 @@ fn fcitx5_and_ibus_classification() {
     );
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[test]
 fn watch_deduplicates_and_keeps_generation_monotonic_across_shutdown() {
     let mut watch = InputSourceWatch::default();

@@ -17,10 +17,10 @@ use super::*;
     /// What the overlay's meter last published.
     #[doc(hidden)] pub stats: Arc<Mutex<crate::SurfaceStats>>,
     /// Bounded zero-allocation ring buffer of app-injected `PointerInput` events.
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     #[doc(hidden)] pub pointers: Mutex<pointer_inject::PointerQueue>,
     /// Latest physical top-left origin and backing scale for `OverlayHandle::screen_to_local`.
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     #[doc(hidden)] pub screen_transform: Mutex<Option<((i32, i32), f32)>>,
     /// Latest requested `inhibit_idle` state (`OverlayOptions::inhibit_idle` or the most recent
     /// `OverlayHandle::set_inhibit_idle`), readable immediately before the event loop applies it.
@@ -41,7 +41,7 @@ use super::*;
     #[doc(hidden)] pub pointer_insets: Mutex<[f32; 4]>,
     /// `OverlayHandle::close` was called; further calls on this handle neither queue nor wake.
     /// Live Wayland `zwlr_layer_surface_v1` popup-parent snapshot for `PopupHost::bind_overlay`.
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     #[doc(hidden)] pub wayland_layer_popup: crate::platform::layer_shell::role::LayerPopupSlot,
     #[doc(hidden)] pub closed: AtomicBool,
 }
@@ -89,7 +89,7 @@ impl SharedCore {
     }
 
     #[doc(hidden)] pub fn finish_close(&self) {
-        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
         {
             let pending = self
                 .requests
@@ -170,7 +170,7 @@ impl<T: 'static> OverlayHandle<T> {
     #[doc(hidden)] pub fn disconnected() -> Self {
         let core = Arc::new(SharedCore::default());
         core.closed.store(true, Ordering::Release);
-        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
         let _ = core.requests.lock().unwrap_or_else(std::sync::PoisonError::into_inner).tokens.close();
         Self {
             shared: Arc::new(Shared {

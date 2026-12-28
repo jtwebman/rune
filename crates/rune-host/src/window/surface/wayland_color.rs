@@ -47,7 +47,7 @@ pub(crate) fn headroom_from_luminance(lum: WaylandColorLuminance) -> Option<EdrH
     Some(EdrHeadroom::new(factor, factor, None))
 }
 
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
 fn prepare_with_caps(
     window: &winit::window::Window,
     surface: &rune_gpu::Surface<'_>,
@@ -76,7 +76,7 @@ fn prepare_with_caps(
 ///
 /// Returns `Some(transfer)` when `surface` was opted into `VK_COLOR_SPACE_PASS_THROUGH_EXT`; pass
 /// that value to [`finish_surface_color`] once configuration succeeds.
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
 pub(crate) fn prepare_surface_color(
     window: &winit::window::Window,
     surface: &rune_gpu::Surface<'_>,
@@ -94,7 +94,7 @@ pub(crate) fn prepare_surface_color(
 
 /// Claims Rune's `wp_color_management_surface_v1` after a `VK_COLOR_SPACE_PASS_THROUGH_EXT`
 /// `Surface::configure` succeeds.
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
 pub(crate) fn finish_surface_color(
     window: &winit::window::Window,
     transfer: Option<WaylandSurfaceTransfer>,
@@ -106,7 +106,7 @@ pub(crate) fn finish_surface_color(
 
 /// Wraps [`super::reblend_core`] so live `wide_color` blend switches coordinate
 /// `wp_color_management_surface_v1` ownership with the Vulkan WSI driver.
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn reblend_window_surface(
     window: &winit::window::Window,
@@ -144,13 +144,13 @@ pub(crate) fn reblend_window_surface(
 
 /// Reads verified [`EdrHeadroom`] for `window` from Wayland `wp_color_management_v1`, or `None`
 /// off Wayland or when the compositor has not reported luminance metadata.
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
 #[must_use]
 pub(crate) fn window_edr_headroom(window: &winit::window::Window) -> Option<EdrHeadroom> {
     winit::platform::wayland_color::window_color_luminance(window).and_then(headroom_from_luminance)
 }
 
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
 impl crate::window::host::Host {
     /// Wayland: forwards `wp_color_management_v1` luminance updates into `EdrWatch` and schedules
     /// a frame commit when a newly ready `wp_image_description_v1` was attached to the surface.

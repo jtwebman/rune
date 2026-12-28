@@ -15,7 +15,7 @@
 
 #![allow(unsafe_code)]
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 mod ios;
 #[cfg(any(test, feature = "test-hooks", target_os = "linux"))]
 mod linux_display;
@@ -29,7 +29,7 @@ mod linux_display;
 
 /// Converts a double-precision scale factor (Linux portal/GSettings, WinRT `TextScaleFactor`)
 /// into a sanitized `f32`.
-#[cfg_attr(not(any(test, feature = "test-hooks", target_os = "windows", target_os = "linux", target_os = "macos", target_os = "ios", target_arch = "wasm32")), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", target_os = "windows", target_os = "linux", target_vendor = "apple", target_arch = "wasm32")), allow(dead_code))]
 #[doc(hidden)] pub fn from_f64(scale: f64) -> Option<f32> {
     (scale.is_finite() && scale > 0.0).then(|| (scale as f32).clamp(MIN, MAX))
 }
@@ -67,19 +67,19 @@ mod linux_display;
 }
 
 /// Apple's default iOS Dynamic Type body font size (`UIContentSizeCategoryLarge`), in points.
-#[cfg(any(test, feature = "test-hooks", target_os = "ios"))]
+#[cfg(any(test, feature = "test-hooks", target_os = "ios", target_os = "tvos"))]
 const IOS_DEFAULT_BODY_PT: f64 = 17.0;
 
 /// Converts an iOS Dynamic Type body point size (from `UIFont.preferredFontForTextStyle:`)
 /// into a scale factor relative to the default 17 pt `Large` body size.
-#[cfg(any(test, feature = "test-hooks", target_os = "ios"))]
+#[cfg(any(test, feature = "test-hooks", target_os = "ios", target_os = "tvos"))]
 #[doc(hidden)] pub fn from_ios_body_points(points: f64) -> Option<f32> {
     from_f64(points / IOS_DEFAULT_BODY_PT)
 }
 
 /// Maps an iOS `UIContentSizeCategory` string (both raw `UICTContentSizeCategory*` values and
 /// symbolic `UIContentSizeCategory*` names) to Apple's HIG body scale relative to 17 pt `Large`.
-#[cfg(any(test, feature = "test-hooks", target_os = "ios"))]
+#[cfg(any(test, feature = "test-hooks", target_os = "ios", target_os = "tvos"))]
 #[doc(hidden)] pub fn from_ios_category(category: &str) -> Option<f32> {
     let pt: f64 = match category {
         "UICTContentSizeCategoryXS" | "UIContentSizeCategoryExtraSmall" => 14.0,
@@ -197,9 +197,9 @@ static LINUX_DISPLAY: LinuxDisplayState = LinuxDisplayState::new();
 
 #[cfg(target_os = "linux")]
 fn read_x11_xft_dpi() -> Option<f64> {
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+    #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
     { crate::platform::x11::query::xft_dpi(None) }
-    #[cfg(not(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11")))]
+    #[cfg(not(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11")))]
     { None }
 }
 
@@ -230,7 +230,7 @@ fn env_winit_x11_scale_override() -> bool {
 }
 
 /// Registers `window` to redraw whenever the OS notifies a live text-size change.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub fn follow(window: &std::sync::Arc<winit::window::Window>) {
     #[cfg(target_os = "windows")]
     win::follow(window);
@@ -242,7 +242,7 @@ fn env_winit_x11_scale_override() -> bool {
 
 /// Registers an embedded host's `Waker` on iOS so `UIContentSizeCategoryDidChangeNotification`
 /// wakes the host even without a winit window.
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 #[doc(hidden)] pub fn follow_waker(waker: crate::Waker) {
     ios::follow_waker(waker);
 }
@@ -285,17 +285,17 @@ fn platform_current() -> f32 { crate::platform::macos::text_scale::current() }
 #[cfg(target_os = "macos")]
 fn platform_cached() -> f32 { crate::platform::macos::text_scale::cached() }
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 fn platform_current() -> f32 { ios::current() }
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 fn platform_cached() -> f32 { ios::cached() }
 
-#[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "macos", target_os = "ios")))]
+#[cfg(not(any(target_os = "windows", target_os = "linux", target_vendor = "apple")))]
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 fn platform_current() -> f32 { DEFAULT }
 
-#[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "macos", target_os = "ios")))]
+#[cfg(not(any(target_os = "windows", target_os = "linux", target_vendor = "apple")))]
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 fn platform_cached() -> f32 { DEFAULT }
 

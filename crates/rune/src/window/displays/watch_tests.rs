@@ -368,7 +368,7 @@ fn display_safe_area_and_auxiliary_helpers_and_fallbacks() {
     assert_eq!(crate::window::spec::macos_appkit_rect_to_top_down_points(982.0, [f64::INFINITY, 944.0, 650.0, 38.0]), None);
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[test]
 fn diff_displays_with_geometry_detects_work_area_safe_area_and_auxiliary_changes() {
     use std::cell::RefCell;
@@ -425,7 +425,7 @@ fn diff_displays_with_geometry_detects_work_area_safe_area_and_auxiliary_changes
     crate::window::displays::reset();
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[test]
 fn active_space_watch_and_overlay_display_hooks_wire_and_deliver() {
     use std::sync::Arc;

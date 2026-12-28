@@ -439,9 +439,9 @@ impl Windows {
     /// The app was reopened: every `on_reopen` hook runs, then, unless one handled it or the
     /// app is an accessory, the default brings back a window when none shows (`reopen::target`).
     #[doc(hidden)] pub fn reopen(&mut self, event_loop: &ActiveEventLoop) {
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         let flash_quit_pending = self.deferred_flash_quit.is_pending();
-        #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+        #[cfg(not(all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
         let flash_quit_pending = false;
         if should_suppress_reopen(
             crate::quit::quitting(),

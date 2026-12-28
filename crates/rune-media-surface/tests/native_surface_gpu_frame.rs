@@ -36,7 +36,7 @@ fn public_gpu_frame_contract_matches_surface() {
     assert_eq!(FenceWaitMode::default(), FenceWaitMode::GpuOrDefer);
 }
 
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(target_vendor = "apple")]
 #[test]
 fn public_push_gpu_frame_macos() {
     use rune_media_surface::native_surface::{ColorGamut, Matrix, Transfer, macos::PixelBuffer, synthetic};

@@ -277,7 +277,7 @@ pub(crate) fn config_base(var: &impl Fn(&str) -> Option<OsString>) -> Option<Pat
     let config = config.or_else(|| var("APPDATA").filter(|v| !v.is_empty()).map(PathBuf::from));
     #[cfg(target_os = "android")]
     let config = config.or_else(|| android_files_dir().map(|f| f.join("config")));
-    #[cfg(all(not(all(target_arch = "wasm32", target_os = "unknown")), not(any(target_os = "macos", target_os = "ios", target_os = "windows", target_os = "android"))))]
+    #[cfg(all(not(all(target_arch = "wasm32", target_os = "unknown")), not(any(target_vendor = "apple", target_os = "windows", target_os = "android"))))]
     let config = config.or_else(|| xdg_config_home(var));
     config
 }
@@ -286,7 +286,7 @@ pub(crate) fn config_base(var: &impl Fn(&str) -> Option<OsString>) -> Option<Pat
 /// requires.
 #[cfg(any(feature = "json", test))]
 #[cfg_attr(
-    any(all(target_arch = "wasm32", target_os = "unknown"), target_os = "macos", target_os = "ios", target_os = "windows", target_os = "android"),
+    any(all(target_arch = "wasm32", target_os = "unknown"), target_vendor = "apple", target_os = "windows", target_os = "android"),
     allow(dead_code)
 )]
 pub(crate) fn xdg_config_home(var: &impl Fn(&str) -> Option<OsString>) -> Option<PathBuf> {
@@ -303,7 +303,7 @@ struct Place {
 impl Place {
     fn at(base: PathBuf) -> Place { Place { base, tail: None } }
     #[cfg_attr(
-        any(all(target_arch = "wasm32", target_os = "unknown"), target_os = "macos", target_os = "ios", target_os = "android"),
+        any(all(target_arch = "wasm32", target_os = "unknown"), target_vendor = "apple", target_os = "android"),
         allow(dead_code)
     )]
     fn nested(base: PathBuf, tail: &'static str) -> Place { Place { base, tail: Some(tail) } }
@@ -389,7 +389,7 @@ impl Bases {
     #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
     fn platform(_set: &dyn Fn(&str) -> Option<PathBuf>, _home: Option<PathBuf>) -> Option<Bases> { None }
 
-    #[cfg(all(not(all(target_arch = "wasm32", target_os = "unknown")), any(target_os = "macos", target_os = "ios")))]
+    #[cfg(all(not(all(target_arch = "wasm32", target_os = "unknown")), target_vendor = "apple"))]
     fn platform(_set: &dyn Fn(&str) -> Option<PathBuf>, home: Option<PathBuf>) -> Option<Bases> {
         let library = home.as_ref()?.join("Library");
         let support = library.join("Application Support");
@@ -428,7 +428,7 @@ impl Bases {
         Bases::android(files, cache, home)
     }
 
-    #[cfg(all(not(all(target_arch = "wasm32", target_os = "unknown")), not(any(target_os = "macos", target_os = "ios", target_os = "windows", target_os = "android"))))]
+    #[cfg(all(not(all(target_arch = "wasm32", target_os = "unknown")), not(any(target_vendor = "apple", target_os = "windows", target_os = "android"))))]
     fn platform(set: &dyn Fn(&str) -> Option<PathBuf>, home: Option<PathBuf>) -> Option<Bases> {
         let xdg = |k: &str, fallback: &[&str]| {
             set(k).filter(|p| p.is_absolute()).or_else(|| home.as_ref().map(|h| fallback.iter().fold(h.clone(), |p, part| p.join(part))))

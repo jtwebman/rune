@@ -546,7 +546,7 @@ impl Message {
     }
 
     /// Clones a decoded message with already-duplicated FDs for multi-subscriber signal fan-out.
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     pub(crate) fn clone_with_fds(&self, fds: Vec<OwnedFd>) -> Self {
         debug_assert_eq!(self.header.unix_fds as usize, fds.len());
         Self {

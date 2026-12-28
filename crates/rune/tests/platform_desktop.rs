@@ -40,7 +40,7 @@ pub mod platform {
         #[path = "accent/tests.rs"]
         mod tests;
     }
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     #[doc(hidden)]
     #[path = "."]
     pub mod activation {
@@ -91,7 +91,7 @@ pub mod platform {
     pub mod app_icon {
         #[allow(unused_imports, ambiguous_glob_reexports)]
         pub use rune_host::platform::app_icon::*;
-        #[cfg(any(target_os = "macos", target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+        #[cfg(any(target_os = "macos", target_os = "windows", all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
         #[allow(unused_imports)]
         use std::sync::Mutex;
         #[cfg(target_os = "macos")]
@@ -264,8 +264,7 @@ pub mod platform {
             target_arch = "wasm32",
             not(any(
             target_os = "windows",
-            target_os = "macos",
-            target_os = "ios",
+            target_vendor = "apple",
             target_os = "android",
             target_os = "linux",
             target_arch = "wasm32",
@@ -286,12 +285,12 @@ pub mod platform {
     pub mod idle_inhibit {
         #[allow(unused_imports, ambiguous_glob_reexports)]
         pub use rune_host::platform::idle_inhibit::*;
-        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
         #[allow(unused_imports)]
         use machine::{Effect, Event, State, step};
         #[path = "idle_inhibit/tests.rs"]
         mod tests;
-        #[cfg(any(target_os = "ios", test))]
+        #[cfg(any(target_os = "ios", target_os = "tvos", test))]
         #[doc(hidden)]
         #[path = "."]
         pub mod ios {
@@ -400,11 +399,11 @@ pub mod platform {
         #[path = "languages_tests.rs"]
         mod tests;
     }
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     #[doc(hidden)]
     #[path = "../../tests/facade_shim/platform_layer_shell.rs"]
     pub mod layer_shell;
-    #[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+    #[cfg(any(test, all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
     #[doc(hidden)]
     #[path = "../../tests/facade_shim/platform_layer_shell_machine.rs"]
     pub mod layer_shell_machine;
@@ -557,7 +556,7 @@ pub mod platform {
         #[path = "scroll_bars/generation_tests.rs"]
         mod generation_tests;
     }
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     #[doc(hidden)]
     #[path = "."]
     pub mod session_lock {
@@ -620,7 +619,7 @@ pub mod platform {
         #[path = "text_scale_tests.rs"]
         mod tests;
     }
-    #[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+    #[cfg(any(test, all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
     #[doc(hidden)]
     #[path = "../../tests/facade_shim/platform_wayland.rs"]
     pub mod wayland;
@@ -886,7 +885,7 @@ pub mod platform {
         #[path = "../window/win32/handover_gpu_tests.rs"]
         mod gpu_tests;
     }
-    #[cfg(any(test, all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11")))]
+    #[cfg(any(test, all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11")))]
     #[doc(hidden)]
     #[path = "../../tests/facade_shim/platform_x11.rs"]
     pub mod x11;
@@ -898,7 +897,7 @@ pub mod platform {
 pub mod window {
     #[allow(unused_imports, ambiguous_glob_reexports)]
     pub use rune_host::window::*;
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     #[doc(hidden)]
     #[path = "."]
     pub mod session_lock {
@@ -914,7 +913,7 @@ pub mod window {
         use super::shell_hooks::{self, HandleState, HubCommand, OnSessionLockEvent, SessionLockEvent};
         #[allow(unused_imports)]
         use crate::platform::session_lock_machine::{self, Effect, Event, State};
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         #[allow(unused_imports)]
         use crate::platform::session_lock::{SessionLockWire, UNLOCK_SYNC_EXIT_TIMEOUT, WireOutcome};
         #[path = "session_lock_tests.rs"]

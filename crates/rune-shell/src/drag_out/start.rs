@@ -26,13 +26,13 @@ fn register_drag_out_cold() {
             consume_macos_escape: rune_transfer::drag_out::macos::consume_escape,
             #[cfg(all(
                 unix,
-                not(any(target_os = "macos", target_os = "ios", target_os = "android")),
+                not(any(target_vendor = "apple", target_os = "android")),
                 feature = "x11"
             ))]
             pump_x11: crate::platform::x11::drag_source::pump,
             #[cfg(all(
                 unix,
-                not(any(target_os = "macos", target_os = "ios", target_os = "android")),
+                not(any(target_vendor = "apple", target_os = "android")),
                 feature = "x11"
             ))]
             shutdown_x11: crate::platform::x11::drag_source::shutdown,

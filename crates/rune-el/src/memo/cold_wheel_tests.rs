@@ -195,7 +195,7 @@ fn rebuild_all_live_skips_full_retain_with_8000_cold_entries_and_expires_at_grac
     let n_cold = ((COLD_MAX_BYTES as usize) / sample_bytes.saturating_add(16))
         .min(COLD_MAX_ENTRIES)
         .min(8000);
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     assert_eq!(
         n_cold, 8000,
         "desktop budget must retain 8,000 cold leaf memos (sample={sample_bytes})"

@@ -35,7 +35,7 @@
 mod android;
 #[cfg(any(
     all(target_os = "macos", feature = "macos-media"),
-    all(target_os = "ios", feature = "ios-media"),
+    all(any(target_os = "ios", target_os = "tvos"), feature = "ios-media"),
 ))]
 mod apple;
 #[cfg(target_os = "linux")]
@@ -47,7 +47,7 @@ mod types;
     target_os = "android",
     target_os = "linux",
     all(target_os = "macos", feature = "macos-media"),
-    all(target_os = "ios", feature = "ios-media"),
+    all(any(target_os = "ios", target_os = "tvos"), feature = "ios-media"),
     all(target_os = "windows", feature = "windows-media"),
     all(target_arch = "wasm32", target_os = "unknown", feature = "web-audio"),
 )))]
@@ -65,7 +65,7 @@ pub use android::bridge as android_bridge;
 use android as platform;
 #[cfg(any(
     all(target_os = "macos", feature = "macos-media"),
-    all(target_os = "ios", feature = "ios-media"),
+    all(any(target_os = "ios", target_os = "tvos"), feature = "ios-media"),
 ))]
 use apple as platform;
 #[cfg(target_os = "linux")]
@@ -74,7 +74,7 @@ use linux as platform;
     target_os = "android",
     target_os = "linux",
     all(target_os = "macos", feature = "macos-media"),
-    all(target_os = "ios", feature = "ios-media"),
+    all(any(target_os = "ios", target_os = "tvos"), feature = "ios-media"),
     all(target_os = "windows", feature = "windows-media"),
     all(target_arch = "wasm32", target_os = "unknown", feature = "web-audio"),
 )))]

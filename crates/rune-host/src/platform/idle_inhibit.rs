@@ -25,14 +25,14 @@
 //!      [`KeepAwakeError::Unsupported`].
 
 mod guard;
-#[cfg(any(target_os = "ios", test, feature = "test-hooks"))]
+#[cfg(any(target_os = "ios", target_os = "tvos", test, feature = "test-hooks"))]
 #[doc(hidden)] pub mod ios;
 #[cfg(any(all(target_os = "linux", feature = "dbus"), test, feature = "test-hooks"))]
 #[doc(hidden)] pub mod linux;
 #[doc(hidden)] pub mod machine;
 #[cfg(any(target_os = "macos", test, feature = "test-hooks"))]
 #[doc(hidden)] pub mod macos;
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 mod wayland;
 #[cfg(any(target_os = "windows", test, feature = "test-hooks"))]
 #[doc(hidden)] pub mod win32;
@@ -41,10 +41,10 @@ mod x11;
 
 pub use guard::{KeepAwakeError, KeepAwakeGuard, KeepAwakeScope, keep_awake_supported};
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 use machine::{Effect, Event, State, step};
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[derive(Default)]
 #[allow(dead_code)] // Variants hold RAII platform guards for their Drop impls.
 #[doc(hidden)] pub enum PlatformGuard {
@@ -54,7 +54,7 @@ use machine::{Effect, Event, State, step};
     Mac(macos::MacGuard),
     #[cfg(target_os = "windows")]
     Win32(win32::Win32Guard),
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     Wayland(wayland::WaylandGuard),
     #[cfg(all(target_os = "linux", feature = "dbus", feature = "x11"))]
     X11(x11::X11Guard),
@@ -64,7 +64,7 @@ use machine::{Effect, Event, State, step};
 ///
 /// Declared before `Host::win` so dropping `Host` always releases the platform hold (and
 /// destroys any Wayland `zwp_idle_inhibitor_v1`) strictly before the native window drops.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub struct IdleInhibit {
     #[doc(hidden)] pub state: State,
     guard: PlatformGuard,
@@ -72,7 +72,7 @@ use machine::{Effect, Event, State, step};
     reason: String,
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 impl IdleInhibit {
     #[doc(hidden)] pub fn new(requested: bool, reason: impl Into<String>) -> Self {
         Self {
@@ -142,7 +142,7 @@ impl IdleInhibit {
     }
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 impl Drop for IdleInhibit {
     fn drop(&mut self) {
         for effect in step(&mut self.state, Event::Drop) {
@@ -153,7 +153,7 @@ impl Drop for IdleInhibit {
     }
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[allow(clippy::needless_return)]
 fn acquire_platform(
     window: Option<&winit::window::Window>,
@@ -172,7 +172,7 @@ fn acquire_platform(
             .map(PlatformGuard::Win32)
             .map_err(str::to_owned);
     }
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     {
         if wayland {
             let window = window.ok_or_else(|| "Wayland window unavailable".to_owned())?;
@@ -196,7 +196,7 @@ fn acquire_platform(
     #[cfg(not(any(
         target_os = "macos",
         target_os = "windows",
-        all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")),
+        all(unix, not(target_vendor = "apple"), not(target_os = "android")),
     )))]
     {
         let _ = (window, wayland, reason);

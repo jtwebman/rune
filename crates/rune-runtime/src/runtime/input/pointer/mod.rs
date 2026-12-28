@@ -4,7 +4,7 @@ use super::*;
 
 #[doc(hidden)] pub mod claim;
 #[doc(hidden)] pub mod cursor;
-#[cfg(any(target_os = "ios", any(test, feature = "test-helpers")))]
+#[cfg(any(target_os = "ios", target_os = "tvos", any(test, feature = "test-helpers")))]
 #[doc(hidden)] pub use telemetry::PointerTarget;
 #[doc(hidden)] pub mod drag;
 #[doc(hidden)] pub mod map;

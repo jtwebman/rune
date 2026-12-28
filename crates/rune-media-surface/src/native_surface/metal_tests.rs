@@ -52,6 +52,8 @@ fn video_metallib_target_selection_distinguishes_macos_ios_and_ios_simulator() {
     assert_eq!(metal::library_for_target("macos", ""), Some("video_native.metallib"));
     assert_eq!(metal::library_for_target("ios", ""), Some("video_native_ios.metallib"));
     assert_eq!(metal::library_for_target("ios", "sim"), Some("video_native_ios_sim.metallib"));
+    assert_eq!(metal::library_for_target("tvos", ""), Some("video_native_ios.metallib"));
+    assert_eq!(metal::library_for_target("tvos", "sim"), Some("video_native_ios_sim.metallib"));
     assert_eq!(metal::library_for_target("linux", ""), None);
     assert_eq!(metal::library_for_target("windows", ""), None);
 
@@ -60,12 +62,12 @@ fn video_metallib_target_selection_distinguishes_macos_ios_and_ios_simulator() {
         metal::active_library(),
         include_bytes!("../../shaders/metal/video_native.metallib").as_slice(),
     );
-    #[cfg(all(target_os = "ios", not(target_abi = "sim")))]
+    #[cfg(all(any(target_os = "ios", target_os = "tvos"), not(target_abi = "sim")))]
     assert_eq!(
         metal::active_library(),
         include_bytes!("../../shaders/metal/video_native_ios.metallib").as_slice(),
     );
-    #[cfg(all(target_os = "ios", target_abi = "sim"))]
+    #[cfg(all(any(target_os = "ios", target_os = "tvos"), target_abi = "sim"))]
     assert_eq!(
         metal::active_library(),
         include_bytes!("../../shaders/metal/video_native_ios_sim.metallib").as_slice(),

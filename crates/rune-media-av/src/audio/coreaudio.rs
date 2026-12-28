@@ -20,7 +20,7 @@ use std::mem::offset_of;
 /// C-ABI mirror of CoreAudio's `AudioBuffer`.
 #[repr(C)]
 pub(crate) struct AudioBuffer {
-    #[cfg_attr(target_os = "ios", allow(dead_code))]
+    #[cfg_attr(any(target_os = "ios", target_os = "tvos"), allow(dead_code))]
     pub(crate) number_channels: u32,
     pub(crate) data_byte_size: u32,
     pub(crate) data: *mut c_void,
@@ -185,7 +185,7 @@ pub(crate) unsafe fn audio_buffer_list_buffers_mut<'a>(
 
 /// Shared macOS/iOS CoreAudio output pool-sizing, hardware-tail estimation, and smooth latency
 /// decay helpers. Compiled on macOS, iOS, and in cross-platform unit tests.
-#[cfg(any(target_os = "macos", target_os = "ios", test))]
+#[cfg(any(target_vendor = "apple", test))]
 mod output_timing {
     use super::super::machine::duration_to_frames;
     use rune_core::time::Instant;
@@ -197,7 +197,7 @@ mod output_timing {
     pub(crate) const MACOS_AUDIO_QUEUE_BUFFERS: usize = 3;
     /// Default iOS `AudioQueue` output buffer count (~170 ms at 48 kHz / 1024-frame I/O slices so
     /// locked-screen and background playback absorb scheduling jitter without underruns).
-    #[cfg(any(target_os = "ios", test))]
+    #[cfg(any(target_os = "ios", target_os = "tvos", test))]
     pub(crate) const IOS_AUDIO_QUEUE_BUFFERS: usize = 8;
     /// Legacy alias for the 3-buffer macOS pool used by CoreAudio input capture and macOS pool tests.
     #[cfg(any(target_os = "macos", test))]
@@ -238,7 +238,7 @@ mod output_timing {
 
     /// Builds [`CoreAudioOutputTiming`] from iOS `AVAudioSession` floating-point timing properties
     /// (`sampleRate` in Hz, `IOBufferDuration` in seconds, and `outputLatency` in seconds).
-    #[cfg(any(target_os = "ios", test))]
+    #[cfg(any(target_os = "ios", target_os = "tvos", test))]
     pub(crate) fn timing_from_ios_session(
         sample_rate: f64,
         io_buffer_duration_secs: f64,
@@ -453,11 +453,11 @@ mod output_timing {
     }
 }
 
-#[cfg(any(target_os = "macos", target_os = "ios", test))]
+#[cfg(any(target_vendor = "apple", test))]
 pub(crate) use output_timing::*;
 
 /// Shared macOS and iOS AudioToolbox (`AudioQueue`) C-ABI types and framework bindings.
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(target_vendor = "apple")]
 mod audiotoolbox_ffi {
     use std::ffi::c_void;
 
@@ -579,7 +579,7 @@ mod audiotoolbox_ffi {
     }
 }
 
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(target_vendor = "apple")]
 pub(crate) use audiotoolbox_ffi::*;
 
 #[cfg(target_os = "macos")]

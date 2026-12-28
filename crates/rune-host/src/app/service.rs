@@ -174,7 +174,7 @@ impl<S: 'static> App<S> {
     /// Collects all unique validated service message names declared on this app and its attached
     /// secondary windows, preserving first-seen order.
     #[cfg(not(target_arch = "wasm32"))]
-    #[cfg_attr(any(target_os = "android", target_os = "ios"), allow(dead_code))]
+    #[cfg_attr(any(target_os = "android", target_os = "ios", target_os = "tvos"), allow(dead_code))]
     #[inline]
     #[doc(hidden)] pub fn collect_service_messages(&self) -> Vec<String> {
         collect_app_service_messages(&self.on_services.messages, &self.windows)
@@ -206,7 +206,7 @@ fn validate_service_message_core(message: String) -> Option<String> {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-#[cfg_attr(any(target_os = "android", target_os = "ios"), allow(dead_code))]
+#[cfg_attr(any(target_os = "android", target_os = "ios", target_os = "tvos"), allow(dead_code))]
 #[inline(never)]
 fn collect_app_service_messages(
     own: &[String],
@@ -315,7 +315,7 @@ impl ServiceInbox {
     }
 
     /// Event-loop teardown: clears any installed provider and resets the inbox for subsequent runs.
-    #[cfg_attr(any(target_os = "android", target_os = "ios"), allow(dead_code))]
+    #[cfg_attr(any(target_os = "android", target_os = "ios", target_os = "tvos"), allow(dead_code))]
     #[doc(hidden)] pub fn shutdown(&self, glue: &dyn ServiceGlue) {
         self.inner.shutdown_with(|| glue.remove());
     }
@@ -380,7 +380,7 @@ impl ServiceGlue for NativeServices {
 
 /// Installs the macOS services provider for `messages` before `finishLaunching` completes.
 #[cfg(not(target_arch = "wasm32"))]
-#[cfg_attr(any(target_os = "android", target_os = "ios"), allow(dead_code))]
+#[cfg_attr(any(target_os = "android", target_os = "ios", target_os = "tvos"), allow(dead_code))]
 #[doc(hidden)] pub fn prepare(messages: &[String]) {
     SERVICE_INBOX.prepare(messages, &NativeServices);
 }
@@ -399,7 +399,7 @@ impl ServiceGlue for NativeServices {
 
 /// Clears the macOS services provider on event-loop exit.
 #[cfg(not(target_arch = "wasm32"))]
-#[cfg_attr(any(target_os = "android", target_os = "ios"), allow(dead_code))]
+#[cfg_attr(any(target_os = "android", target_os = "ios", target_os = "tvos"), allow(dead_code))]
 #[doc(hidden)] pub fn shutdown() {
     SERVICE_INBOX.shutdown(&NativeServices);
 }
@@ -635,7 +635,7 @@ mod cold_launch {
             true
         }
 
-        #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "android"), allow(dead_code))]
+        #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"), allow(dead_code))]
         #[doc(hidden)] pub fn prepend_launched(&self, items: Vec<T>) {
             if items.is_empty() {
                 return;

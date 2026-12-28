@@ -12,9 +12,9 @@ use super::{Cache, CacheValue, Entry};
 /// and `android` keep `384 KiB` for mobile/Safari headroom. Live entries used in the current commit
 /// (or still held by mounted nodes) are never evicted regardless of budget, `ColdTrim` still trims
 /// down to `512 KiB`, and `TextSystem::rest` still evicts every stale entry and ghost key to 0.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 pub(crate) const STALE_BYTES: usize = 16 << 20;
-#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
 pub(crate) const STALE_BYTES: usize = 384 << 10;
 
 /// Maximum commit-generation age (commits elapsed without re-use) for unreferenced single-hit
@@ -31,9 +31,9 @@ pub(crate) const PROB_MAX_AGE_COMMITS: u32 = 1;
 /// post-close cold-trim and active-trim headroom while preventing one-shot dynamic list churn
 /// from occupying the `16 MiB` protected SLRU); `wasm32`, `ios`, and `android` cap them at
 /// `256 KiB`.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 pub(crate) const PROB_STALE_BYTES: usize = 2 << 20;
-#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
 pub(crate) const PROB_STALE_BYTES: usize = 256 << 10;
 
 /// Fixed slot cap for the recently-evicted `shape_key` ghost ring (power of two).
@@ -121,35 +121,35 @@ impl<T> Cache<T> {
 }
 
 /// Stale byte budget for middle/tail-elided single-line labels (`TextSystem::elisions`).
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 pub(crate) const STALE_ELISION_BYTES: usize = 256 << 10;
-#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
 pub(crate) const STALE_ELISION_BYTES: usize = 96 << 10;
 
 /// Stale byte budget for inline `RunLayout` entries (`TextSystem::runs`).
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 pub(crate) const STALE_RUN_BYTES: usize = 256 << 10;
-#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
 pub(crate) const STALE_RUN_BYTES: usize = 96 << 10;
 
 /// Shared stale byte floor for `layouts` + `paragraphs` during an explicit post-close cold trim
 /// (`TextSystem::trim_after_view_close` / `Tx::request_cold_trim`): immediately reclaims closed
 /// views below the `16 MiB` desktop `STALE_BYTES` ceiling while keeping a compact `512 KiB` warm
 /// cushion for recent labels and code blocks.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 pub(crate) const COLD_TRIM_STALE_BYTES: usize = 512 << 10;
 
 /// Stale byte floor for `elisions` during an explicit post-close cold trim.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 pub(crate) const COLD_TRIM_ELISION_BYTES: usize = 64 << 10;
 
 /// Stale byte floor for `runs` during an explicit post-close cold trim.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 pub(crate) const COLD_TRIM_RUN_BYTES: usize = 64 << 10;
 
 /// Maximum commit-generation age for unreferenced stale entries retained across native desktop
 /// `TextSystem::trim_unused()` sweeps.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 pub(super) const TRIM_MAX_AGE_COMMITS: u32 = 128;
 
 /// Fraction (`80%`) of the stale entry budget capped for the SLRU protected segment (entries
@@ -749,7 +749,7 @@ pub(super) fn evict_shared_slru(
 /// total stale bytes (including `cache.map_bytes()`) using 2-segment SLRU. Skips temporary
 /// allocations when non-pinned entries already satisfy `(budget, max_age)`, keeping repeated
 /// `trim_unused()` calls allocation-free.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 pub(super) fn evict_stale_to<T: CacheValue>(
     cache: &mut Cache<T>,
     g: u32,

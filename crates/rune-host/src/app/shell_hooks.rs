@@ -455,7 +455,7 @@ impl HandleState {
             test, feature = "test-hooks",
             all(
                 unix,
-                not(any(target_os = "macos", target_os = "ios", target_os = "android"))
+                not(any(target_vendor = "apple", target_os = "android"))
             )
         )),
         allow(dead_code)
@@ -846,7 +846,7 @@ impl MenuGuard {
     #[inline] #[doc(hidden)] pub fn drain(&mut self) { if let Some(inner) = self.inner.as_deref_mut() { inner.drain(); } }
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 impl crate::overlay::runtime_hooks::shell_presenters::NativeMenuGuard for MenuGuard {
     #[inline]
     fn drain(&mut self) {

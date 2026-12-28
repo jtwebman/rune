@@ -52,7 +52,7 @@ pub mod opacity {
     #[path = "state/opacity_tests.rs"]
     mod tests;
 }
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)]
 #[path = "../../src/window"]
 pub mod reopen {
@@ -81,7 +81,7 @@ pub mod rest {
     #[path = "state/rest_tests.rs"]
     mod tests;
 }
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)]
 #[path = "../../src/window"]
 pub mod reveal {

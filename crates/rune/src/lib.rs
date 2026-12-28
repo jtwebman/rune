@@ -15,7 +15,7 @@ compile_error!(
     target_os = "macos",
     target_os = "windows",
     target_arch = "wasm32",
-    all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))),
+    all(unix, not(any(target_vendor = "apple", target_os = "android"))),
 ))]
 extern crate rune_window as winit;
 
@@ -719,7 +719,7 @@ pub use platform::idle_inhibit::{KeepAwakeError, KeepAwakeGuard, KeepAwakeScope,
 /// (compiled on every target so embedded hosts can drive and unit-test pacing off-device).
 pub use rune_present::pacing::ios as pacing;
 #[cfg(feature = "full-runtime")]
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 pub use platform::ios;
 #[cfg(feature = "full-runtime")]
 pub use platform::languages::system_languages;

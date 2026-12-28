@@ -18,7 +18,7 @@ use super::{ClipboardContent, ClipboardImage, ReadForms, uri_list};
 pub const MAX_FORMAT_BYTES: usize = 32 * 1024 * 1024;
 
 pub use super::mime::{MIME_HTML, MIME_PNG, MIME_RTF, MIME_TEXT_PLAIN, MIME_TEXT_UTF8, MIME_URI_LIST};
-#[cfg_attr(not(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(all(unix, not(any(target_vendor = "apple", target_os = "android")))), allow(dead_code))]
 pub const MIME_PASSWORD_HINT: &str = "x-kde-passwordManagerHint";
 
 static NEXT_OFFER_TOKEN: AtomicU64 = AtomicU64::new(1);
@@ -120,7 +120,7 @@ impl ClearOfferRequest {
 }
 
 /// Which X11 / Wayland selection a clipboard read targets.
-#[cfg_attr(not(any(test, all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))), allow(dead_code))]
+#[cfg_attr(not(any(test, all(unix, not(any(target_vendor = "apple", target_os = "android"))))), allow(dead_code))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SelectionKind {
     Clipboard,
@@ -128,7 +128,7 @@ pub enum SelectionKind {
 }
 
 /// Decodes raw primary-selection bytes as UTF-8 text (lossily if needed), returning `None` when empty.
-#[cfg_attr(not(any(test, all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))), allow(dead_code))]
+#[cfg_attr(not(any(test, all(unix, not(any(target_vendor = "apple", target_os = "android"))))), allow(dead_code))]
 pub fn decode_primary_text(bytes: Vec<u8>) -> Option<String> {
     if bytes.is_empty() {
         return None;
@@ -538,7 +538,7 @@ pub fn parse_uri_list_paths(bytes: &[u8]) -> Vec<PathBuf> {
 ///
 /// Exact match wins first. When requesting a plain text MIME, falls back through the shared
 /// UTF-8 text aliases and then the remaining X11 text targets (`clipboard::mime`).
-#[cfg_attr(not(any(test, all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))), allow(dead_code))]
+#[cfg_attr(not(any(test, all(unix, not(any(target_vendor = "apple", target_os = "android"))))), allow(dead_code))]
 pub fn match_mime<'a>(offered: &'a [String], requested: &str) -> Option<&'a str> {
     mime::match_offered(offered.iter().map(String::as_str), requested)
 }
@@ -551,7 +551,7 @@ pub fn match_mime<'a>(offered: &'a [String], requested: &str) -> Option<&'a str>
 /// across multiple advertised aliases; explicit targets such as `STRING`, `TEXT`, or
 /// `UTF8_STRING` query only the exact requested target so callers never receive differently
 /// encoded raw bytes on refusal.
-#[cfg_attr(not(any(test, all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))), allow(dead_code))]
+#[cfg_attr(not(any(test, all(unix, not(any(target_vendor = "apple", target_os = "android"))))), allow(dead_code))]
 pub(super) fn read_matching_mime(
     offered: &[String],
     requested: &str,
@@ -581,7 +581,7 @@ pub(super) fn read_matching_mime(
 ///
 /// `read_matched` receives `(requested_mime, matched_target)` so backends like X11 can convert the
 /// already-matched target atom directly without repeating `TARGETS` round-trips.
-#[cfg_attr(not(any(test, all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))), allow(dead_code))]
+#[cfg_attr(not(any(test, all(unix, not(any(target_vendor = "apple", target_os = "android"))))), allow(dead_code))]
 pub(super) fn assemble_offered_content(
     offered: Vec<String>,
     all: bool,

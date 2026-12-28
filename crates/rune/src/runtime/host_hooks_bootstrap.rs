@@ -11,7 +11,7 @@
 //! `#9032` `HOST_HOOKS` contract so `rune::Runtime<S>` stays type-identical to
 //! `rune_runtime::Runtime<S>`).
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 use std::any::Any;
 use std::cell::RefCell;
 
@@ -21,7 +21,7 @@ use rune_core::system_prefs::SystemScrollBars;
     any(not(target_arch = "wasm32"), feature = "headless", test),
 ))]
 use rune_runtime::runtime::host_hooks::MediaHeadlessHooks;
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 use rune_runtime::runtime::host_hooks::ShareHostHooks;
 use rune_runtime::runtime::host_hooks::{
     PlatformRuntimeHooks, SubtreeCpuHooks, WindowRuntimeHooks,
@@ -81,7 +81,7 @@ fn win32_wheel_scroll_chars(horizontal: bool) -> Option<u32> {
     (unsafe { SystemParametersInfoW(setting, 0, (&raw mut count).cast(), 0) } != 0).then_some(count)
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[inline]
 fn downcast_window(window: &dyn Any) -> Option<&winit::window::Window> {
     let win = window.downcast_ref::<winit::window::Window>();
@@ -89,7 +89,7 @@ fn downcast_window(window: &dyn Any) -> Option<&winit::window::Window> {
     win
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 fn share_show_in_window(
     rt: &mut crate::runtime::RuntimeCore,
     window: Option<&dyn Any>,
@@ -149,7 +149,7 @@ pub(crate) fn ensure_platform() -> &'static PlatformRuntimeHooks {
         #[cfg(target_os = "linux")]
         wayland_primary_needs_wake:
             crate::platform::wayland::primary_selection::wire::needs_wake_on_read,
-        #[cfg(target_os = "ios")]
+        #[cfg(any(target_os = "ios", target_os = "tvos"))]
         ios_register_remote_notifications: crate::platform::ios::register_remote_notifications,
         #[cfg(target_os = "macos")]
         ios_register_remote_notifications:
@@ -182,7 +182,7 @@ pub(crate) fn ensure_platform() -> &'static PlatformRuntimeHooks {
         open_url_system: crate::open_url::open_system,
         #[cfg(all(
             unix,
-            not(any(target_os = "macos", target_os = "ios", target_os = "android")),
+            not(any(target_vendor = "apple", target_os = "android")),
         ))]
         open_url_system_with_token: crate::open_url::open_system_with_token,
         url_scheme_dispatch_native: crate::open_url::scheme::dispatch_native,
@@ -242,7 +242,7 @@ pub(crate) fn ensure_window() -> &'static WindowRuntimeHooks {
     })
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[cold]
 #[inline(never)]
 pub(crate) fn ensure_share_host() -> &'static ShareHostHooks {
@@ -324,7 +324,7 @@ fn ensure_runtime_tooling_hooks() {
 }
 
 #[cfg(all(
-    any(target_os = "android", target_os = "ios"),
+    any(target_os = "android", target_os = "ios", target_os = "tvos"),
     any(
         feature = "tooling",
         feature = "hot",
@@ -356,7 +356,7 @@ pub(crate) fn register_bootstraps() {
     crate::app::menu::register_dispatch_bootstrap(crate::native_menu::ensure_dispatch_hooks);
     #[cfg(all(
         unix,
-        not(any(target_os = "macos", target_os = "ios", target_os = "android")),
+        not(any(target_vendor = "apple", target_os = "android")),
         feature = "desktop-shell",
     ))]
     crate::platform::wayland::popup::register_bootstrap(
@@ -370,9 +370,9 @@ pub(crate) fn register_bootstraps() {
     crate::platform::target_hooks::register_bootstrap(
         crate::platform::android::ensure_target_host_hooks,
     );
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     crate::platform::target_hooks::register_ios_run(crate::platform::ios::run);
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     crate::platform::target_hooks::register_bootstrap(
         crate::platform::ios::ensure_target_host_hooks,
     );
@@ -412,7 +412,7 @@ pub(crate) fn register_bootstraps() {
     crate::app::shell_hooks::register_native_menu_bootstrap(
         crate::native_menu::register_native_menu,
     );
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     {
         crate::window::shell_hooks::register_bootstrap(
             crate::open_url::instance::ensure_window_shell_hooks,
@@ -445,7 +445,7 @@ pub(crate) fn register_bootstraps() {
     }
     crate::app::tooling_hooks::register_bootstrap(crate::tooling::ensure_registered);
     #[cfg(all(
-        not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")),
+        not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")),
         any(
             debug_assertions,
             feature = "tooling",
@@ -462,7 +462,7 @@ pub(crate) fn register_bootstraps() {
     rune_runtime_a11y::register_web_hooks();
     host_hooks::register_platform_bootstrap(ensure_platform);
     host_hooks::register_window_bootstrap(ensure_window);
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     host_hooks::register_share_host_bootstrap(ensure_share_host);
     host_hooks::register_subtree_cpu_bootstrap(ensure_subtree_cpu);
     #[cfg(all(
@@ -480,7 +480,7 @@ pub(crate) fn register_bootstraps() {
     ))]
     host_hooks::register_runtime_tooling_bootstrap(ensure_runtime_tooling_hooks);
     #[cfg(all(
-        any(target_os = "android", target_os = "ios"),
+        any(target_os = "android", target_os = "ios", target_os = "tvos"),
         any(
             feature = "tooling",
             feature = "hot",
@@ -494,8 +494,7 @@ pub(crate) fn register_bootstraps() {
 #[cfg(any(
     target_os = "linux",
     target_os = "android",
-    target_os = "macos",
-    target_os = "ios",
+    target_vendor = "apple",
     target_os = "windows",
 ))]
 extern "C" fn register_bootstraps_ctor() {
@@ -514,7 +513,7 @@ static REGISTER_HOST_HOOK_BOOTSTRAPS: extern "C" fn() = register_bootstraps_ctor
 // SAFETY: Mach-O `__DATA,__mod_init_func` holds C-ABI function pointers invoked by dyld before
 // `main`. Never take `&REGISTER_HOST_HOOK_BOOTSTRAPS` (macOS 13+ `ld-prime` lowers it into
 // `__TEXT,__init_offsets`).
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(target_vendor = "apple")]
 #[allow(unsafe_code)]
 #[used]
 #[unsafe(link_section = "__DATA,__mod_init_func")]

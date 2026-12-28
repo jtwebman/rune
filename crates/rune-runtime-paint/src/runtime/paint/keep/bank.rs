@@ -28,9 +28,9 @@ use super::reserve_twin_headroom;
 use super::shift::{ShiftRec, ShiftedColdEntry};
 use super::{NONE, PaintKeep, PaintRec, SCAN_MOVED, bits};
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 const MAX_BANK_FRAMES: usize = 4;
-#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
 const MAX_BANK_FRAMES: usize = 0;
 
 pub(super) const ENABLED: bool = MAX_BANK_FRAMES > 0;

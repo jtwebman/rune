@@ -12,8 +12,7 @@ macro_rules! if_wayland_color {
         #[cfg(all(
             unix,
             not(any(
-                target_os = "macos",
-                target_os = "ios",
+                target_vendor = "apple",
                 target_os = "android",
                 target_os = "redox"
             )),
@@ -28,8 +27,7 @@ macro_rules! if_wayland_color {
         #[cfg(not(all(
             unix,
             not(any(
-                target_os = "macos",
-                target_os = "ios",
+                target_vendor = "apple",
                 target_os = "android",
                 target_os = "redox"
             )),

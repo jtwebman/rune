@@ -86,7 +86,7 @@ mod active {
         /// Drops the active tree when the assistive client disconnects or turns off.
         #[cfg_attr(
             not(any(
-                all(feature = "accessibility", target_os = "ios"),
+                all(feature = "accessibility", any(target_os = "ios", target_os = "tvos")),
                 any(test, feature = "test-helpers")
             )),
             allow(dead_code)
@@ -101,7 +101,7 @@ mod active {
         /// frame.
         #[cfg_attr(
             not(any(
-                all(feature = "accessibility", target_os = "ios"),
+                all(feature = "accessibility", any(target_os = "ios", target_os = "tvos")),
                 any(test, feature = "test-helpers")
             )),
             allow(dead_code)
@@ -168,7 +168,7 @@ mod active {
         /// Marks OS accessibility settings dirty so the runtime re-samples them on the next turn.
         #[cfg_attr(
             not(any(
-                all(feature = "accessibility", target_os = "ios"),
+                all(feature = "accessibility", any(target_os = "ios", target_os = "tvos")),
                 any(test, feature = "test-helpers")
             )),
             allow(dead_code)
@@ -388,7 +388,7 @@ mod active {
                         target_os = "macos",
                         target_os = "linux",
                         target_os = "android",
-                        target_os = "ios"
+                        target_os = "ios", target_os = "tvos"
                     )
                 )
             )),
@@ -414,7 +414,7 @@ mod active {
                         target_os = "macos",
                         target_os = "linux",
                         target_os = "android",
-                        target_os = "ios"
+                        target_os = "ios", target_os = "tvos"
                     )
                 )
             )),

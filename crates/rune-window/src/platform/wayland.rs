@@ -15,14 +15,14 @@ pub use crate::window::{Theme, WaylandTiledEdges, WaylandWmCapabilities, Wayland
 
 macro_rules! if_wayland {
     ($then:expr, else $fallback:expr) => {{
-        #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android", target_os = "redox")), any(feature = "wayland", feature = "wayland-core")))]
+        #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android", target_os = "redox")), any(feature = "wayland", feature = "wayland-core")))]
         { $then }
-        #[cfg(not(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android", target_os = "redox")), any(feature = "wayland", feature = "wayland-core"))))]
+        #[cfg(not(all(unix, not(any(target_vendor = "apple", target_os = "android", target_os = "redox")), any(feature = "wayland", feature = "wayland-core"))))]
         { $fallback }
     }};
 }
 
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android", target_os = "redox")), any(feature = "wayland", feature = "wayland-core")))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android", target_os = "redox")), any(feature = "wayland", feature = "wayland-core")))]
 use crate::unix::wayland::{WaylandWindow, event_loop::WaylandActiveLoop, seat::serial as wl_serial};
 
 /// Input device kind that produced a captured Wayland serial.
@@ -112,15 +112,15 @@ pub trait WindowExtWayland {
     fn wayland_surface_protocol_id(&self) -> Option<u32>;
 
     /// Returns a cloned handle to the window's primary Wayland [`wayland_client::Connection`].
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android", target_os = "redox")), any(feature = "wayland", feature = "wayland-core")))]
+    #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android", target_os = "redox")), any(feature = "wayland", feature = "wayland-core")))]
     fn wayland_connection(&self) -> Option<rune_wayland::Connection>;
 
     /// Returns a cloned [`wayland_client::protocol::wl_surface::WlSurface`] proxy on Wayland.
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android", target_os = "redox")), any(feature = "wayland", feature = "wayland-core")))]
+    #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android", target_os = "redox")), any(feature = "wayland", feature = "wayland-core")))]
     fn wayland_surface(&self) -> Option<rune_wayland::protocol::wl_surface::WlSurface>;
 
     /// Returns a cloned [`wayland_protocols::xdg::shell::client::xdg_toplevel::XdgToplevel`] proxy.
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android", target_os = "redox")), any(feature = "wayland", feature = "wayland-core")))]
+    #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android", target_os = "redox")), any(feature = "wayland", feature = "wayland-core")))]
     fn wayland_toplevel(
         &self,
     ) -> Option<rune_wayland::xdg::shell::client::xdg_toplevel::XdgToplevel>;
@@ -161,13 +161,13 @@ pub trait WindowExtWayland {
     fn wayland_pointer_position(&self) -> Option<(f64, f64)>;
 }
 
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android", target_os = "redox")), any(feature = "wayland", feature = "wayland-core")))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android", target_os = "redox")), any(feature = "wayland", feature = "wayland-core")))]
 #[inline]
 fn as_wayland_window(window: &Window) -> Option<&WaylandWindow> {
     window.inner.as_wayland()
 }
 
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android", target_os = "redox")), any(feature = "wayland", feature = "wayland-core")))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android", target_os = "redox")), any(feature = "wayland", feature = "wayland-core")))]
 #[inline]
 fn as_wayland_active_loop(event_loop: &ActiveEventLoop) -> Option<&WaylandActiveLoop> {
     event_loop.inner.as_wayland()
@@ -190,17 +190,17 @@ impl WindowExtWayland for Window {
         if_wayland!(as_wayland_window(self).map(WaylandWindow::wayland_surface_protocol_id), else None)
     }
 
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android", target_os = "redox")), any(feature = "wayland", feature = "wayland-core")))]
+    #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android", target_os = "redox")), any(feature = "wayland", feature = "wayland-core")))]
     fn wayland_connection(&self) -> Option<rune_wayland::Connection> {
         as_wayland_window(self).map(WaylandWindow::wayland_connection)
     }
 
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android", target_os = "redox")), any(feature = "wayland", feature = "wayland-core")))]
+    #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android", target_os = "redox")), any(feature = "wayland", feature = "wayland-core")))]
     fn wayland_surface(&self) -> Option<rune_wayland::protocol::wl_surface::WlSurface> {
         as_wayland_window(self).map(WaylandWindow::wayland_surface)
     }
 
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android", target_os = "redox")), any(feature = "wayland", feature = "wayland-core")))]
+    #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android", target_os = "redox")), any(feature = "wayland", feature = "wayland-core")))]
     fn wayland_toplevel(
         &self,
     ) -> Option<rune_wayland::xdg::shell::client::xdg_toplevel::XdgToplevel> {
@@ -270,7 +270,7 @@ pub trait ActiveEventLoopExtWayland {
     fn has_server_decorations(&self) -> bool;
 
     /// Returns a cloned handle to the primary Wayland [`wayland_client::Connection`].
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android", target_os = "redox")), any(feature = "wayland", feature = "wayland-core")))]
+    #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android", target_os = "redox")), any(feature = "wayland", feature = "wayland-core")))]
     fn wayland_connection(&self) -> Option<rune_wayland::Connection>;
 
     /// Controls whether successful Wayland display reads wake `ControlFlow::Wait` for foreign queues.
@@ -293,7 +293,7 @@ impl ActiveEventLoopExtWayland for ActiveEventLoop {
         if_wayland!(as_wayland_active_loop(self).is_some_and(WaylandActiveLoop::has_server_decorations), else false)
     }
 
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android", target_os = "redox")), any(feature = "wayland", feature = "wayland-core")))]
+    #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android", target_os = "redox")), any(feature = "wayland", feature = "wayland-core")))]
     fn wayland_connection(&self) -> Option<rune_wayland::Connection> {
         as_wayland_active_loop(self).map(WaylandActiveLoop::wayland_connection)
     }

@@ -27,7 +27,7 @@ pub mod render {
 #[path = "../src/window"]
 pub mod window {
     include!("facade_shim/window_uses.rs");
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     #[doc(hidden)]
     #[path = "../../tests/facade_shim/window_host.rs"]
     pub mod host;

@@ -87,7 +87,7 @@ pub(super) fn os_at_least(
 ) -> bool {
     let min = if cfg!(target_os = "macos") {
         macos
-    } else if cfg!(target_os = "ios") {
+    } else if cfg!(any(target_os = "ios", target_os = "tvos")) {
         ios
     } else if cfg!(target_os = "tvos") {
         tvos

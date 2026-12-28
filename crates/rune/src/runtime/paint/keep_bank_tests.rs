@@ -443,7 +443,7 @@ fn paint_bank_incremental_stamps_reuse_unchanged_spans_and_match_oracle() {
     );
     rt.set_paint_keep_strict(true);
     rt.set_paint_keep_copies(true);
-    let enabled = cfg!(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")));
+    let enabled = cfg!(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")));
 
     // Frame 0: cold initial capture.
     rt.frame(0.0);
@@ -549,7 +549,7 @@ fn paint_bank_skips_capture_when_spatial_nodes_enabled_and_reuses_shifted_spans_
     let n = rt.core().tree.live_len();
     rt.update_if(|_, tx| { tx.scroll_to_instant("vp", 0.0, 20.0); false });
     for _ in 0..4 { rt.frame(1.0 / 60.0); }
-    let enabled = cfg!(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")));
+    let enabled = cfg!(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")));
     let mut max_copied = 0usize;
     for y in [40.0f32, 60.0, 80.0] {
         rt.update_if(|_, tx| { tx.scroll_to_instant("vp", 0.0, y); false });

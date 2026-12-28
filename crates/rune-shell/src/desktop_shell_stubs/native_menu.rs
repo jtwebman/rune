@@ -192,42 +192,42 @@
     }
 }
 
-#[cfg(any(test, feature = "test-hooks", target_os = "ios"))]
+#[cfg(any(test, feature = "test-hooks", target_os = "ios", target_os = "tvos"))]
 #[doc(hidden)] pub mod ios {
     #[doc(hidden)] pub const UI_MENU_OPTIONS_DISPLAY_INLINE: usize = 1 << 0;
     #[doc(hidden)] pub const UI_MENU_ELEMENT_ATTRIBUTES_DISABLED: usize = 1 << 0;
     #[doc(hidden)] pub const UI_MENU_ELEMENT_STATE_OFF: isize = 0;
     #[doc(hidden)] pub const UI_MENU_ELEMENT_STATE_ON: isize = 1;
 
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     #[inline(always)]
     #[doc(hidden)] pub fn request_rebuild() {}
 
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     #[allow(unsafe_code)]
     #[inline(always)]
     #[doc(hidden)] pub unsafe fn build_menu_with_builder(_builder: *mut rune_objc::AnyObject) {}
 
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     #[allow(unsafe_code)]
     #[inline(always)]
     #[doc(hidden)] pub unsafe fn handle_validate_command(_command: *mut rune_objc::AnyObject) -> bool {
         false
     }
 
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     #[allow(unsafe_code)]
     #[inline(always)]
     #[doc(hidden)] pub unsafe fn handle_perform_command(_sender: *mut rune_objc::AnyObject) {}
 
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     #[allow(unsafe_code)]
     #[inline(always)]
     #[doc(hidden)] pub unsafe fn can_perform_menu_command(_sender: *mut rune_objc::AnyObject) -> bool {
         false
     }
 
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     #[allow(unsafe_code)]
     #[inline(always)]
     #[doc(hidden)] pub unsafe fn register_view_methods(_builder: &mut rune_objc::ClassBuilder) {}

@@ -648,7 +648,7 @@ fn concurrent_fake_full_duplex_push_mic_and_drain_speaker_never_deadlock() {
     assert!(seen.into_iter().all(|was_seen| was_seen));
 }
 
-#[cfg(not(any(target_os = "macos", target_os = "ios")))]
+#[cfg(not(target_vendor = "apple"))]
 #[test]
 fn open_returns_unsupported_on_non_apple_platforms() {
     let err = Voice::open(VoiceSpec::default()).unwrap_err();

@@ -6,9 +6,9 @@ fn rest_evicts_previous_commit_layouts_while_active_keeps_within_stale_budget() 
     let style = TextStyle::new(14.0, 400.0);
 
     // Commit 0: shape distinct paragraphs fitting inside PROB_STALE_BYTES on every target.
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     let count = 70usize;
-    #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+    #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
     let count = 50usize;
     for i in 0..count {
         let s = format!("Paragraph {i}: verifying active stale LRU retention and rest eviction.");
@@ -275,12 +275,12 @@ fn layout_live_never_leaves_dangling_shape_after_inplace_rebreak() {
 fn secondary_text_caches_use_dedicated_tighter_stale_budgets() {
     use super::{Entry, STALE_BYTES, STALE_ELISION_BYTES, STALE_RUN_BYTES};
 
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     assert_eq!(
         (STALE_BYTES, STALE_ELISION_BYTES, STALE_RUN_BYTES),
         (16 << 20, 256 << 10, 256 << 10),
     );
-    #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+    #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
     assert_eq!(
         (STALE_BYTES, STALE_ELISION_BYTES, STALE_RUN_BYTES),
         (384 << 10, 96 << 10, 96 << 10),

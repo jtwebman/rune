@@ -145,7 +145,7 @@ macro_rules! def_static_pool {
 #[doc(hidden)] pub struct NamedKeySpec {
     pub chord: ChordKey,
     pub key: Key,
-    #[cfg_attr(any(target_os = "ios", target_os = "android"), allow(dead_code))]
+    #[cfg_attr(any(target_os = "ios", target_os = "tvos", target_os = "android"), allow(dead_code))]
     pub winit: NamedKey,
     /// DOM `KeyboardEvent.key` name (e.g. `"ArrowLeft"`, `"Enter"`).
     pub dom_name: &'static str,
@@ -312,7 +312,7 @@ static PUNCT_SYMS: [u8; PUNCT_COUNT] = RAW_PUNCT.1;
 #[doc(hidden)] pub const fn mods_from_keys(shift: bool, ctrl: bool, alt: bool, logo: bool) -> Mods {
     let cmd = if cfg!(target_arch = "wasm32") {
         logo || ctrl
-    } else if cfg!(any(target_os = "macos", target_os = "ios")) {
+    } else if cfg!(target_vendor = "apple") {
         logo
     } else {
         ctrl
@@ -338,7 +338,7 @@ static PUNCT_SYMS: [u8; PUNCT_COUNT] = RAW_PUNCT.1;
 ///   macOS/iOS. Use `ctrl: true` only for bindings that explicitly require physical Control.
 #[cfg(any(feature = "tooling", feature = "devtools", all(debug_assertions, feature = "json"), any(test, feature = "test-helpers")))]
 #[doc(hidden)] pub const fn mods_from_script(shift: bool, ctrl: bool, alt: bool, logo: bool, cmd: bool) -> Mods {
-    let mac = cfg!(any(target_os = "macos", target_os = "ios"));
+    let mac = cfg!(target_vendor = "apple");
     Mods { shift, cmd, alt, ctrl: ctrl || (cmd && !mac), logo: logo || (cmd && mac) }
 }
 
@@ -362,7 +362,7 @@ fn mod_field(idx: usize, field: usize) -> &'static str { pool_str(&MOD_POOL, &MO
 }
 
 fn held_mod_indices(m: Mods) -> impl Iterator<Item = usize> {
-    let mac = cfg!(any(target_os = "macos", target_os = "ios"));
+    let mac = cfg!(target_vendor = "apple");
     [(m.ctrl || (!mac && m.cmd), 1), (m.alt, 2), (m.shift, 3), (m.logo || (mac && m.cmd), 4)]
         .into_iter().filter(|&(on, _)| on).map(|(_, idx)| idx)
 }
@@ -391,7 +391,7 @@ fn key_word(word: &str) -> String {
 
 /// Keycaps for held modifiers (`rune::modifier_keycaps`): glyphs on macOS, localized words elsewhere.
 #[doc(hidden)] pub fn modifier_keycaps(m: Mods) -> Vec<String> {
-    let mac = cfg!(any(target_os = "macos", target_os = "ios"));
+    let mac = cfg!(target_vendor = "apple");
     held_mod_indices(m).map(|i| if mac { mod_field(i, 0).to_owned() } else { key_word(mod_field(i, 1)) }).collect()
 }
 
@@ -648,7 +648,7 @@ fn named_by_alias(alias: &str) -> Option<usize> {
     if name == "space" { return Some(key_word("Space")); }
     if let Some(n) = parse_function_key(name, 'f') { return Some(key_word(&format!("F{n}"))); }
     let idx = named_by_alias(name)?;
-    Some(key_word(named_field(idx, if cfg!(any(target_os = "macos", target_os = "ios")) { 1 } else { 3 })))
+    Some(key_word(named_field(idx, if cfg!(target_vendor = "apple") { 1 } else { 3 })))
 }
 
 /// Compact cap glyph for a named `Key` in the `--keys` overlay.

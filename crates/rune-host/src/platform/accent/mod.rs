@@ -11,7 +11,7 @@
 
 #[cfg(any(target_os = "android", test, feature = "test-hooks"))]
 #[doc(hidden)] pub mod android;
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 mod ios;
 #[cfg(any(all(target_os = "linux", feature = "dbus"), test, feature = "test-hooks"))]
 #[doc(hidden)] pub mod linux;
@@ -59,7 +59,7 @@ pub use rune_core::system_prefs::SystemAccent;
 pub fn system_accent() -> SystemAccent {
     #[cfg(target_os = "macos")]
     return macos::current();
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     return ios::current();
     #[cfg(target_os = "windows")]
     return windows::current();
@@ -68,8 +68,7 @@ pub fn system_accent() -> SystemAccent {
     #[cfg(target_os = "android")]
     return android::current();
     #[cfg(not(any(
-        target_os = "macos",
-        target_os = "ios",
+        target_vendor = "apple",
         target_os = "windows",
         target_os = "android",
         all(target_os = "linux", feature = "dbus"),
@@ -182,7 +181,7 @@ pub fn system_accent() -> SystemAccent {
     }
 }
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 #[doc(hidden)] pub fn set_ios_accent(accent: SystemAccent) {
     ios::set_current(accent);
 }
@@ -235,7 +234,7 @@ pub fn system_accent() -> SystemAccent {
 
 /// Registers `window` to redraw whenever the OS notifies a live accent change on Windows
 /// (`WM_SETTINGCHANGE` `"ImmersiveColorSet"` or `UISettings.ColorValuesChanged`).
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub fn follow(window: &std::sync::Arc<winit::window::Window>) {
     #[cfg(target_os = "windows")]
     windows::follow(window);
@@ -251,10 +250,10 @@ pub fn system_accent() -> SystemAccent {
 }
 
 /// Thread-safe cached slot shared by push-bridged mobile backends (iOS and Android).
-#[cfg(any(target_os = "ios", target_os = "android"))]
+#[cfg(any(target_os = "ios", target_os = "tvos", target_os = "android"))]
 #[doc(hidden)] pub struct AccentSlot(std::sync::Mutex<Option<SystemAccent>>);
 
-#[cfg(any(target_os = "ios", target_os = "android"))]
+#[cfg(any(target_os = "ios", target_os = "tvos", target_os = "android"))]
 impl AccentSlot {
     #[doc(hidden)] pub const fn new() -> Self {
         Self(std::sync::Mutex::new(None))

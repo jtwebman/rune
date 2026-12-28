@@ -575,7 +575,7 @@ fn ctrl_shift_punctuation_through_driver_does_not_match_unshifted_bindings() {
     let mut rt = Runtime::new(ChordLog::default(), view, (320.0, 200.0), Env::new(true, 1.0));
     rt.on_key = Some(|s, ev, tx| {
         assert!(ev.mods.ctrl && ev.mods.cmd);
-        let android_ev = if cfg!(any(target_os = "macos", target_os = "ios")) {
+        let android_ev = if cfg!(target_vendor = "apple") {
             // On Apple builds `held()` folds `Mods::cmd` into `Super`; Android uses Ctrl as primary.
             KeyEvent { key: ev.key.clone(), mods: Mods { cmd: false, ..ev.mods } }
         } else {

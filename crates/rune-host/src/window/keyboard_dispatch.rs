@@ -172,7 +172,7 @@ impl KeyboardDispatch {
 /// Short-circuiting on `queued` keeps empty per-turn polls from calling
 /// `dispatch_immediate_keyboard` (which would otherwise read `RUNE_KEYBOARD_DISPATCH` on every
 /// turn and drain unrelated queued pointer input under `KeyboardDispatch::Immediate`).
-#[cfg(any(test, feature = "test-hooks", not(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))))]
+#[cfg(any(test, feature = "test-hooks", not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))))]
 #[doc(hidden)] pub fn should_redraw_after_polled_keys<E>(
     queued: bool,
     event_loop: Option<E>,

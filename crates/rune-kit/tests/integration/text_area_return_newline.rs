@@ -125,7 +125,7 @@ fn view(s: &ComposeApp, _: &mut Cx<ComposeApp>) -> El {
 }
 
 fn primary_mods() -> Mods {
-    if cfg!(any(target_os = "macos", target_os = "ios")) {
+    if cfg!(target_vendor = "apple") {
         Mods { cmd: true, logo: true, ..Mods::default() }
     } else {
         Mods { cmd: true, ctrl: true, ..Mods::default() }

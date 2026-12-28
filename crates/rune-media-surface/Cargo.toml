@@ -48,7 +48,7 @@ js-sys = { workspace = true, optional = true }
 wasm-bindgen = { workspace = true, optional = true }
 web-sys = { workspace = true, optional = true, features = ["CanvasRenderingContext2d", "Document", "Element", "HtmlCanvasElement", "HtmlElement", "HtmlMediaElement", "HtmlVideoElement", "ImageBitmap", "OffscreenCanvas", "VideoFrame", "Window"] }
 
-[target.'cfg(any(target_os = "macos", target_os = "ios"))'.dependencies]
+[target.'cfg(target_vendor = "apple")'.dependencies]
 # Zero-copy Metal import (`NativeSurface`): CoreFoundation, CoreGraphics, CoreVideo, Foundation,
 # IOSurface, and Metal (no AVFoundation or CoreMedia).
 rune-objc = { workspace = true, features = ["core-graphics", "core-video", "foundation", "io-surface", "metal"] }

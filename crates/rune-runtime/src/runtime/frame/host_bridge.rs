@@ -22,7 +22,7 @@ impl window_requests::HostState {
     /// it off a live window.
     #[cfg(all(
         unix,
-        not(any(target_os = "macos", target_os = "ios", target_os = "android"))
+        not(any(target_vendor = "apple", target_os = "android"))
     ))]
     #[doc(hidden)] pub fn open_link_with_token(
         &mut self,
@@ -172,8 +172,7 @@ impl RuntimeCore {
         target_os = "windows",
         all(
             unix,
-            not(target_os = "macos"),
-            not(target_os = "ios"),
+            not(target_vendor = "apple"),
             not(target_os = "android")
         )
     ))]
@@ -185,8 +184,7 @@ impl RuntimeCore {
     /// [`Self::clear_window_backdrop`], and no compositor blur behind Wayland materials.
     #[cfg(all(
         unix,
-        not(target_os = "macos"),
-        not(target_os = "ios"),
+        not(target_vendor = "apple"),
         not(target_os = "android")
     ))]
     #[doc(hidden)] pub fn clear_wayland_backdrop(&mut self) {

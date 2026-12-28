@@ -98,7 +98,7 @@ use super::*;
 
 /// The window menu (Restore, Move, Size, Minimize, Maximize, Close) a custom titlebar opens
 /// where the native title bar would.
-#[cfg_attr(not(any(target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(target_os = "windows", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[doc(hidden)] pub enum WindowMenu {
     /// At the pointer: a secondary click on a bare `.window_drag()` region.

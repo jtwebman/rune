@@ -2,7 +2,7 @@
 #![cfg_attr(
     not(any(
         all(
-            any(target_os = "android", target_os = "ios"),
+            any(target_os = "android", target_os = "ios", target_os = "tvos"),
             any(feature = "tooling", feature = "hot", debug_assertions)
         ),
         test, feature = "test-hooks"

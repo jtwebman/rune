@@ -4,28 +4,28 @@
 //! Rune values so both winit and DOM-bridge callers share one translation and unit tests run
 //! natively.
 
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 use winit::event::{ElementState, MouseScrollDelta, MouseScrollSource, TouchPhase};
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 use winit::keyboard::{ModifiersState, PhysicalKey};
 
 use crate::runtime::RuntimeCore;
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 use crate::runtime::{AppDriver, Unhandled};
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 use crate::window::{
     consumed_mods_for_key, key_base_from, key_without_modifiers_ref, map_key_event_with_mods,
     map_mods, platform_text,
 };
 
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub mod ime;
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[allow(unused_imports)]
 #[doc(hidden)] pub use ime::*;
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub mod ime_hooks;
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[allow(unused_imports)]
 #[doc(hidden)] pub use ime_hooks::{ime_blur_cleanup, ime_take_dead_key_preedit, ime_take_direct_commit, ime_take_key_commands};
 #[cfg(target_os = "windows")]
@@ -39,7 +39,7 @@ use crate::window::{
 #[doc(hidden)] pub use wheel::*;
 
 /// Host-neutral key input over plain Rune types.
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub struct KeyInput {
     pub physical: Option<rune_el::shortcuts::PhysicalKeyCode>,
     pub logical: Option<crate::KeyEvent>,
@@ -183,7 +183,7 @@ const _: () = assert!(std::mem::size_of::<WheelInput>() <= 36);
 ///
 /// `TouchPhase::Cancelled` keeps `GesturePhase::Ended` so exhaustive matches on
 /// `GesturePhase` remain unchanged while setting `cancelled = true`.
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub fn gesture_step(phase: TouchPhase) -> (crate::GesturePhase, bool) {
     match phase {
         TouchPhase::Started => (crate::GesturePhase::Began, false),
@@ -194,14 +194,14 @@ const _: () = assert!(std::mem::size_of::<WheelInput>() <= 36);
 }
 
 /// Maps a winit touch/gesture phase to Rune's `GesturePhase`.
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[cfg_attr(not(any(test, feature = "test-hooks")), allow(dead_code))]
 #[doc(hidden)] pub fn gesture_phase(phase: TouchPhase) -> crate::GesturePhase {
     gesture_step(phase).0
 }
 
 /// Builds a `ModifiersState` from individual shift/ctrl/alt/meta flags.
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[cfg_attr(not(any(target_arch = "wasm32", test, feature = "test-hooks")), allow(dead_code))]
 #[doc(hidden)] pub fn modifiers_from_flags(shift: bool, ctrl: bool, alt: bool, meta: bool) -> ModifiersState {
     let mut state = ModifiersState::empty();
@@ -213,7 +213,7 @@ const _: () = assert!(std::mem::size_of::<WheelInput>() <= 36);
 }
 
 /// Builds a `ModifiersState` from browser DOM modifier and lock flags (`getModifierState`).
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[cfg_attr(not(any(target_arch = "wasm32", test, feature = "test-hooks")), allow(dead_code))]
 #[allow(clippy::too_many_arguments)]
 #[doc(hidden)] pub fn modifiers_from_web_flags(
@@ -238,7 +238,7 @@ const _: () = assert!(std::mem::size_of::<WheelInput>() <= 36);
 
 /// Extracts extended lock and modifier flags (`CapsLock`, `NumLock`, `ScrollLock`, `AltGraph`,
 /// `Hyper`, and XKB `Meta`) from a winit `ModifiersState`.
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub fn map_key_modifier_state(m: ModifiersState) -> crate::KeyModifierState {
     crate::KeyModifierState::default()
         .with_caps_lock(m.caps_lock())
@@ -255,7 +255,7 @@ const _: () = assert!(std::mem::size_of::<WheelInput>() <= 36);
 /// `SuperLeft`). When `Meta` only appears as a shifted level on an `Alt` key (e.g. XKB's
 /// default `[ Alt_L, Meta_L ]`), `key_without_modifiers` is `NamedKey::Alt` and this returns
 /// `None` so `Shift+Alt` still pairs cleanly as `AltLeft`/`AltRight`.
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub fn logical_modifier_from_winit(
     key: &winit::keyboard::Key,
     location: winit::keyboard::KeyLocation,
@@ -282,7 +282,7 @@ const _: () = assert!(std::mem::size_of::<WheelInput>() <= 36);
 }
 
 /// Notifies the runtime of the current modifier state; returns whether a redraw is needed.
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub fn modifiers_core(
     rt: &mut RuntimeCore,
     app: &mut dyn AppDriver,
@@ -292,7 +292,7 @@ const _: () = assert!(std::mem::size_of::<WheelInput>() <= 36);
 }
 
 /// Updates tracked modifiers and notifies the runtime; returns whether a redraw is needed.
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub fn modifiers(
     rt: &mut RuntimeCore,
     app: &mut dyn AppDriver,
@@ -306,7 +306,7 @@ const _: () = assert!(std::mem::size_of::<WheelInput>() <= 36);
 
 /// Updates tracked modifiers and notifies the runtime only when `next` differs from `*mods`.
 /// Used where both DOM capture refresh and winit's `ModifiersChanged` report the same transition.
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[cfg_attr(not(any(target_arch = "wasm32", test, feature = "test-hooks")), allow(dead_code))]
 #[doc(hidden)] pub fn sync_modifiers(
     rt: &mut RuntimeCore,
@@ -320,7 +320,7 @@ const _: () = assert!(std::mem::size_of::<WheelInput>() <= 36);
 
 /// Translates a host-neutral key input into runtime physical/logical key calls. Returns whether a
 /// redraw is needed.
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[cfg_attr(not(any(test, feature = "test-hooks")), allow(dead_code))]
 #[doc(hidden)] pub fn keyboard_core(
     rt: &mut RuntimeCore,
@@ -332,7 +332,7 @@ const _: () = assert!(std::mem::size_of::<WheelInput>() <= 36);
 
 /// [`keyboard_core`] with a layout-level logical modifier override (such as
 /// [`Modifier::AltGraph`](crate::Modifier::AltGraph)).
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[cfg_attr(not(any(test, feature = "test-hooks")), allow(dead_code))]
 #[doc(hidden)] pub fn keyboard_core_with_modifier(
     rt: &mut RuntimeCore,
@@ -345,7 +345,7 @@ const _: () = assert!(std::mem::size_of::<WheelInput>() <= 36);
 
 /// [`keyboard_core_with_modifier`] carrying platform text-editing selector commands (such as
 /// macOS AppKit `doCommandBySelector:` commands from `DefaultKeyBinding.dict`).
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub fn keyboard_core_with_commands(
     rt: &mut RuntimeCore,
     app: &mut dyn AppDriver,
@@ -389,7 +389,7 @@ const _: () = assert!(std::mem::size_of::<WheelInput>() <= 36);
 
 /// Translates a non-synthetic winit `KeyboardInput` into runtime physical/logical key calls.
 /// Returns whether a redraw is needed.
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
 #[doc(hidden)] pub fn keyboard(
     rt: &mut RuntimeCore,
@@ -404,7 +404,7 @@ const _: () = assert!(std::mem::size_of::<WheelInput>() <= 36);
 
 /// [`keyboard`] carrying platform text-editing selector commands (such as macOS AppKit
 /// `doCommandBySelector:` commands from `DefaultKeyBinding.dict`).
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[cfg_attr(not(any(target_arch = "wasm32", test, feature = "test-hooks")), allow(dead_code))]
 #[doc(hidden)] pub fn keyboard_with_commands(
     rt: &mut RuntimeCore,
@@ -421,7 +421,7 @@ const _: () = assert!(std::mem::size_of::<WheelInput>() <= 36);
 /// Single-pass keyboard dispatch reusing pre-mapped `mapped_mods` and optional pre-translated
 /// `pre_mapped_logical` (`Some(logical)` when the caller already mapped this key press),
 /// borrowing `event.key_without_modifiers` directly with zero clones.
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[allow(clippy::too_many_arguments)]
 #[doc(hidden)] pub fn keyboard_with_pre_mapped(
     rt: &mut RuntimeCore,
@@ -475,7 +475,7 @@ const _: () = assert!(std::mem::size_of::<WheelInput>() <= 36);
 
 /// Queues a macOS Option dead-key press paired with its deferred IME preedit so key handlers get
 /// first refusal before composition begins.
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 #[doc(hidden)] pub fn dead_key_with_preedit(
     rt: &mut RuntimeCore,
@@ -500,7 +500,7 @@ const _: () = assert!(std::mem::size_of::<WheelInput>() <= 36);
 
 /// Releases held keys, cancels active pointer/drag capture, finishes open IME composition,
 /// and clears host modifier/control-click tracking when a host hides without a blur.
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[cfg_attr(not(any(target_arch = "wasm32", test, feature = "test-hooks")), allow(dead_code))]
 #[doc(hidden)] pub fn hide_reset(
     rt: &mut RuntimeCore,
@@ -521,7 +521,7 @@ const _: () = assert!(std::mem::size_of::<WheelInput>() <= 36);
 /// Called on window and overlay construction and before reveal so non-activating hosts—which never
 /// receive `WindowEvent::Focused` and have no native handle to hear `WM_SETTINGCHANGE` before
 /// creation or while parked—reflect current preferences on their first draw.
-#[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "android"), allow(dead_code))]
+#[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"), allow(dead_code))]
 #[doc(hidden)] pub fn refresh_accessibility_preferences(rt: &mut RuntimeCore) {
     rt.set_system_reduced_motion(crate::platform::preferences::reduced_motion());
     rt.set_natural_scrolling(crate::platform::preferences::natural_scrolling());
@@ -551,7 +551,7 @@ const _: () = assert!(std::mem::size_of::<WheelInput>() <= 36);
 }
 
 /// Refreshes OS accessibility and appearance preferences sampled on window/overlay focus changes.
-#[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "android"), allow(dead_code))]
+#[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"), allow(dead_code))]
 #[doc(hidden)] pub fn refresh_focus_preferences(
     rt: &mut RuntimeCore,
     scroll_bars_override: Option<crate::platform::scroll_bars::ScrollBars>,

@@ -105,7 +105,7 @@ impl Gate {
     Missed(Missed),
     /// Drop the current drawable without presenting or backing off (Wayland layer-shell
     /// content resize waiting for the compositor's matching `configure`).
-    #[cfg(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+    #[cfg(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
     Hold,
     /// Drop the current drawable without presenting and settle as unchanged (acquire-first
     /// Windows DX12 and macOS Metal frames whose step produced no visual change).
@@ -184,7 +184,7 @@ impl Phase {
     PostStepReacquire(ReacquireReason),
     #[cfg(any(test, feature = "test-hooks", feature = "frame-profile"))]
     PostStepMissed(Missed),
-    #[cfg(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+    #[cfg(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
     PostStepHold,
     #[cfg(any(test, feature = "test-hooks", target_os = "windows", target_os = "macos"))]
     PostStepUnchanged,
@@ -214,7 +214,7 @@ impl Phase {
     DropAndReacquire(ReacquireReason),
     #[cfg(any(test, feature = "test-hooks", feature = "frame-profile"))]
     DropAndMiss(Missed),
-    #[cfg(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+    #[cfg(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
     DropAndHold,
     #[cfg(any(test, feature = "test-hooks", target_os = "windows", target_os = "macos"))]
     DropAndUnchanged,
@@ -308,7 +308,7 @@ impl Phase {
             *phase = Phase::Done(Outcome::Missed);
             Effects::one(Effect::DropAndMiss(missed))
         }
-        #[cfg(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+        #[cfg(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
         (Phase::PostStepChecking { .. }, Event::PostStepHold) => {
             *phase = Phase::Done(Outcome::Skipped);
             Effects::one(Effect::DropAndHold)

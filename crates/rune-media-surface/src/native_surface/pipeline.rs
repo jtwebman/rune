@@ -296,7 +296,7 @@ struct PreparedBinding {
 #[cfg(any(not(all(target_arch = "wasm32", target_os = "unknown")), feature = "web-surface"))]
 struct Prepared {
     drawn: std::sync::atomic::AtomicBool,
-    #[cfg(any(target_os = "macos", target_os = "ios"))]
+    #[cfg(target_vendor = "apple")]
     wait_encoded: std::sync::atomic::AtomicBool,
     before: u32,
     /// Guarded so `SurfaceRenderer::target(&self, ...)` can swap in a fresh uniform buffer when
@@ -729,7 +729,7 @@ impl SurfaceRenderer {
         self.staging.as_deref().map(|e| &e.byte_rings)
     }
 
-    #[cfg(all(test, any(target_os = "macos", target_os = "ios")))]
+    #[cfg(all(test, target_vendor = "apple"))]
     pub(super) fn live_planes(&self) -> usize {
         self.importer.live_planes()
     }

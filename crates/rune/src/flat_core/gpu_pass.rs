@@ -5,7 +5,7 @@
 //! sentinels without registering the lazy uber or effects shader libraries, sharing the exact
 //! 8-entry `WindfoilGroup0` group-0 layout so precompiled DXBC/SPIR-V/MSL bindings match.
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 mod imp {
     use std::borrow::Cow;
     use std::future::Future;
@@ -693,9 +693,9 @@ mod imp {
     }
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 pub(crate) use imp::FlatGpu;
 
-#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
 #[allow(dead_code)]
 pub(crate) struct FlatGpu;

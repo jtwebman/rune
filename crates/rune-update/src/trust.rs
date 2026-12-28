@@ -451,7 +451,7 @@ pub fn verify_signature_strict(
 ) -> Result<(), UpdateError> {
     #[cfg(all(
         feature = "ed25519",
-        not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+        not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
     ))]
     {
         use rune_base64::STANDARD;
@@ -482,7 +482,7 @@ pub fn verify_signature_strict(
 
     #[cfg(not(all(
         feature = "ed25519",
-        not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+        not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
     )))]
     {
         let _ = (public_keys, message, signature_b64);
@@ -683,7 +683,7 @@ impl TrustPolicy {
 /// Derives the 32-byte Ed25519 verifying key from a 32-byte signing key seed.
 #[cfg(all(
     feature = "ed25519-sign",
-    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
 ))]
 pub fn public_key_from_secret(secret_key: &[u8; 32]) -> [u8; 32] {
     crate::ed25519::public_key_from_secret(secret_key)
@@ -692,7 +692,7 @@ pub fn public_key_from_secret(secret_key: &[u8; 32]) -> [u8; 32] {
 /// Signs raw bytes with a 32-byte Ed25519 secret key seed and returns standard base64.
 #[cfg(all(
     feature = "ed25519-sign",
-    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
 ))]
 pub fn sign_message(secret_key: &[u8; 32], message: &[u8]) -> String {
     use rune_base64::STANDARD;
@@ -703,7 +703,7 @@ pub fn sign_message(secret_key: &[u8; 32], message: &[u8]) -> String {
 /// Signs a canonical 10-field target tuple and returns its standard-base64 Ed25519 signature.
 #[cfg(all(
     feature = "ed25519-sign",
-    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
 ))]
 pub fn sign_target(
     secret_key: &[u8; 32],
@@ -716,7 +716,7 @@ pub fn sign_target(
 /// Signs a canonical 11-field patch tuple and returns its standard-base64 Ed25519 signature.
 #[cfg(all(
     feature = "ed25519-sign",
-    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
 ))]
 pub fn sign_patch(
     secret_key: &[u8; 32],

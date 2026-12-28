@@ -43,7 +43,7 @@ pub use rune_transfer::clipboard::{
 #[doc(hidden)] pub use rune_transfer::clipboard::valid_image_size;
 #[cfg(all(
     unix,
-    not(any(target_os = "macos", target_os = "ios", target_os = "android"))
+    not(any(target_vendor = "apple", target_os = "android"))
 ))]
 #[doc(hidden)] pub use rune_transfer::clipboard::{
     MIME_PASSWORD_HINT, match_mime, normalize_offered_types,
@@ -70,7 +70,7 @@ pub use web::{
     INIT.call_once(|| {
         #[cfg(all(
             unix,
-            not(any(target_os = "macos", target_os = "ios", target_os = "android"))
+            not(any(target_vendor = "apple", target_os = "android"))
         ))]
         rune_transfer::clipboard::wayland::register_window_device_hooks(
             rune_transfer::clipboard::wayland::WaylandWindowDeviceHooks {
@@ -111,7 +111,7 @@ pub use web::{
 #[doc(hidden)] pub static CLIPBOARD_HOOK: crate::runtime::hooks::HookSlot<ClipboardHooks> =
     crate::runtime::hooks::HookSlot::new();
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub fn new_client_impl(
     wake: Waker,
 ) -> Box<dyn crate::overlay::runtime_hooks::shell_presenters::ClipboardClient> {
@@ -120,7 +120,7 @@ pub use web::{
     Box::new(client)
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub fn shutdown_impl() {
     ensure_host_hooks();
     rune_transfer::clipboard::shutdown();
@@ -144,14 +144,14 @@ pub use web::{
     crate::overlay::runtime_hooks::shell_presenters::register_tiff_to_png();
     #[cfg(not(target_arch = "wasm32"))]
     crate::app::shell_hooks::register_clipboard_set_keep_alive(set_keep_alive_impl);
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     crate::overlay::runtime_hooks::shell_presenters::register_clipboard_host(
         crate::overlay::runtime_hooks::shell_presenters::ClipboardHostHooks {
             new_client: new_client_impl,
             shutdown: shutdown_impl,
             #[cfg(all(
                 unix,
-                not(any(target_os = "macos", target_os = "ios", target_os = "android"))
+                not(any(target_vendor = "apple", target_os = "android"))
             ))]
             ensure_host_hooks,
             #[cfg(target_os = "windows")]
@@ -204,14 +204,14 @@ pub fn revision() -> Option<u64> {
 #[cfg(not(target_arch = "wasm32"))]
 #[inline]
 #[doc(hidden)] pub fn ensure_wayland_ready(include_primary: bool) {
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+    #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
     if let Some(display_ptr) = crate::platform::wayland::teardown::ready_display() {
         if include_primary && crate::runtime::hooks::selection_registered() {
             crate::platform::wayland::primary_selection::wire::ensure_for_display_ptr(display_ptr);
         }
         crate::platform::wayland::drop::ensure_clipboard_for_display_ptr(display_ptr);
     }
-    #[cfg(not(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")))))]
+    #[cfg(not(all(unix, not(any(target_vendor = "apple", target_os = "android")))))]
     let _ = include_primary;
 }
 
@@ -328,7 +328,7 @@ pub fn keep_alive() -> Option<Duration> {
 #[cfg(all(
     any(test, feature = "test-hooks"),
     unix,
-    not(any(target_os = "macos", target_os = "ios", target_os = "android"))
+    not(any(target_vendor = "apple", target_os = "android"))
 ))]
 #[doc(hidden)] pub fn native_worker_started() -> bool {
     rune_transfer::clipboard::native_worker_started()
@@ -516,7 +516,7 @@ impl Client {
             if rune_transfer::clipboard::native::try_write_wayland_focused(&copy) {
                 #[cfg(all(
                     unix,
-                    not(any(target_os = "macos", target_os = "ios", target_os = "android"))
+                    not(any(target_vendor = "apple", target_os = "android"))
                 ))]
                 rune_transfer::clipboard::native::note_external_write();
                 if let Some(id) = copy.copy_image_id()
@@ -720,7 +720,7 @@ impl Client {
     }
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 impl crate::overlay::runtime_hooks::shell_presenters::ClipboardClient for Client {
     #[inline]
     fn connect(&mut self, wake: Waker) { Self::connect(self, wake); }

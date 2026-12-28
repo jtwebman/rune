@@ -176,12 +176,12 @@ impl std::fmt::Debug for TransientParentLostHook {
 }
 
 impl TransientSpec {
-    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
     #[doc(hidden)] pub fn is_modal(&self) -> bool {
         self.modal.unwrap_or(false)
     }
 
-    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))), allow(dead_code))]
+    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))), allow(dead_code))]
     #[doc(hidden)] pub fn has_parent(&self) -> bool {
         self.parent.is_some()
     }

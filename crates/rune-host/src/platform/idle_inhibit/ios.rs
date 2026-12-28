@@ -296,10 +296,10 @@ impl<O: IdleTimerOps> Drop for Controller<O> {
 }
 
 /// Per-`RuneView` idle-inhibit controller backed by `UIApplication.sharedApplication.idleTimerDisabled`.
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 #[doc(hidden)] pub struct IosIdleInhibit(Controller<imp::SystemIdleTimer>);
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 impl IosIdleInhibit {
     /// Creates a new controller initialized with `App::keep_awake(requested)`.
     #[doc(hidden)] pub const fn new(requested: bool) -> Self {
@@ -452,17 +452,17 @@ impl PauseOriginTracker {
     }
 }
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 thread_local! {
     static PAUSE_ORIGINS: std::cell::RefCell<PauseOriginTracker> =
         const { std::cell::RefCell::new(PauseOriginTracker::new()) };
 }
 
 /// RAII scope guarding one synchronous `dispatch_handled` step for a `RuneView`.
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 #[doc(hidden)] pub struct PauseStepGuard(usize);
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 impl Drop for PauseStepGuard {
     fn drop(&mut self) {
         PAUSE_ORIGINS.with(|origins| origins.borrow_mut().leave_step(self.0));
@@ -470,19 +470,19 @@ impl Drop for PauseStepGuard {
 }
 
 /// Marks the immediately following `step_view_retained` call as originating from host FFI.
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 #[doc(hidden)] pub fn mark_next_host_step() {
     PAUSE_ORIGINS.with(|origins| origins.borrow_mut().mark_next_host());
 }
 
 /// Consumes the host-FFI origin marker set by [`mark_next_host_step`].
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 #[doc(hidden)] pub fn take_next_host_step() -> bool {
     PAUSE_ORIGINS.with(|origins| origins.borrow_mut().take_next_host())
 }
 
 /// Records the origin of an incoming `Backgrounded` / `Foregrounded` event before `EventPump` runs.
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 #[doc(hidden)] pub fn enqueue_pause_origin(view_id: usize, from_host: bool, can_borrow_inner: bool) {
     PAUSE_ORIGINS.with(|origins| {
         origins
@@ -492,13 +492,13 @@ impl Drop for PauseStepGuard {
 }
 
 /// Moves an unexecuted `Backgrounded` / `Foregrounded` origin to the `guard_read` replay queue.
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 #[doc(hidden)] pub fn finish_pause_enqueue(view_id: usize, ran: bool) {
     PAUSE_ORIGINS.with(|origins| origins.borrow_mut().finish_enqueue(view_id, ran));
 }
 
 /// Enters a synchronous `dispatch_handled` step, popping the FIFO origin when `is_bg_fg` is true.
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 #[doc(hidden)] pub fn begin_pause_step(view_id: usize, is_bg_fg: bool) -> (PauseStepGuard, bool) {
     PAUSE_ORIGINS.with(|origins| {
         let mut tracker = origins.borrow_mut();
@@ -509,12 +509,12 @@ impl Drop for PauseStepGuard {
 }
 
 /// Clears all tracked pause origins for a destroying or deallocating `RuneView`.
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 #[doc(hidden)] pub fn clear_pause_origins(view_id: usize) {
     PAUSE_ORIGINS.with(|origins| origins.borrow_mut().clear(view_id));
 }
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 #[allow(unsafe_code)]
 mod imp {
     use std::sync::Mutex;

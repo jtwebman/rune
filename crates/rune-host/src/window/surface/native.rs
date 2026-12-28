@@ -154,7 +154,7 @@ impl Prime {
 }
 
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 #[derive(Default)]
 #[doc(hidden)] pub struct Native {
     #[doc(hidden)] pub activator: crate::platform::activation::ActivatorSlot,
@@ -177,14 +177,14 @@ impl Prime {
     #[doc(hidden)] pub drag_serial: Option<crate::platform::wayland::serial::wire::SerialGuard>,
     /// Registers an X11 window for `DragItem::within_app` muting and origin-close drag cancel.
     /// Held for its `Drop` implementation.
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+    #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
     #[allow(dead_code)]
     #[doc(hidden)] pub x11_drag_window: Option<crate::platform::x11::drag_source::WindowGuard>,
     /// Latest X11 XDND position generation dispatched into the runtime for this window.
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+    #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
     #[doc(hidden)] pub x11_dnd_gen: std::cell::Cell<u64>,
     /// Last `(commit_generation, active_modal)` synced to `set_x11_dnd_offer_interest`.
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+    #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
     #[doc(hidden)] pub x11_dnd_interest_key: std::cell::Cell<Option<(u64, Option<usize>)>>,
     /// Hosted `El::native_view` containers (X11 child windows or Wayland subsurfaces), dropped
     /// strictly before `window` and its `wl_surface`.
@@ -226,16 +226,16 @@ impl Prime {
     #[doc(hidden)] pub desktop_layout_gen: std::cell::Cell<u64>,
     /// X11: keeps a replacement window created for runtime transparency switching unmapped until
     /// its first frame lands (or `deadline` passes) so no blank frame flashes on screen.
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+    #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
     #[doc(hidden)] pub x11_pending_show: std::cell::Cell<Option<X11PendingShow>>,
     /// X11: latest validated resize extent waiting to configure the swap chain inside
     /// `WindowFrame::acquire` instead of synchronously inside every `WindowEvent::Resized`.
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+    #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
     #[doc(hidden)] pub x11_pending_resize: super::configure::PendingSurfaceResize,
 }
 
 /// Deferred X11 map state applied once a recreated window's first frame presents.
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
 #[derive(Clone, Copy)]
 #[doc(hidden)] pub struct X11PendingShow {
     #[doc(hidden)] pub open_as: crate::windows::OpenAs,
@@ -402,7 +402,7 @@ impl A11yStart {
     }
 }
 
-#[cfg(not(any(target_os = "macos", target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "android")))))]
+#[cfg(not(any(target_os = "macos", target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))))]
 #[derive(Default)]
 #[doc(hidden)] pub struct Native;
 

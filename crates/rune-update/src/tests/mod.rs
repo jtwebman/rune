@@ -9,7 +9,7 @@ mod handoff_machine_torture;
 mod mac_team_policy_tests;
 mod machine_torture;
 mod msix_guard_tests;
-#[cfg(not(any(target_arch = "wasm32", target_os = "android", target_os = "ios")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos")))]
 mod plist_version_key_tests;
 #[cfg(feature = "in-app")]
 mod platform_builder_tests;
@@ -21,29 +21,29 @@ mod schedule_torture;
     feature = "ed25519-sign",
     feature = "electron-yaml",
     feature = "in-app",
-    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
 ))]
 mod core_parity_torture;
 #[cfg(all(
     feature = "in-app",
-    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
 ))]
 mod durability_hooks_torture;
 #[cfg(all(
     feature = "in-app",
-    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
 ))]
 mod durability_hooks_torture_extra;
 #[cfg(all(
     feature = "in-app",
     feature = "sha",
-    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
 ))]
 mod durability_hooks_torture_p1;
 #[cfg(all(
     feature = "in-app",
     feature = "sha",
-    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
 ))]
 mod durability_hooks_torture_p2;
 #[cfg(all(
@@ -51,7 +51,7 @@ mod durability_hooks_torture_p2;
     feature = "ed25519-sign",
     feature = "electron-yaml",
     feature = "in-app",
-    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
 ))]
 mod engine_stage_torture;
 #[cfg(all(
@@ -59,7 +59,7 @@ mod engine_stage_torture;
     feature = "ed25519-sign",
     feature = "electron-yaml",
     feature = "in-app",
-    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
 ))]
 mod feed_crypto_torture;
 #[cfg(all(
@@ -67,46 +67,46 @@ mod feed_crypto_torture;
     feature = "ed25519-sign",
     feature = "electron-yaml",
     feature = "in-app",
-    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
 ))]
 mod loopback_server;
 #[cfg(all(
     feature = "in-app",
-    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
 ))]
 mod channel_receipt_tests;
 #[cfg(all(
     feature = "in-app",
-    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
 ))]
 mod channel_switch_tests;
 #[cfg(all(
     feature = "in-app",
-    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
 ))]
 mod service_store_torture;
 
 #[cfg(all(
     feature = "delta",
-    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
 ))]
 mod path_confinement_tests;
 
 #[cfg(all(
     feature = "tar-zst",
-    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
 ))]
 mod tar_zst_torture;
 
 #[cfg(all(
     feature = "diff",
-    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
 ))]
 mod delta_torture;
 
 #[cfg(all(
     feature = "manifest-sign",
-    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
 ))]
 mod packaging_torture;
 

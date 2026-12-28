@@ -99,7 +99,7 @@ fn arm_window_part_damage(
     crate::frame::encoded::begin_sampled_surfaces(&host.frame_reports, renderer);
     let srgb_blend = host.app.rt().srgb_blend();
     let swap_format = crate::window::blend_target(l.config.format, srgb_blend);
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"), feature = "wayland-hdr10"))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android"), feature = "wayland-hdr10"))]
     l.native.wayland_hdr10.resize(&gpu.device, size);
     let target_format = l.composition_target_format(srgb_blend);
     let view_format = (swap_format != l.config.format).then_some(swap_format);

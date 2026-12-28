@@ -28,11 +28,11 @@ impl WindowPool {
         };
         let mut z: Vec<usize> = (0..windows.len()).collect();
         let rank = |i: usize| {
-            #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+            #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
             {
                 windows[i].z_rank()
             }
-            #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+            #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
             {
                 u8::from(windows[i].on_top)
             }
@@ -121,7 +121,7 @@ impl WindowPool {
     fn has_pending_opens(&self) -> bool {
         !self.quitting()
             && (crate::windows::has_opened()
-                || self.windows.iter().any(|w| !w.finished() && (w.app.has_pending_shared_windows() || { #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))] { w.has_pending_overlays() } #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))] { false } })))
+                || self.windows.iter().any(|w| !w.finished() && (w.app.has_pending_shared_windows() || { #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))] { w.has_pending_overlays() } #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))] { false } })))
     }
 
     #[doc(hidden)] pub fn drain_opened(
@@ -138,7 +138,7 @@ impl WindowPool {
             let mut raw = crate::windows::take_opened();
             for w in &mut self.windows {
                 if !w.finished() && w.app.has_pending_shared_windows() { raw.extend(w.app.take_pending_shared_windows()); }
-                #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+                #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
                 if !w.finished() && w.has_pending_overlays() { raw.extend(w.take_pending_overlays()); }
             }
             let specs = crate::windows::flatten_with_overlays(raw);
@@ -296,6 +296,6 @@ impl WindowPool {
 }
 
 fn sort_z(z: &mut [usize], windows: &[HostedWindow]) {
-    let rank = |i: usize| { #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))] { windows[i].z_rank() } #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))] { u8::from(windows[i].on_top) } };
+    let rank = |i: usize| { #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))] { windows[i].z_rank() } #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))] { u8::from(windows[i].on_top) } };
     for i in 1..z.len() { let mut j = i; while j > 0 && rank(z[j - 1]) > rank(z[j]) { z.swap(j - 1, j); j -= 1; } }
 }

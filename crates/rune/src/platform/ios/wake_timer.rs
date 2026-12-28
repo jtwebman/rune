@@ -45,7 +45,7 @@ pub(crate) fn remaining_wake_secs(
     deadline.saturating_duration_since(now).as_secs_f64()
 }
 
-#[cfg(any(target_os = "ios", all(test, target_os = "macos")))]
+#[cfg(any(target_os = "ios", target_os = "tvos", all(test, target_os = "macos")))]
 #[allow(unsafe_code)]
 mod apple {
     use std::ffi::c_void;
@@ -282,7 +282,7 @@ mod apple {
     }
 }
 
-#[cfg(any(target_os = "ios", all(test, target_os = "macos")))]
+#[cfg(any(target_os = "ios", target_os = "tvos", all(test, target_os = "macos")))]
 pub(crate) use apple::DispatchWakeTimer;
 #[cfg(all(test, target_os = "macos"))]
 pub(crate) use apple::TestSerialQueue;

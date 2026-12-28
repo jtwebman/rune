@@ -8,7 +8,7 @@
 //! crates in one shared dynamic library so leaf `cdylib` hot-reload links stay fast and share a
 //! single allocator, TLS, and static `OnceLock` instance across host and `cdylib`.
 
-#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
 compile_error!(
     "rune-engine-dylib is a native desktop development dylib and is unsupported on wasm32, iOS, and Android"
 );

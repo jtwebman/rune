@@ -33,13 +33,13 @@ libc = { workspace = true, features = ["std"] }
 [target.'cfg(target_os = "macos")'.dependencies]
 rune-objc = { workspace = true, features = ["app-kit", "foundation"] }
 
-[target.'cfg(target_os = "ios")'.dependencies]
+[target.'cfg(any(target_os = "ios", target_os = "tvos"))'.dependencies]
 rune-objc = { workspace = true, features = ["foundation"] }
 
 [target.'cfg(target_os = "windows")'.dependencies]
 rune-win32 = { workspace = true }
 
-[target.'cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))'.dependencies]
+[target.'cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))'.dependencies]
 rune-wayland = { workspace = true, features = ["wayland"] }
 rune-x11 = { workspace = true, optional = true }
 

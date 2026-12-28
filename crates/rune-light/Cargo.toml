@@ -41,7 +41,7 @@ rune-window = { workspace = true, features = ["macos"] }
 [target.'cfg(target_os = "windows")'.dev-dependencies]
 rune-window = { workspace = true, features = ["windows"] }
 
-[target.'cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))'.dev-dependencies]
+[target.'cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))'.dev-dependencies]
 rune-window = { workspace = true, features = ["wayland", "wayland-dlopen", "x11"] }
 
 [[example]]

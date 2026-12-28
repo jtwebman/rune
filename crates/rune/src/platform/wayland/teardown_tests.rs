@@ -45,7 +45,7 @@ fn hook_table_runs_in_slot_order_is_idempotent_and_skips_unregistered_slots() {
     });
 }
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 mod wire_tests {
     use std::io::{Read, Write};
     use std::os::unix::net::UnixStream;

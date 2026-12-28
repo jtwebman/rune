@@ -20,14 +20,14 @@ use std::sync::{Arc, Mutex};
     any(
         all(feature = "native-file-dialog", any(target_os = "linux", target_os = "macos", target_os = "windows")),
         target_os = "android",
-        target_os = "ios",
+        target_os = "ios", target_os = "tvos",
         test, feature = "test-hooks",
     ),
 ))]
 #[doc(hidden)] pub use rune_el::file_dialog::filter;
 #[doc(hidden)] pub mod handle;
 #[doc(hidden)] pub use rune_el::file_dialog::photos;
-#[cfg(any(target_os = "android", target_os = "ios", all(any(test, feature = "test-hooks"), not(target_arch = "wasm32"))))]
+#[cfg(any(target_os = "android", target_os = "ios", target_os = "tvos", all(any(test, feature = "test-hooks"), not(target_arch = "wasm32"))))]
 #[doc(hidden)] pub use handle::read_file_range;
 #[doc(hidden)] pub use choice::{DialogAnswer, DialogOutcome, default_checked_ids, normalize_checked_ids};
 pub use choice::{
@@ -73,11 +73,11 @@ use windows::{
     show_folders as native_folders, show_outcome as windows_show_outcome, show_save as native_save,
 };
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub mod presenter;
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub use presenter::Presenter;
-#[cfg(all(any(test, feature = "test-hooks"), not(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))))]
+#[cfg(all(any(test, feature = "test-hooks"), not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))))]
 #[doc(hidden)] pub use presenter::file_dialog_hook_registered;
 
 /// Expected request and its response. `None` is cancellation, not a missing fixture.

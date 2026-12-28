@@ -33,7 +33,7 @@ fn press_key<S: 'static>(rt: &mut Runtime<S>, key: Key) {
 }
 
 fn mod_event(c: char) -> KeyEvent {
-    let mac = cfg!(any(target_os = "macos", target_os = "ios"));
+    let mac = cfg!(target_vendor = "apple");
     KeyEvent {
         key: Key::Command(c),
         mods: Mods { shift: false, cmd: true, alt: false, ctrl: !mac, logo: mac },
@@ -515,7 +515,7 @@ fn native_menu_bar_forwards_cx_app_menu_title_dynamically() {
         .iter()
         .filter_map(|child| child.get("name").and_then(|n| n.as_str()))
         .collect();
-    if cfg!(target_os = "ios") {
+    if cfg!(any(target_os = "ios", target_os = "tvos")) {
         assert_eq!(titled_names, ["File", "Edit", "View", "Window", "Help"]);
         assert!(live_el(&rt, "app-bar-menu-Rune-trigger").is_none());
     } else {

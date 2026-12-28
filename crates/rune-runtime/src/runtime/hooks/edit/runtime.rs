@@ -175,8 +175,8 @@ impl RuntimeCore {
         }
     }
 
-    #[cfg(any(target_os = "ios", target_os = "windows", any(test, feature = "test-helpers")))]
-    #[cfg_attr(not(any(target_os = "ios", any(test, feature = "test-helpers"))), allow(dead_code))]
+    #[cfg(any(target_os = "ios", target_os = "tvos", target_os = "windows", any(test, feature = "test-helpers")))]
+    #[cfg_attr(not(any(target_os = "ios", target_os = "tvos", any(test, feature = "test-helpers"))), allow(dead_code))]
     #[inline]
     #[doc(hidden)] pub fn can_perform_edit_action(
         &self,
@@ -197,7 +197,7 @@ impl RuntimeCore {
         }
     }
 
-    #[cfg(any(target_os = "ios", target_os = "windows", any(test, feature = "test-helpers")))]
+    #[cfg(any(target_os = "ios", target_os = "tvos", target_os = "windows", any(test, feature = "test-helpers")))]
     #[inline]
     #[doc(hidden)] pub fn perform_edit_action(
         &mut self,

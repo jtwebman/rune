@@ -192,8 +192,7 @@
 
 #[cfg(all(
     unix,
-    not(target_os = "macos"),
-    not(target_os = "ios"),
+    not(target_vendor = "apple"),
     not(target_os = "android")
 ))]
 #[doc(hidden)] pub mod linux {
@@ -280,7 +279,7 @@
     }
 }
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 #[doc(hidden)] pub mod ios {
     use std::rc::Rc;
 

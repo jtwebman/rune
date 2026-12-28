@@ -124,7 +124,7 @@ impl EdrHeadroom {
     /// Converts raw Apple `CGFloat` (`f64`) EDR properties (`NSScreen` / `UIScreen`) into a
     /// sanitized [`EdrHeadroom`]. Treats `reference <= 0.0` (AppKit's inactive-preset sentinel)
     /// and any non-finite component safely.
-    #[cfg_attr(not(any(test, target_os = "macos", target_os = "ios")), allow(dead_code))]
+    #[cfg_attr(not(any(test, target_vendor = "apple")), allow(dead_code))]
     #[inline]
     #[doc(hidden)] pub fn from_raw_apple(
         current: f64,

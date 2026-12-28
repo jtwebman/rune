@@ -16,7 +16,7 @@
 
 #![allow(unsafe_code)]
 
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(target_vendor = "apple")]
 mod apple;
 
 #[cfg(any(
@@ -24,8 +24,7 @@ mod apple;
     target_arch = "wasm32",
     not(any(
         target_os = "windows",
-        target_os = "macos",
-        target_os = "ios",
+        target_vendor = "apple",
         target_os = "android",
         target_os = "linux",
         target_arch = "wasm32",
@@ -39,14 +38,12 @@ use rune_core::HourCycle;
 
 #[cfg(any(
     target_os = "windows",
-    target_os = "macos",
-    target_os = "ios",
+    target_vendor = "apple",
     target_arch = "wasm32",
     all(target_os = "linux", not(feature = "dbus")),
     not(any(
         target_os = "windows",
-        target_os = "macos",
-        target_os = "ios",
+        target_vendor = "apple",
         target_os = "android",
         target_os = "linux",
         target_arch = "wasm32",
@@ -55,14 +52,12 @@ use rune_core::HourCycle;
 const UNSET: u8 = 0;
 #[cfg(any(
     target_os = "windows",
-    target_os = "macos",
-    target_os = "ios",
+    target_vendor = "apple",
     target_arch = "wasm32",
     all(target_os = "linux", not(feature = "dbus")),
     not(any(
         target_os = "windows",
-        target_os = "macos",
-        target_os = "ios",
+        target_vendor = "apple",
         target_os = "android",
         target_os = "linux",
         target_arch = "wasm32",
@@ -71,14 +66,12 @@ const UNSET: u8 = 0;
 const ENCODED_H12: u8 = 1;
 #[cfg(any(
     target_os = "windows",
-    target_os = "macos",
-    target_os = "ios",
+    target_vendor = "apple",
     target_arch = "wasm32",
     all(target_os = "linux", not(feature = "dbus")),
     not(any(
         target_os = "windows",
-        target_os = "macos",
-        target_os = "ios",
+        target_vendor = "apple",
         target_os = "android",
         target_os = "linux",
         target_arch = "wasm32",
@@ -88,14 +81,12 @@ const ENCODED_H24: u8 = 2;
 
 #[cfg(any(
     target_os = "windows",
-    target_os = "macos",
-    target_os = "ios",
+    target_vendor = "apple",
     target_arch = "wasm32",
     all(target_os = "linux", not(feature = "dbus")),
     not(any(
         target_os = "windows",
-        target_os = "macos",
-        target_os = "ios",
+        target_vendor = "apple",
         target_os = "android",
         target_os = "linux",
         target_arch = "wasm32",
@@ -111,14 +102,12 @@ const fn encode(cycle: HourCycle) -> u8 {
 
 #[cfg(any(
     target_os = "windows",
-    target_os = "macos",
-    target_os = "ios",
+    target_vendor = "apple",
     target_arch = "wasm32",
     all(target_os = "linux", not(feature = "dbus")),
     not(any(
         target_os = "windows",
-        target_os = "macos",
-        target_os = "ios",
+        target_vendor = "apple",
         target_os = "android",
         target_os = "linux",
         target_arch = "wasm32",
@@ -172,7 +161,7 @@ pub fn system_hour_cycle() -> HourCycle {
 }
 
 /// Registers `window` to redraw whenever the OS broadcasts a live 12/24-hour clock-format change.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub fn follow(window: &std::sync::Arc<winit::window::Window>) {
     #[cfg(target_os = "macos")]
     apple::follow(window);
@@ -182,7 +171,7 @@ pub fn system_hour_cycle() -> HourCycle {
 
 /// Registers an embedded iOS host's `Waker` so locale/clock notifications wake the host even
 /// without a winit window.
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 #[doc(hidden)] pub fn follow_waker(waker: crate::Waker) {
     apple::follow_waker(waker);
 }
@@ -274,17 +263,17 @@ fn platform_is_cached() -> bool {
 
 // ── Apple (macOS & iOS) ───────────────────────────────────────────────────────────────────────────
 
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(target_vendor = "apple")]
 fn platform_current() -> HourCycle {
     apple::current()
 }
 
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(target_vendor = "apple")]
 fn platform_cached() -> HourCycle {
     apple::cached()
 }
 
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(target_vendor = "apple")]
 fn platform_is_cached() -> bool {
     apple::is_cached()
 }
@@ -366,8 +355,7 @@ fn platform_is_cached() -> bool {
     target_os = "android",
     not(any(
         target_os = "windows",
-        target_os = "macos",
-        target_os = "ios",
+        target_vendor = "apple",
         target_os = "android",
         target_os = "linux",
         target_arch = "wasm32",
@@ -493,8 +481,7 @@ fn platform_is_cached() -> bool {
 
 #[cfg(not(any(
     target_os = "windows",
-    target_os = "macos",
-    target_os = "ios",
+    target_vendor = "apple",
     target_os = "android",
     target_os = "linux",
     target_arch = "wasm32",
@@ -503,8 +490,7 @@ static POSIX_CACHED: AtomicU8 = AtomicU8::new(UNSET);
 
 #[cfg(not(any(
     target_os = "windows",
-    target_os = "macos",
-    target_os = "ios",
+    target_vendor = "apple",
     target_os = "android",
     target_os = "linux",
     target_arch = "wasm32",
@@ -517,8 +503,7 @@ fn platform_current() -> HourCycle {
 
 #[cfg(not(any(
     target_os = "windows",
-    target_os = "macos",
-    target_os = "ios",
+    target_vendor = "apple",
     target_os = "android",
     target_os = "linux",
     target_arch = "wasm32",
@@ -529,8 +514,7 @@ fn platform_cached() -> HourCycle {
 
 #[cfg(not(any(
     target_os = "windows",
-    target_os = "macos",
-    target_os = "ios",
+    target_vendor = "apple",
     target_os = "android",
     target_os = "linux",
     target_arch = "wasm32",

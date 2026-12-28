@@ -521,13 +521,13 @@ impl HeadlessLoop<'_> {
                 let opacity = win.app.overlay_opacity();
                 let rt = win.app.rt_mut();
                 let clear = rt.clear_color_for([wp as f32, hp as f32]);
-                #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+                #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
                 if opacity < 1.0 - 1e-4 {
                     crate::overlay::headless::draw_ui_faded(&mut g.renderer, &g.gpu, &mut encoder, view, rt, (wp, hp), clear, opacity);
                 } else {
                     crate::frame::host_step::draw_ui(&mut g.renderer, &g.gpu, &mut encoder, view, rt, (wp, hp), clear);
                 }
-                #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+                #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
                 {
                     let _ = opacity;
                     crate::frame::host_step::draw_ui(&mut g.renderer, &g.gpu, &mut encoder, view, rt, (wp, hp), clear);

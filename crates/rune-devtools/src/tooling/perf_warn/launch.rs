@@ -26,7 +26,7 @@ static LAUNCH: Mutex<Launch> = Mutex::new(Launch { run: None, init: None, view: 
 /// `App::run` starts a window.
 #[cfg(debug_assertions)]
 #[inline(always)]
-#[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "android"), allow(dead_code))]
+#[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"), allow(dead_code))]
 #[doc(hidden)] pub fn run_starts() {
     #[cfg(all(debug_assertions, not(target_arch = "wasm32")))]
     {
@@ -61,7 +61,7 @@ static LAUNCH: Mutex<Launch> = Mutex::new(Launch { run: None, init: None, view: 
 /// The first window's first frame is ready.
 #[cfg(debug_assertions)]
 #[inline(always)]
-#[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "android"), allow(dead_code))]
+#[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"), allow(dead_code))]
 #[doc(hidden)] pub fn first_frame() {
     #[cfg(all(debug_assertions, not(target_arch = "wasm32")))]
     {

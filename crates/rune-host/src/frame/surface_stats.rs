@@ -24,7 +24,7 @@ pub use rune_present::timing::surface_stats::{Pacing, SurfaceCounts, SurfaceStat
 
 /// Whether the loop turned on a deadline that was still ahead when it slept: an overdue one
 /// turns it at once, as a poll does.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub fn slept(cause: winit::event::StartCause) -> bool {
     matches!(
         cause,

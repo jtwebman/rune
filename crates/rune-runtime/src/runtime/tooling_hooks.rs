@@ -22,7 +22,7 @@ use crate::time::Instant;
 
 #[cfg(any(
     target_os = "android",
-    target_os = "ios",
+    target_os = "ios", target_os = "tvos",
     all(any(test, feature = "test-helpers"), not(target_arch = "wasm32")),
 ))]
 #[doc(hidden)] pub mod mobile_inspect;
@@ -55,7 +55,7 @@ use crate::time::Instant;
     #[doc(hidden)] pub budget_commit_end: fn((Instant, bool), u16, Option<&str>),
     #[cfg(not(target_arch = "wasm32"))]
     #[doc(hidden)] pub process_age: fn() -> Option<Duration>,
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     #[doc(hidden)] pub dev_tooling_enabled: fn() -> bool,
     #[cfg(debug_assertions)]
     #[doc(hidden)] pub perf_warn_warm: fn(),
@@ -185,7 +185,7 @@ impl BudgetCommit {
     get().and_then(|hooks| (hooks.process_age)())
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[inline]
 #[doc(hidden)] pub fn dev_tooling_enabled() -> bool {
     #[cfg(any(

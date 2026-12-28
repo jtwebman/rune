@@ -18,7 +18,7 @@
 //! `test` is enabled, keeping lean non-desktop builds untouched and keeping `window/` at its
 //! 40-file breadth ceiling.
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 mod desktop {
     #[cfg(any(
         feature = "tooling",
@@ -537,7 +537,7 @@ mod desktop {
     }
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub use desktop::*;
 
 #[cfg(any(
@@ -557,7 +557,7 @@ mod hosted_spec {
 
     use crate::AnyWindowSpec;
     use crate::app::{Args, StartError};
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     use crate::overlay::OverlayHost;
     use crate::runtime::{AppDriver, RuntimeCore, Waker};
 
@@ -646,7 +646,7 @@ mod hosted_spec {
         #[doc(hidden)] pub shortcuts_core: Arc<crate::app::shell_hooks::ShortcutsCore>,
         #[doc(hidden)] pub shortcuts: Option<crate::app::shell_hooks::ShortcutsGuard>,
         #[doc(hidden)] pub menus: Option<crate::app::shell_hooks::MenuGuard>,
-        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
         #[doc(hidden)] pub overlay_defaults: Option<crate::overlay::OverlayDefaults>,
         #[doc(hidden)] pub native: crate::MacWindowOptions,
         #[doc(hidden)] pub chrome: crate::app::Chrome,
@@ -711,7 +711,7 @@ mod hosted_spec {
     #[doc(hidden)] pub enum ErasedHeadlessSpec {
         Window(Box<dyn HostedWindowSource>),
         Shared(Box<dyn HostedSharedSource>),
-        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
         Overlay(OverlayHost),
     }
 }

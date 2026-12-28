@@ -6,17 +6,17 @@
 //! Windows; the live `x11rb` + Vulkan surface driver (`backend`, `events`, `surface`, `window`)
 //! compiles under `#[cfg(x11)]`.
 
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
 #[doc(hidden)] pub mod backend;
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
 #[doc(hidden)] pub mod events;
 #[doc(hidden)] pub mod geometry;
 #[doc(hidden)] pub mod keys;
 #[doc(hidden)] pub mod machine;
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
 #[doc(hidden)] pub mod surface;
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
 #[doc(hidden)] pub mod window;
 
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
 #[doc(hidden)] pub use backend::{X11PopupBackend, is_supported_for_window};

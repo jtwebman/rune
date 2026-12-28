@@ -612,7 +612,7 @@ rune-objc = { workspace = true, features = ["core-graphics", "foundation", "meta
 rune-window = { workspace = true, features = ["macos"] }
 rune-objc = { workspace = true, features = ["app-kit", "core-text", "core-video"] }
 
-[target.'cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))'.dependencies]
+[target.'cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))'.dependencies]
 rune-window = { workspace = true, features = ["wayland", "wayland-dlopen"] }
 rune-wayland = { workspace = true, features = ["wayland"] }
 rune-x11 = { workspace = true, optional = true }

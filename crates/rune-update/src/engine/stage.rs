@@ -168,7 +168,7 @@ impl UpdateEngine {
     /// inside `delta::apply_patch_reader_with`, and calls `verified.finish()?` before returning.
     #[cfg(all(
         feature = "delta",
-        not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+        not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
     ))]
     pub fn stream_and_apply_delta(
         &self,
@@ -250,7 +250,7 @@ impl UpdateEngine {
     /// payload and delegates extraction to `unpack_zip` before deleting the temporary archive.
     #[cfg(all(
         feature = "tar-zst",
-        not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+        not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
     ))]
     pub fn stream_or_unpack_archive(
         &self,
@@ -272,7 +272,7 @@ impl UpdateEngine {
 
     #[cfg(all(
         feature = "tar-zst",
-        not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+        not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
     ))]
     #[inline(never)]
     fn stream_or_unpack_archive_inner(

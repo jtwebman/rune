@@ -136,7 +136,7 @@ impl OverlayCore {
     #[doc(hidden)] pub fn has_live_wayland_layer_surface(&self) -> bool {
         #[cfg(all(
             unix,
-            not(any(target_os = "macos", target_os = "ios", target_os = "android"))
+            not(any(target_vendor = "apple", target_os = "android"))
         ))]
         return matches!(
             self.surface.live().map(|l| &l.backing),
@@ -144,7 +144,7 @@ impl OverlayCore {
         );
         #[cfg(not(all(
             unix,
-            not(any(target_os = "macos", target_os = "ios", target_os = "android"))
+            not(any(target_vendor = "apple", target_os = "android"))
         )))]
         false
     }
@@ -153,7 +153,7 @@ impl OverlayCore {
     /// initial `configure` (`PendingLayer`).
     #[cfg(all(
         unix,
-        not(any(target_os = "macos", target_os = "ios", target_os = "android"))
+        not(any(target_vendor = "apple", target_os = "android"))
     ))]
     #[doc(hidden)] pub fn active_layer(
         &self,
@@ -170,7 +170,7 @@ impl OverlayCore {
     /// Mutable reference to the overlay's live or configuring Wayland `LayerSurface`.
     #[cfg(all(
         unix,
-        not(any(target_os = "macos", target_os = "ios", target_os = "android"))
+        not(any(target_vendor = "apple", target_os = "android"))
     ))]
     #[doc(hidden)] pub fn active_layer_mut(
         &mut self,
@@ -242,7 +242,7 @@ impl OverlayCore {
     /// `PositionOwner`. While user-dragged (`PositionOwner::User`), continuous tracking pauses
     /// until an explicit placement or `refollow_pointer` request restores `Managed` ownership.
     #[doc(hidden)] pub fn sync_native_follow(&mut self) {
-        #[cfg(any(target_os = "macos", target_os = "windows", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11")))]
+        #[cfg(any(target_os = "macos", target_os = "windows", all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11")))]
         let mode = if self.position_owner.is_managed() {
             crate::input::pointer_observer::FollowMode::from_options(&self.options)
         } else {
@@ -261,7 +261,7 @@ impl OverlayCore {
         if let Some(native) = &mut self.native {
             native.set_follow_mode(mode);
         }
-        #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+        #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
         if let Some(x11) = &self.x11 {
             x11.set_follow_mode(mode);
         }
@@ -344,13 +344,13 @@ impl OverlayCore {
         if let Some(p) = pos {
             window.set_outer_position(p);
         }
-        #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+        #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
         if let Some(x11) = &self.x11 {
             x11.update_geometry();
         }
         #[cfg(all(
             unix,
-            not(any(target_os = "macos", target_os = "ios", target_os = "android"))
+            not(any(target_vendor = "apple", target_os = "android"))
         ))]
         if crate::window::is_wayland(event_loop) {
             return None;
@@ -394,7 +394,7 @@ impl OverlayCore {
             let _ = app;
             window.set_visible(true);
         }
-        #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+        #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
         if let Some(x11) = &self.x11 {
             x11.show(self.options.level);
         }
@@ -439,14 +439,14 @@ impl OverlayCore {
             }
             #[cfg(all(
                 unix,
-                not(any(target_os = "macos", target_os = "ios", target_os = "android"))
+                not(any(target_vendor = "apple", target_os = "android"))
             ))]
             Backing::Layer(layer) => {
                 self.wayland_resize.step(sizing::WaylandResizeEvent::Reset);
                 layer.place(self.at);
                 self.dirty = true;
             }
-            #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+            #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
             Backing::Xwayland(_) => {
                 self.place_xwayland(app, Some(event_loop));
                 return;
@@ -534,7 +534,7 @@ impl OverlayCore {
         }
     }
 
-    #[cfg(any(target_os = "windows", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11")))]
+    #[cfg(any(target_os = "windows", all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11")))]
     #[doc(hidden)] pub fn follow_pointer(
         &mut self,
         app: &mut dyn OverlayApp,
@@ -560,7 +560,7 @@ impl OverlayCore {
     /// Repositions a `FollowPointer` overlay within its resolved display without marking the
     /// view dirty or triggering a rebuild/draw when `OverlayInput::None` and no screen-layout
     /// watchers exist.
-    #[cfg(any(target_os = "windows", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11")))]
+    #[cfg(any(target_os = "windows", all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11")))]
     #[doc(hidden)] pub fn reposition_at_pointer(
         &mut self,
         app: &mut dyn OverlayApp,
@@ -590,7 +590,7 @@ impl OverlayCore {
             return;
         }
         window.set_outer_position(pos);
-        #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+        #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
         if let Some(x11) = &self.x11 {
             x11.update_geometry();
         }

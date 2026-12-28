@@ -254,7 +254,7 @@ impl FramePresentReports {
     }
 
     /// Whether any submitted frames are still waiting for presentation feedback.
-    #[cfg_attr(any(target_os = "ios", target_os = "android"), allow(dead_code))]
+    #[cfg_attr(any(target_os = "ios", target_os = "tvos", target_os = "android"), allow(dead_code))]
     pub fn has_pending(&self) -> bool {
         self.0.as_ref().is_some_and(|t| !t.pending.is_empty())
     }
@@ -299,7 +299,7 @@ impl FramePresentReports {
     /// Records a `Drawn` frame's `(drawable_seq, frame_seq)` correlation for a UI-thread
     /// presentation tracker (Windows DXGI or Linux Wayland `wp_presentation`).
     #[cfg_attr(
-        any(target_os = "ios", target_os = "android"),
+        any(target_os = "ios", target_os = "tvos", target_os = "android"),
         allow(dead_code)
     )]
     pub fn push_pending(&mut self, drawable_seq: u64, frame_seq: u64) {
@@ -329,7 +329,7 @@ impl FramePresentReports {
     /// Applies completions produced by a UI-thread presentation tracker (Windows DXGI or Linux
     /// Wayland `wp_presentation`) and delivers contiguous ready frames in submission order.
     #[cfg_attr(
-        any(target_os = "macos", target_os = "ios", target_os = "android"),
+        any(target_vendor = "apple", target_os = "android"),
         allow(dead_code)
     )]
     pub fn apply_completions(
@@ -490,7 +490,7 @@ fn record_first_on_display(at: Instant) {
 
 #[cfg(any(test, not(target_arch = "wasm32")))]
 #[cfg_attr(
-    any(target_os = "macos", target_os = "ios", target_os = "android"),
+    any(target_vendor = "apple", target_os = "android"),
     allow(dead_code)
 )]
 fn deliver_ready(t: &mut Tracker) {

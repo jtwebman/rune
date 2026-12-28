@@ -8,8 +8,7 @@
 
 #[cfg(all(
     unix,
-    not(target_os = "macos"),
-    not(target_os = "ios"),
+    not(target_vendor = "apple"),
     not(target_os = "android"),
     feature = "wayland-hdr10",
 ))]
@@ -155,8 +154,7 @@ pub(crate) const fn pq_uniform_words() -> [u32; 8] {
 /// the already-precompiled `rune/hdr_encode` entry in `effects_vulkan.spv` via BLAKE3 lookup.
 #[cfg(all(
     unix,
-    not(target_os = "macos"),
-    not(target_os = "ios"),
+    not(target_vendor = "apple"),
     not(target_os = "android"),
     feature = "wayland-hdr10",
 ))]
@@ -276,8 +274,7 @@ fn encode_hlg(bt2020_edr: vec3<f32>, inv_hlg_peak_scale: f32) -> vec3<f32> {
 /// Offscreen linear `Rgba16Float` composition buffer and fullscreen BT.2020 PQ encode pass.
 #[cfg(all(
     unix,
-    not(target_os = "macos"),
-    not(target_os = "ios"),
+    not(target_vendor = "apple"),
     not(target_os = "android"),
     feature = "wayland-hdr10",
 ))]
@@ -293,8 +290,7 @@ pub struct Hdr10Pass {
 
 #[cfg(all(
     unix,
-    not(target_os = "macos"),
-    not(target_os = "ios"),
+    not(target_vendor = "apple"),
     not(target_os = "android"),
     feature = "wayland-hdr10",
 ))]
@@ -454,8 +450,7 @@ impl Hdr10Pass {
 /// Outcome of [`WaylandHdr10::sync`].
 #[cfg(all(
     unix,
-    not(target_os = "macos"),
-    not(target_os = "ios"),
+    not(target_vendor = "apple"),
     not(target_os = "android"),
     feature = "wayland-hdr10",
 ))]
@@ -469,8 +464,7 @@ pub(crate) enum Hdr10Sync {
 /// Per-window Wayland HDR10 state and boxed offscreen encode pass.
 #[cfg(all(
     unix,
-    not(target_os = "macos"),
-    not(target_os = "ios"),
+    not(target_vendor = "apple"),
     not(target_os = "android"),
     feature = "wayland-hdr10",
 ))]
@@ -488,8 +482,7 @@ pub enum WaylandHdr10 {
 
 #[cfg(all(
     unix,
-    not(target_os = "macos"),
-    not(target_os = "ios"),
+    not(target_vendor = "apple"),
     not(target_os = "android"),
     feature = "wayland-hdr10",
 ))]
@@ -507,8 +500,7 @@ pub(crate) fn any_visible_hdr10_surface(
 
 #[cfg(all(
     unix,
-    not(target_os = "macos"),
-    not(target_os = "ios"),
+    not(target_vendor = "apple"),
     not(target_os = "android"),
     feature = "wayland-hdr10",
 ))]
@@ -527,8 +519,7 @@ fn emit_fallback(window_key: Option<&str>, msg: &str) {
 
 #[cfg(all(
     unix,
-    not(target_os = "macos"),
-    not(target_os = "ios"),
+    not(target_vendor = "apple"),
     not(target_os = "android"),
     feature = "wayland-hdr10",
 ))]

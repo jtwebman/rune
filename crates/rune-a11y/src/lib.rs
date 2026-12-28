@@ -17,8 +17,7 @@ mod filter;
 mod geometry;
 #[cfg(all(
     unix,
-    not(target_os = "macos"),
-    not(target_os = "ios"),
+    not(target_vendor = "apple"),
     not(target_os = "android"),
     feature = "linux"
 ))]

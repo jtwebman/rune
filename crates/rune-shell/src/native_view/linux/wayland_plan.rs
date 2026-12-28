@@ -6,7 +6,7 @@
 #![cfg_attr(
     not(any(
         test, feature = "test-hooks",
-        all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")),
+        all(unix, not(target_vendor = "apple"), not(target_os = "android")),
     )),
     allow(dead_code)
 )]

@@ -313,7 +313,7 @@ impl<S: 'static> Runtime<S> {
         /// assert_eq!(rt.state.len(), 3);
         /// ```
         driver pub fn back_gesture(&mut self, event: crate::BackGestureEvent) -> bool;
-        #[cfg(any(all(target_os = "ios", feature = "accessibility"), any(test, feature = "test-helpers")))]
+        #[cfg(any(all(any(target_os = "ios", target_os = "tvos"), feature = "accessibility"), any(test, feature = "test-helpers")))]
         driver #[doc(hidden)] pub fn perform_magic_tap_node(&mut self, target: rune_a11y::NodeId) -> bool;
 
         // ── Keys, IME, physical & modifiers ────────────────────────────────────────────────────────
@@ -539,7 +539,7 @@ impl<S: 'static> Runtime<S> {
         /// request a frame for this event (and `false` for a no-op observation at rest when no
         /// handler or pending modifier release reacts).
         driver pub fn physical_key_input_with_modifier(&mut self, event: PhysicalInput, key: Option<KeyEvent>, base: Option<char>, logical_modifier: Option<crate::Modifier>) -> bool;
-        #[cfg_attr(any(target_os = "windows", target_os = "ios", target_os = "android"), allow(dead_code))]
+        #[cfg_attr(any(target_os = "windows", target_os = "ios", target_os = "tvos", target_os = "android"), allow(dead_code))]
         driver #[doc(hidden)] pub fn physical_with_fallback(&mut self, event: PhysicalInput, key: Option<KeyEvent>) -> bool;
         driver #[doc(hidden)] pub fn physical_then(&mut self, event: PhysicalInput, key: Option<KeyEvent>, base: Option<char>, unhandled: Option<Unhandled>) -> bool;
         driver #[doc(hidden)] pub fn physical_observation(&mut self, event: PhysicalInput) -> bool;

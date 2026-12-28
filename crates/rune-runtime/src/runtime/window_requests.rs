@@ -303,7 +303,7 @@ use presentation::FitHold;
     #[doc(hidden)] pub file_dialog_answers: Vec<(u64, crate::file_dialog::AnswerFn)>,
     #[doc(hidden)] pub next_file_dialog: u64,
     /// True when the embedding host presents share sheets itself rather than refusing them.
-    #[cfg_attr(not(any(any(test, feature = "test-helpers"), target_os = "ios")), allow(dead_code))]
+    #[cfg_attr(not(any(any(test, feature = "test-helpers"), target_os = "ios", target_os = "tvos")), allow(dead_code))]
     #[doc(hidden)] pub share_sheets: bool,
     /// The system share sheet asked for (`Tx::share`) and not yet answered.
     #[doc(hidden)] pub sharing: rune_el::runtime_pods::share::Sharing,
@@ -617,7 +617,7 @@ impl HostState {
     }
 
     #[cfg_attr(
-        not(any(any(test, feature = "test-helpers"), all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))),
+        not(any(any(test, feature = "test-helpers"), all(unix, not(any(target_vendor = "apple", target_os = "android"))))),
         allow(dead_code)
     )]
     #[inline]

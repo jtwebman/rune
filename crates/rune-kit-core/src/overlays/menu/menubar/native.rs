@@ -645,7 +645,7 @@ impl Menubar {
         }
         // iOS/iPadOS reports `has_native_menubar() == false`, yet UIKit already installs
         // `MenuLocation::App` items into `UIMenuSystem.mainSystem`: omit slot 0 to avoid duplication.
-        let app_title = if cfg!(target_os = "ios") { None } else { cx.app_menu_title() };
+        let app_title = if cfg!(any(target_os = "ios", target_os = "tvos")) { None } else { cx.app_menu_title() };
         Some(Self::from_menu_items_with_app_title(key, items, app_title, state, access))
     }
 

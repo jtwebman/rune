@@ -10,8 +10,7 @@ use super::*;
     target_os = "windows",
     all(
         unix,
-        not(target_os = "macos"),
-        not(target_os = "ios"),
+        not(target_vendor = "apple"),
         not(target_os = "android")
     ),
 ))]
@@ -22,8 +21,7 @@ use std::time::Duration;
     target_os = "windows",
     all(
         unix,
-        not(target_os = "macos"),
-        not(target_os = "ios"),
+        not(target_vendor = "apple"),
         not(target_os = "android")
     ),
 ))]
@@ -34,8 +32,7 @@ use crate::window::surface::poll_pace::{self, REFRESH_TTL, VSyncGrid};
     target_os = "windows",
     all(
         unix,
-        not(target_os = "macos"),
-        not(target_os = "ios"),
+        not(target_vendor = "apple"),
         not(target_os = "android")
     ),
 ))]
@@ -134,8 +131,7 @@ use crate::window::surface::poll_pace::{self, REFRESH_TTL, VSyncGrid};
                 target_os = "windows",
                 all(
                     unix,
-                    not(target_os = "macos"),
-                    not(target_os = "ios"),
+                    not(target_vendor = "apple"),
                     not(target_os = "android")
                 ),
             )),
@@ -151,8 +147,7 @@ use crate::window::surface::poll_pace::{self, REFRESH_TTL, VSyncGrid};
                 target_os = "windows",
                 all(
                     unix,
-                    not(target_os = "macos"),
-                    not(target_os = "ios"),
+                    not(target_vendor = "apple"),
                     not(target_os = "android")
                 ),
             )),
@@ -245,7 +240,7 @@ use crate::window::surface::poll_pace::{self, REFRESH_TTL, VSyncGrid};
 
         /// No buffer was submitted to supply a compositor tick. Arm a cancellable
         /// self-redraw deadline without changing the feedback mode or gating other wakes.
-        #[cfg_attr(not(any(target_os = "windows", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))), allow(dead_code))]
+        #[cfg_attr(not(any(target_os = "windows", all(unix, not(any(target_vendor = "apple", target_os = "android"))))), allow(dead_code))]
         #[doc(hidden)] pub fn on_keep_active_unchanged(&mut self, now: Instant, fallback_grid: VSyncGrid) {
             let grid = self.grid.unwrap_or(fallback_grid);
             self.pending_deadline = Some(poll_pace::next_tick(now, grid));
@@ -399,14 +394,14 @@ use crate::window::surface::poll_pace::{self, REFRESH_TTL, VSyncGrid};
     }
 }
 
-#[cfg(any(target_os = "windows", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")))))]
+#[cfg(any(target_os = "windows", all(unix, not(any(target_vendor = "apple", target_os = "android")))))]
 #[doc(hidden)] pub use machine::UnpacedPresent;
-#[cfg(any(target_os = "windows", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")))))]
+#[cfg(any(target_os = "windows", all(unix, not(any(target_vendor = "apple", target_os = "android")))))]
 use machine::{PresentTiming, SettlePaceAction};
 
 /// Converts a display refresh rate in Hz to rounded millihertz, rejecting non-finite,
 /// non-positive, or out-of-range values.
-#[cfg(any(test, feature = "test-hooks", target_os = "windows", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")))))]
+#[cfg(any(test, feature = "test-hooks", target_os = "windows", all(unix, not(any(target_vendor = "apple", target_os = "android")))))]
 #[doc(hidden)] pub fn hz_to_millihertz(hz: f64) -> Option<u32> {
     if !hz.is_finite() || hz <= 0.0 {
         return None;
@@ -418,13 +413,13 @@ use machine::{PresentTiming, SettlePaceAction};
     Some(mhz as u32)
 }
 
-#[cfg(any(target_os = "windows", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")))))]
+#[cfg(any(target_os = "windows", all(unix, not(any(target_vendor = "apple", target_os = "android")))))]
 #[inline]
 fn cached_refresh_grid(win: &Win, timebase: Instant) -> VSyncGrid {
     VSyncGrid { timebase, interval: poll_pace::validated_refresh_interval(win.cached_display_hz().and_then(hz_to_millihertz)) }
 }
 
-#[cfg(any(target_os = "windows", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")))))]
+#[cfg(any(target_os = "windows", all(unix, not(any(target_vendor = "apple", target_os = "android")))))]
 #[cfg_attr(not(target_os = "windows"), allow(unused_variables))]
 fn sample_desktop_settle_grid(
     win: &Win,
@@ -450,7 +445,7 @@ fn sample_desktop_settle_grid(
     }
 }
 
-#[cfg(any(target_os = "windows", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")))))]
+#[cfg(any(target_os = "windows", all(unix, not(any(target_vendor = "apple", target_os = "android")))))]
 const fn present_mode_vsync_enabled(mode: rune_gpu::PresentMode) -> bool {
     !matches!(mode, rune_gpu::PresentMode::AutoNoVsync | rune_gpu::PresentMode::Immediate)
 }
@@ -465,14 +460,13 @@ const fn present_mode_vsync_enabled(mode: rune_gpu::PresentMode) -> bool {
 impl WindowFrame<'_> {
     /// Latches whether this frame was woken externally (input, timer, app wake, resize) rather
     /// than purely by a prior self-redraw, cancelling any superseded future self-redraw deadline.
-    #[cfg_attr(not(any(target_os = "windows", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))), allow(unused_variables))]
+    #[cfg_attr(not(any(target_os = "windows", all(unix, not(any(target_vendor = "apple", target_os = "android"))))), allow(unused_variables))]
     #[doc(hidden)] pub fn note_settle_pace_begin(&mut self, external_wake: bool) {
         #[cfg(any(
             target_os = "windows",
             all(
                 unix,
-                not(target_os = "macos"),
-                not(target_os = "ios"),
+                not(target_vendor = "apple"),
                 not(target_os = "android")
             ),
         ))]
@@ -498,7 +492,7 @@ impl WindowFrame<'_> {
     /// - Linux/BSD checks `FrameCap` deferral first, then runs `UnpacedPresent` so real Wayland
     ///   callbacks and vsynced X11 stay unthrottled while Xvfb/llvmpipe/headless Wayland settle
     ///   onto one validated refresh deadline.
-    #[cfg_attr(not(any(target_os = "windows", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))), allow(unused_variables))]
+    #[cfg_attr(not(any(target_os = "windows", all(unix, not(any(target_vendor = "apple", target_os = "android"))))), allow(unused_variables))]
     #[doc(hidden)] pub fn schedule_non_idle_redraw(&mut self, now: Instant, submitted: Instant) {
         let Some(l) = self.host.win.as_mut() else {
             return;
@@ -547,8 +541,7 @@ impl WindowFrame<'_> {
         }
         #[cfg(all(
             unix,
-            not(target_os = "macos"),
-            not(target_os = "ios"),
+            not(target_vendor = "apple"),
             not(target_os = "android")
         ))]
         {
@@ -562,7 +555,7 @@ impl WindowFrame<'_> {
         #[cfg(not(any(
             target_os = "macos",
             target_os = "windows",
-            all(unix, not(target_os = "ios"), not(target_os = "android")),
+            all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")),
         )))]
         l.request_redraw();
     }
@@ -571,8 +564,7 @@ impl WindowFrame<'_> {
         target_os = "windows",
         all(
             unix,
-            not(target_os = "macos"),
-            not(target_os = "ios"),
+            not(target_vendor = "apple"),
             not(target_os = "android")
         ),
     ))]
@@ -613,7 +605,7 @@ impl WindowFrame<'_> {
         not(any(
             target_os = "macos",
             target_os = "windows",
-            all(unix, not(target_os = "ios"), not(target_os = "android")),
+            all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")),
         )),
         allow(unused_variables)
     )]
@@ -641,8 +633,7 @@ impl WindowFrame<'_> {
             target_os = "windows",
             all(
                 unix,
-                not(target_os = "macos"),
-                not(target_os = "ios"),
+                not(target_vendor = "apple"),
                 not(target_os = "android")
             ),
         ))]
@@ -671,7 +662,7 @@ impl WindowFrame<'_> {
         #[cfg(not(any(
             target_os = "macos",
             target_os = "windows",
-            all(unix, not(target_os = "ios"), not(target_os = "android")),
+            all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")),
         )))]
         l.request_redraw();
     }
@@ -762,7 +753,7 @@ impl WindowFrame<'_> {
             && !self.host.gpu.as_ref().is_some_and(|(_, r)| r.async_pipelines_pending())
             && !self.host.app.has_updates();
         if !idle_gesture_tick_allows_skip(ok, self.host.opacity_moving(), self.host.opacity_pending()) { return false; }
-        #[cfg(any(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"), target_os = "windows"))] if w.has_pending_surface_resize() { return false; }
+        #[cfg(any(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"), target_os = "windows"))] if w.has_pending_surface_resize() { return false; }
         #[cfg(all(target_os = "windows", feature = "media"))] if w.native.video_layers.needs_frame() { return false; }
         let (rt, now) = (self.host.app.rt(), crate::time::now());
         if !((comp_own || rt.paint.has_compositor_markers()) && self.host.idle && w.swap_generation() != 0

@@ -260,8 +260,8 @@ fn return_inserts_newline_survives_with_edits_and_preserves_model_default() {
     assert!(rt.state.ordered.text.contains('\n'), "expected newline, got {:?}", rt.state.ordered.text);
     assert!(rt.state.submits.is_empty());
     let primary = Mods {
-        cmd: cfg!(any(target_os = "macos", target_os = "ios")),
-        ctrl: !cfg!(any(target_os = "macos", target_os = "ios")),
+        cmd: cfg!(target_vendor = "apple"),
+        ctrl: !cfg!(target_vendor = "apple"),
         ..Mods::default()
     };
     rt.key(KeyEvent { key: Key::Enter, mods: primary });

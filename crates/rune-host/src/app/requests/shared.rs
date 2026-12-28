@@ -121,7 +121,7 @@ impl<S: 'static> Shared<S> {
     /// Drain a native window's updates and any queued `App::on_open_args` or
     /// `App::on_spotlight_open` payloads, running `after` (menu callbacks) after each update.
     #[cfg(not(target_arch = "wasm32"))]
-    #[cfg_attr(not(any(test, feature = "test-hooks", target_os = "ios")), allow(dead_code))]
+    #[cfg_attr(not(any(test, feature = "test-hooks", target_os = "ios", target_os = "tvos")), allow(dead_code))]
     #[inline]
     #[doc(hidden)] pub fn drain_window_with_args(
         &self,
@@ -239,7 +239,7 @@ impl<S: 'static> Shared<S> {
 
     /// Drain a native window's updates, running `after` (menu callbacks) after each update.
     #[cfg(not(target_arch = "wasm32"))]
-    #[cfg_attr(not(any(test, feature = "test-hooks", target_os = "ios")), allow(dead_code))]
+    #[cfg_attr(not(any(test, feature = "test-hooks", target_os = "ios", target_os = "tvos")), allow(dead_code))]
     #[inline]
     #[doc(hidden)] pub fn drain_window(&self, rt: &mut impl DrainRuntime<S>, mut after: impl FnMut(bool)) -> WindowRequests
     where S: 'static {

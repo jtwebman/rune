@@ -11,10 +11,10 @@ use crate::runtime::RuntimeCore;
 
 /// Minimum total visual lines before [`RuntimeCore::focused_field_lines_with_reuse_or_lazy`]
 /// defers `Vec<FieldLine>` construction to on-demand queries.
-#[cfg_attr(not(any(target_os = "ios", any(test, feature = "test-helpers"))), allow(dead_code))]
+#[cfg_attr(not(any(target_os = "ios", target_os = "tvos", any(test, feature = "test-helpers"))), allow(dead_code))]
 pub(super) const LAZY_LINES_MIN: usize = 256;
 /// Maximum display-byte length retained by a lazy session snapshot (`16 MiB`).
-#[cfg_attr(not(any(target_os = "ios", any(test, feature = "test-helpers"))), allow(dead_code))]
+#[cfg_attr(not(any(target_os = "ios", target_os = "tvos", any(test, feature = "test-helpers"))), allow(dead_code))]
 pub(super) const MAX_LAZY_CONTENT_BYTES: usize = 16 * 1024 * 1024;
 
 pub(super) struct Candidate<'a> {
@@ -110,7 +110,7 @@ impl RuntimeCore {
     /// `<= 16 MiB`, and real `text_piece_lines` hook linked) instead of eagerly building every
     /// `FieldLine`. When `previous` has `want_weak == true` and matches, `Reused` carries a fresh
     /// [`WeakParagraphLayout`] so sessions detached across `frame_at` can rebind without copying.
-    #[cfg_attr(not(any(target_os = "ios", any(test, feature = "test-helpers"))), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "ios", target_os = "tvos", any(test, feature = "test-helpers"))), allow(dead_code))]
     #[doc(hidden)]
     pub fn focused_field_lines_with_reuse_or_lazy(
         &self,
@@ -153,7 +153,7 @@ impl RuntimeCore {
 
     /// Returns a fresh weak reference to the focused field's `ParagraphLayout` iff its current
     /// stamp and exact display bytes match `(stamp, bytes)`.
-    #[cfg_attr(not(any(target_os = "ios", any(test, feature = "test-helpers"))), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "ios", target_os = "tvos", any(test, feature = "test-helpers"))), allow(dead_code))]
     #[doc(hidden)]
     pub fn focused_field_lines_weak_for(
         &self,

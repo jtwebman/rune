@@ -67,7 +67,7 @@ impl State {
     }
 
     /// Current status reported to views via `Cx::shortcuts_inhibit_status`.
-    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "android"), allow(dead_code))]
+    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"), allow(dead_code))]
     #[doc(hidden)] pub const fn status(self) -> ShortcutsInhibitStatus {
         self.status
     }
@@ -75,7 +75,7 @@ impl State {
 
 /// Inputs driving [`step`] for one window.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "android"), allow(dead_code))]
+#[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"), allow(dead_code))]
 #[doc(hidden)] pub enum Event {
     /// Caller updated `inhibit_shortcuts` (`Tx::set_inhibit_shortcuts` or
     /// `WindowHandle::set_inhibit_shortcuts`).
@@ -107,7 +107,7 @@ impl State {
 
 /// Platform side effect emitted by [`step`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "android"), allow(dead_code))]
+#[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"), allow(dead_code))]
 #[doc(hidden)] pub enum Effect {
     /// Acquire the platform shortcut inhibitor, grab, hook, or event tap.
     Acquire,
@@ -116,7 +116,7 @@ impl State {
 }
 
 /// Advances `state` on `event` and returns the platform effect to perform, if any.
-#[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "android"), allow(dead_code))]
+#[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"), allow(dead_code))]
 #[doc(hidden)] pub fn step(state: &mut State, event: Event) -> Effects<Effect> {
     match event {
         Event::SetRequested(requested) => {
@@ -192,7 +192,7 @@ impl State {
     }
 }
 
-#[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "android"), allow(dead_code))]
+#[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"), allow(dead_code))]
 fn reconcile(state: &mut State, was_should_hold: bool) -> Effects<Effect> {
     let now = state.should_hold();
     if !now {

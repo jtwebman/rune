@@ -29,7 +29,7 @@ fn x11_feature_is_default_on_and_opt_out_drops_rune_window_x11_and_rune_core_x11
 
     let linux_rune_section = rune_manifest
         .split(
-            r#"[target.'cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))'.dependencies]"#,
+            r#"[target.'cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))'.dependencies]"#,
         )
         .nth(1)
         .expect("crates/rune/Cargo.toml must declare Linux/BSD target dependencies");

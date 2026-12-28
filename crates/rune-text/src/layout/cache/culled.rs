@@ -16,18 +16,18 @@ use super::tracker::shaped_heap_bytes;
 use super::{Cache, Entry, LayoutTrackerHandle};
 use crate::{BrokenParagraph, ShapedParagraph, TextLayout, TextSystem};
 
-#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
 pub(crate) const CULLED_SHAPE_MAX_BYTES: usize = 2 << 20;
-#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
 pub(crate) const CULLED_SHAPE_MAX_ENTRIES: usize = 2_048;
-#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
 pub(crate) const CULLED_SHAPE_ACTIVE_SOFT_BYTES: usize = 1 << 20;
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 pub(crate) const CULLED_SHAPE_MAX_BYTES: usize = 8 << 20;
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 pub(crate) const CULLED_SHAPE_MAX_ENTRIES: usize = 8_192;
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 pub(crate) const CULLED_SHAPE_ACTIVE_SOFT_BYTES: usize = 4 << 20;
 
 /// Bounded LRU park for evicted Stage-1 [`ShapedParagraph`] handles, keyed by `shape_key`.

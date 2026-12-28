@@ -80,7 +80,7 @@ impl State {
     }
 
     /// Currently repeating Wayland keycode, if any.
-    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
     #[doc(hidden)] pub fn key(&self) -> Option<u32> {
         match *self {
             Self::Holding { key, .. } => Some(key),

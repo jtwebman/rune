@@ -140,7 +140,7 @@ pub(crate) fn prepare_adaptive_glyph_edits(
     edits
 }
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 #[allow(unsafe_code)]
 mod uikit {
     use rune_objc::foundation::NSData;
@@ -296,5 +296,5 @@ mod uikit {
     }
 }
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 pub(super) use uikit::register_methods;

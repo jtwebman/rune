@@ -45,7 +45,7 @@ impl PreparedIcon {
     /// `wl_compositor` version is `compositor_version`. Falls back to `logical_size` on legacy
     /// `wl_compositor` v1..=2 where `wl_surface.set_buffer_scale` (v3+) cannot represent
     /// `buffer_scale > 1`.
-    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(dead_code))]
+    #[cfg_attr(not(all(unix, not(target_vendor = "apple"), not(target_os = "android"))), allow(dead_code))]
     #[doc(hidden)] pub fn viewport_destination(&self, compositor_version: u32) -> Option<(i32, i32)> {
         self.viewport_size
             .or_else(|| (compositor_version < 3 && self.buffer_scale > 1).then_some(self.logical_size))
@@ -188,7 +188,7 @@ impl PreparedIcon {
     }
 }
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 #[doc(hidden)] pub mod shm {
     use std::os::fd::{AsFd, AsRawFd, FromRawFd, OwnedFd};
 

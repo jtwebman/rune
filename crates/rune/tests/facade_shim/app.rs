@@ -23,7 +23,7 @@ mod service_tests;
 mod memory_tests;
 #[path = "../../src/app/tests.rs"]
 mod tests;
-#[cfg(all(test, not(target_arch = "wasm32"), not(target_os = "android"), not(target_os = "ios")))]
+#[cfg(all(test, not(target_arch = "wasm32"), not(target_os = "android"), not(target_os = "ios"), not(target_os = "tvos")))]
 #[path = "../../src/app/try_run_tests.rs"]
 mod try_run_tests;
 #[doc(hidden)]

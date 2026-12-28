@@ -227,7 +227,7 @@ impl<T: 'static> Overlay<T> {
         fn cursor_moved(x: f32, y: f32);
         fn drain_injected_pointers();
         fn dispatch_pointer(source: pointer_inject::InputSource, event: crate::PointerInput);
-        #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+        #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
         fn surface_input(input: crate::platform::layer_shell::Input);
         fn drag_ends_due();
         fn missed(missed: crate::window::Missed, paced: bool, stepped: bool);

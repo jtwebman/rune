@@ -345,7 +345,7 @@ impl<S: 'static> App<S> {
     #[inline]
     pub fn font_smoothing(mut self, mode: crate::FontSmoothing) -> Self {
         self.runtime.font_smoothing = mode;
-        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
         inherit_overlays_font_smoothing(&mut self.overlays, mode);
         self
     }
@@ -519,7 +519,7 @@ impl<S: 'static> App<S> {
         }
         self.prewarm_effects = effects;
         self.prewarm_effects_explicit = true;
-        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
         inherit_overlays_prewarm_effects(&mut self.overlays, effects);
         self
     }
@@ -554,7 +554,7 @@ impl<S: 'static> App<S> {
     #[inline]
     fn set_prewarm_shaders_inner(&mut self, specs: Vec<crate::ShaderSpec>) {
         self.prewarm_shaders = specs;
-        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
         inherit_overlays_prewarm_shaders(&mut self.overlays, &self.prewarm_shaders);
     }
 
@@ -626,7 +626,7 @@ impl<S: 'static> App<S> {
     }
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[inline(never)]
 fn inherit_overlays_font_smoothing(
     overlays: &mut [Box<dyn crate::overlay::PendingOverlay>],
@@ -721,7 +721,7 @@ fn mark_prewarm_effects(effects: crate::PrewarmEffects) {
     }
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[inline(never)]
 fn inherit_overlays_prewarm_effects(
     overlays: &mut [Box<dyn crate::overlay::PendingOverlay>],
@@ -732,7 +732,7 @@ fn inherit_overlays_prewarm_effects(
     }
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[inline(never)]
 fn inherit_overlays_prewarm_shaders(
     overlays: &mut [Box<dyn crate::overlay::PendingOverlay>],

@@ -244,7 +244,7 @@ fn prepare_icon_clamps_extreme_hotspot_and_press_deltas_without_negation_overflo
     assert_eq!(negate_hotspot_coord(f64::NEG_INFINITY), None);
 }
 
-#[cfg(all(feature = "png", unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(feature = "png", unix, not(target_vendor = "apple"), not(target_os = "android")))]
 mod wire_mock {
     use std::collections::HashSet;
     use std::io::Read;

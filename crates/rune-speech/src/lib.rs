@@ -13,11 +13,11 @@
 //!   [`Speech::fake`] remains available everywhere.
 
 #![cfg_attr(
-    not(any(target_os = "macos", target_os = "ios", target_os = "windows")),
+    not(any(target_vendor = "apple", target_os = "windows")),
     forbid(unsafe_code)
 )]
 
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(target_vendor = "apple")]
 mod apple;
 mod fake;
 #[cfg(any(target_os = "linux", test))]
@@ -25,15 +25,14 @@ mod linux;
 mod machine;
 mod model;
 #[cfg(not(any(
-    target_os = "macos",
-    target_os = "ios",
+    target_vendor = "apple",
     target_os = "windows",
     target_os = "linux",
     all(target_arch = "wasm32", target_os = "unknown"),
 )))]
 mod unsupported;
 mod utf16;
-#[cfg(any(target_os = "macos", target_os = "ios", test))]
+#[cfg(any(target_vendor = "apple", test))]
 mod voice_catalog;
 #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
 mod web;
@@ -252,7 +251,7 @@ impl Speech {
 }
 
 fn create_platform_backend(sink: SpeechSink) -> Arc<dyn SpeechBackend> {
-    #[cfg(any(target_os = "macos", target_os = "ios"))]
+    #[cfg(target_vendor = "apple")]
     {
         apple::AppleBackend::new(sink)
     }
@@ -269,8 +268,7 @@ fn create_platform_backend(sink: SpeechSink) -> Arc<dyn SpeechBackend> {
         web::WebBackend::new(sink)
     }
     #[cfg(not(any(
-        target_os = "macos",
-        target_os = "ios",
+        target_vendor = "apple",
         target_os = "windows",
         target_os = "linux",
         all(target_arch = "wasm32", target_os = "unknown"),

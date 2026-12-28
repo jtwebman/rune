@@ -54,7 +54,7 @@ struct AppleState {
     metadata: Option<NowPlaying>,
     artwork: Option<Retained<AnyObject>>,
     playback: MediaPlayback,
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     ios_lease: Option<crate::audio::ios::IosSessionLease>,
 }
 
@@ -90,7 +90,7 @@ pub(super) fn open(
             metadata: None,
             artwork: None,
             playback: MediaPlayback::stopped(),
-            #[cfg(target_os = "ios")]
+            #[cfg(any(target_os = "ios", target_os = "tvos"))]
             ios_lease: None,
         }),
     }))
@@ -169,7 +169,7 @@ impl SessionBackend for AppleBackend {
     fn set_playback(&self, playback: MediaPlayback) {
         let mut state = lock(&self.state);
         state.playback = playback;
-        #[cfg(target_os = "ios")]
+        #[cfg(any(target_os = "ios", target_os = "tvos"))]
         {
             if playback.state == MediaPlaybackState::Stopped {
                 state.ios_lease = None;
@@ -422,7 +422,7 @@ fn build_artwork(artwork: &MediaArtwork) -> Option<Retained<AnyObject>> {
             Retained::from_retained(raw)?
         }
     };
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     let image = {
         let img_cls = lookup_class(c"UIImage")?;
         // SAFETY: `[UIImage imageWithData:]` returns a `+0` autoreleased `UIImage *` or `nil`.

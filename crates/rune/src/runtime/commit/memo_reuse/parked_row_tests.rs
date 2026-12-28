@@ -46,12 +46,12 @@ fn assert_same_tree<S: 'static>(memo_rt: &Runtime<S>, fresh_rt: &Runtime<S>, ste
 #[test]
 fn compact_four_to_eight_node_row_memos_park_and_splice_cleanly() {
     assert_eq!(MIN_PARK_LEN, 4);
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     assert_eq!(
         (MAX_PARKED_SUBTREES, MAX_PARKED_NODES, MAX_PARKED_BYTES),
         (1_024, 65_536, 12 << 20),
     );
-    #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+    #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
     assert_eq!(
         (MAX_PARKED_SUBTREES, MAX_PARKED_NODES, MAX_PARKED_BYTES),
         (16, 16_384, 2 << 20),

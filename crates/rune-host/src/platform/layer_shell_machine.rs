@@ -173,7 +173,7 @@
 #[doc(hidden)] pub mod connection {
     /// What one `poll(2)` call on a display socket saw.
     #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-    #[cfg_attr(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), not(feature = "x11")), allow(dead_code))]
+    #[cfg_attr(all(unix, not(any(target_vendor = "apple", target_os = "android")), not(feature = "x11")), allow(dead_code))]
     #[doc(hidden)] pub enum WatchPoll {
         /// `poll` timed out without socket activity.
         TimedOut,
@@ -188,7 +188,7 @@
 
     /// What `Watch::spawn` does next after one `poll(2)` call.
     #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-    #[cfg_attr(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), not(feature = "x11")), allow(dead_code))]
+    #[cfg_attr(all(unix, not(any(target_vendor = "apple", target_os = "android")), not(feature = "x11")), allow(dead_code))]
     #[doc(hidden)] pub enum WatchAction {
         /// Keep polling without waking the event loop.
         Continue,
@@ -200,7 +200,7 @@
         Stop,
     }
 
-    #[cfg_attr(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), not(feature = "x11")), allow(dead_code))]
+    #[cfg_attr(all(unix, not(any(target_vendor = "apple", target_os = "android")), not(feature = "x11")), allow(dead_code))]
     #[doc(hidden)] pub fn watch_action(poll: WatchPoll) -> WatchAction {
         match poll {
             WatchPoll::TimedOut | WatchPoll::Interrupted => WatchAction::Continue,

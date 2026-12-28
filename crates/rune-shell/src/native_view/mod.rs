@@ -52,26 +52,26 @@
 //!   while layout, clipping, and [`Runtime::native_views`] remain identical so apps compile
 //!   without `#[cfg]` clutter.
 
-#[cfg(all(feature = "desktop-shell", any(target_os = "macos", target_os = "ios")))]
+#[cfg(all(feature = "desktop-shell", target_vendor = "apple"))]
 #[doc(hidden)] pub mod apple_mask;
 #[doc(hidden)] pub mod cutout;
 #[doc(hidden)] pub mod draw;
 #[doc(hidden)] pub mod focus;
 mod options;
-#[cfg(all(feature = "desktop-shell", target_os = "ios"))]
+#[cfg(all(feature = "desktop-shell", any(target_os = "ios", target_os = "tvos")))]
 #[doc(hidden)] pub mod ios;
-#[cfg(all(feature = "desktop-shell", any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))))]
+#[cfg(all(feature = "desktop-shell", any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))))]
 #[doc(hidden)] pub mod linux;
 #[cfg(all(feature = "desktop-shell", target_os = "macos"))]
 #[doc(hidden)] pub mod macos;
-#[cfg(any(not(feature = "desktop-shell"), not(any(target_os = "macos", target_os = "ios", target_os = "windows", target_arch = "wasm32", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))))]
+#[cfg(any(not(feature = "desktop-shell"), not(any(target_vendor = "apple", target_os = "windows", target_arch = "wasm32", all(unix, not(target_vendor = "apple"), not(target_os = "android"))))))]
 #[doc(hidden)] pub mod stub;
 #[cfg(not(feature = "desktop-shell"))]
 #[path = "../desktop_shell_stubs/native_view.rs"]
 #[doc(hidden)] pub mod stubs;
-#[cfg(all(not(feature = "desktop-shell"), target_os = "ios"))]
+#[cfg(all(not(feature = "desktop-shell"), any(target_os = "ios", target_os = "tvos")))]
 #[doc(hidden)] pub use stubs::ios;
-#[cfg(all(not(feature = "desktop-shell"), unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(not(feature = "desktop-shell"), unix, not(target_vendor = "apple"), not(target_os = "android")))]
 #[doc(hidden)] pub use stubs::linux;
 #[cfg(all(not(feature = "desktop-shell"), target_os = "macos"))]
 #[doc(hidden)] pub use stubs::macos;
@@ -100,9 +100,9 @@ use self::focus::{FocusDir, FocusInbox, PlatformFocusEvent};
 
 use raw_window_handle::{DisplayHandle, HandleError, HasDisplayHandle, HasWindowHandle, WindowHandle};
 
-#[cfg(all(feature = "desktop-shell", target_os = "ios"))]
+#[cfg(all(feature = "desktop-shell", any(target_os = "ios", target_os = "tvos")))]
 use self::ios::Backend;
-#[cfg(all(feature = "desktop-shell", unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(feature = "desktop-shell", unix, not(target_vendor = "apple"), not(target_os = "android")))]
 use self::linux::Backend;
 #[cfg(all(feature = "desktop-shell", target_os = "macos"))]
 use self::macos::Backend;
@@ -110,7 +110,7 @@ use self::macos::Backend;
 use self::web::Backend;
 #[cfg(all(feature = "desktop-shell", target_os = "windows"))]
 use self::windows::Backend;
-#[cfg(any(not(feature = "desktop-shell"), not(any(target_os = "macos", target_os = "ios", target_os = "windows", target_arch = "wasm32", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))))]
+#[cfg(any(not(feature = "desktop-shell"), not(any(target_vendor = "apple", target_os = "windows", target_arch = "wasm32", all(unix, not(target_vendor = "apple"), not(target_os = "android"))))))]
 use self::stub::Backend;
 
 /// Registers the native-view paint and host coordinator hooks on first [`NativeView`],
@@ -125,8 +125,7 @@ use self::stub::Backend;
     windows::register_native_views();
     #[cfg(all(
         unix,
-        not(target_os = "macos"),
-        not(target_os = "ios"),
+        not(target_vendor = "apple"),
         not(target_os = "android")
     ))]
     linux::register_native_views();
@@ -250,11 +249,10 @@ impl NativeView {
         cfg!(all(
             feature = "desktop-shell",
             any(
-                target_os = "macos",
-                target_os = "ios",
+                target_vendor = "apple",
                 target_os = "windows",
                 target_arch = "wasm32",
-                all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")),
+                all(unix, not(target_vendor = "apple"), not(target_os = "android")),
             )
         ))
     }
@@ -493,7 +491,7 @@ impl NativeView {
         Rc::downgrade(&self.inner)
     }
 
-    #[cfg(any(test, feature = "test-hooks", target_os = "macos", target_os = "ios", target_os = "windows", target_arch = "wasm32", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+    #[cfg(any(test, feature = "test-hooks", target_vendor = "apple", target_os = "windows", target_arch = "wasm32", all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
     #[inline]
     #[allow(dead_code)]
     #[doc(hidden)] pub fn strong_count(&self) -> usize {
@@ -702,8 +700,7 @@ impl crate::window::shell_hooks::NativeViewsHost for windows::NativeViews {
 
 #[cfg(all(
     unix,
-    not(target_os = "macos"),
-    not(target_os = "ios"),
+    not(target_vendor = "apple"),
     not(target_os = "android")
 ))]
 impl crate::window::shell_hooks::NativeViewsHost for linux::NativeViews {

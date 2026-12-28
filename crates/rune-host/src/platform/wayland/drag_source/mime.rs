@@ -27,7 +27,7 @@ impl LazyPayload {
     }
 
     /// Invokes the lazy producer and returns its encoded bytes, or `None` if production failed.
-    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"), all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"), all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
     #[doc(hidden)] pub fn resolve(&self) -> Option<Arc<[u8]>> {
         (self.0)()
     }
@@ -66,7 +66,7 @@ impl OfferedPayload {
     }
 
     /// Returns the payload bytes, invoking the lazy producer if needed.
-    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
     #[doc(hidden)] pub fn resolve(&self) -> Option<Arc<[u8]>> {
         match self {
             Self::Bytes(b) => Some(Arc::clone(b)),
@@ -253,7 +253,7 @@ fn stage_selection(
 /// Assembles offered Wayland MIME entries for a live drag session, appending a process-scoped
 /// private hover-preview token when `item` is a `within_app()` promised-file drag without an
 /// explicit custom `text/uri-list` override. Dropping the returned list unregisters the token.
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
 #[doc(hidden)] pub fn session_offers_from_item(item: &rune_transfer::drag_out::DragItem) -> Vec<OfferedMime> {
     let mut offers = offers_from_item(item);
     if offers.iter().any(|o| o.mime == MIME_URI_LIST)
@@ -273,7 +273,7 @@ fn stage_selection(
 /// Assembles offered MIME entries from a `DragItem` without `application/vnd.portal.filetransfer`
 /// (used by X11 XDND, which must never advertise the Wayland portal MIME type even when supplied
 /// explicitly via `DragItem::data`).
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))), allow(dead_code))]
 #[doc(hidden)] pub fn offers_from_item_without_portal(item: &rune_transfer::drag_out::DragItem) -> Vec<OfferedMime> {
     let mut offers = offers_from_item_with_portal(item, false);
     offers.retain(|o| o.mime != MIME_PORTAL_FILETRANSFER);

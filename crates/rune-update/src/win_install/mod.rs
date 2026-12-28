@@ -49,7 +49,7 @@
 pub mod product;
 #[cfg(all(
     feature = "win-resources",
-    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
 ))]
 pub mod resources;
 

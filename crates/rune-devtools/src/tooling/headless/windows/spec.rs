@@ -28,7 +28,7 @@
     use crate::window::{Life, Sight};
 
     use super::super::super::app::{ErasedHostedApp, HeadlessApp};
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     use super::super::super::headless_overlay_standalone;
     use super::super::super::plan as headless_plan;
     use super::super::super::run_headless_pool;
@@ -179,7 +179,7 @@
                 on_top,
                 #[cfg(not(any(
                     target_arch = "wasm32",
-                    target_os = "ios",
+                    target_os = "ios", target_os = "tvos",
                     target_os = "android"
                 )))]
                 overlay_defaults: built.overlay_defaults,
@@ -484,7 +484,7 @@
                 ErasedHeadlessSpec::Shared(source) => {
                     Err(shared_standalone_headless_error(source.key()))
                 }
-                #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+                #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
                 ErasedHeadlessSpec::Overlay(host) => headless_overlay_standalone(host, args, scale),
             }
         }
@@ -511,7 +511,7 @@
                 ErasedHeadlessSpec::Shared(source) => Ok(HostedWindow::from_erased_shared(
                     source, args, selected, scale, dark, wake,
                 )),
-                #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+                #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
                 ErasedHeadlessSpec::Overlay(host) => {
                     HostedWindow::from_overlay(host, args, selected, apply_scene, scale, dark, wake)
                 }

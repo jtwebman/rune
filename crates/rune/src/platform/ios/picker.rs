@@ -357,7 +357,7 @@ pub(crate) fn paths_outcome(multiple: bool, paths: Option<Vec<PathBuf>>) -> Dial
 }
 
 /// Builds an error [`DialogOutcome`].
-#[cfg_attr(not(any(target_os = "ios", test)), allow(dead_code))]
+#[cfg_attr(not(any(target_os = "ios", target_os = "tvos", test)), allow(dead_code))]
 pub(crate) fn error_outcome(message: impl Into<String>) -> DialogOutcome {
     Err(FileDialogError(message.into()))
 }
@@ -448,7 +448,7 @@ pub(crate) enum IosModalPick {
 }
 
 impl IosModalPick {
-    #[cfg_attr(not(target_os = "ios"), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "ios", target_os = "tvos")), allow(dead_code))]
     pub(crate) fn id(&self) -> u64 {
         match self {
             Self::Document(req) => req.id,

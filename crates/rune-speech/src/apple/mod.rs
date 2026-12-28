@@ -3,7 +3,7 @@
 #![allow(unsafe_code)]
 
 mod delegate;
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 mod session;
 
 use std::ptr;
@@ -61,7 +61,7 @@ pub(crate) struct AppleBackend {
     slot: Arc<SynthSlot>,
     sink: SpeechSink,
     voices: Arc<VoiceCatalog>,
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     session: Arc<session::IosSessionController>,
     available: bool,
 }
@@ -89,9 +89,9 @@ impl AppleBackend {
             schedule_voice_load(&voices, &slot, &sink);
         }
 
-        #[cfg(target_os = "ios")]
+        #[cfg(any(target_os = "ios", target_os = "tvos"))]
         let session = Arc::new(session::IosSessionController::new());
-        #[cfg(target_os = "ios")]
+        #[cfg(any(target_os = "ios", target_os = "tvos"))]
         if available {
             let int_slot = slot.clone();
             let int_sink = sink.clone();
@@ -122,7 +122,7 @@ impl AppleBackend {
             slot,
             sink,
             voices,
-            #[cfg(target_os = "ios")]
+            #[cfg(any(target_os = "ios", target_os = "tvos"))]
             session,
             available,
         })
@@ -164,7 +164,7 @@ impl SpeechBackend for AppleBackend {
         let sink = self.sink.clone();
         let text_owned = text.to_owned();
         let opts = options.clone();
-        #[cfg(target_os = "ios")]
+        #[cfg(any(target_os = "ios", target_os = "tvos"))]
         {
             let session = self.session.clone();
             let policy = opts.audio_session_policy();
@@ -189,7 +189,7 @@ impl SpeechBackend for AppleBackend {
                 });
             });
         }
-        #[cfg(not(target_os = "ios"))]
+        #[cfg(not(any(target_os = "ios", target_os = "tvos")))]
         run_on_main_or_inline(move || {
             if slot.shut_down.load(Ordering::Acquire) {
                 return;
@@ -227,7 +227,7 @@ impl SpeechBackend for AppleBackend {
                 };
             });
         });
-        #[cfg(target_os = "ios")]
+        #[cfg(any(target_os = "ios", target_os = "tvos"))]
         self.session.release();
         Ok(())
     }
@@ -239,7 +239,7 @@ impl SpeechBackend for AppleBackend {
             ));
         }
         let slot = self.slot.clone();
-        #[cfg(target_os = "ios")]
+        #[cfg(any(target_os = "ios", target_os = "tvos"))]
         {
             let session = self.session.clone();
             self.session.reacquire_then(move |token| {
@@ -261,7 +261,7 @@ impl SpeechBackend for AppleBackend {
                 });
             });
         }
-        #[cfg(not(target_os = "ios"))]
+        #[cfg(not(any(target_os = "ios", target_os = "tvos")))]
         run_on_main_or_inline(move || {
             let pair = slot.pair.lock().unwrap_or_else(|e| e.into_inner()).clone();
             let Some(pair) = pair else {
@@ -279,7 +279,7 @@ impl SpeechBackend for AppleBackend {
         if !self.available {
             return;
         }
-        #[cfg(target_os = "ios")]
+        #[cfg(any(target_os = "ios", target_os = "tvos"))]
         self.session.release();
         let slot = self.slot.clone();
         run_on_main_or_inline(move || {
@@ -298,14 +298,14 @@ impl SpeechBackend for AppleBackend {
     }
 
     fn on_idle(&self) {
-        #[cfg(target_os = "ios")]
+        #[cfg(any(target_os = "ios", target_os = "tvos"))]
         self.session.release();
     }
 
     fn shutdown(&self) {
         self.slot.shut_down.store(true, Ordering::Release);
         self.voices.shutdown();
-        #[cfg(target_os = "ios")]
+        #[cfg(any(target_os = "ios", target_os = "tvos"))]
         self.session.shutdown();
         let dptr = self.slot.delegate_ptr.swap(0, Ordering::AcqRel);
         if dptr != 0 {

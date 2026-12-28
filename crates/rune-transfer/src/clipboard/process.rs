@@ -65,7 +65,7 @@ pub(super) fn clamp_handoff_timeout(timeout: Duration) -> Duration {
 /// handoff timeout exceeds [`DEFAULT_HANDOFF_TIMEOUT`].
 #[cfg(not(target_arch = "wasm32"))]
 pub(super) fn shutdown_join_bound() -> Duration {
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+    #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
     {
         let t = clamp_handoff_timeout(handoff_timeout());
         if t > DEFAULT_HANDOFF_TIMEOUT {
@@ -137,7 +137,7 @@ pub fn shutdown() {
     native::shutdown();
 }
 
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
 #[doc(hidden)]
 pub fn native_worker_started() -> bool {
     native::worker_started()

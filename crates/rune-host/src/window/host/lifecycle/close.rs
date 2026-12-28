@@ -14,7 +14,7 @@ mod release;
 
 impl Host {
     #[doc(hidden)] pub fn close(&mut self, event_loop: &ActiveEventLoop) {
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         self.deferred_flash_close.clear();
         if crate::quit::cleanup::is_active()
             && (self.closed_for_quit_cleanup || self.app.keep_visible_during_quit_cleanup())
@@ -146,7 +146,7 @@ impl Host {
             self.app.rt_mut().reset_window_focus();
             self.app.rt_mut().cancel_pointer();
             self.files = FileDrop::default();
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
             {
                 if let Some(w) = &self.win {
                     crate::platform::wayland::pointer::clear_window_focus(&w.window);
@@ -173,7 +173,7 @@ impl Host {
         if self.life.finished() {
             return;
         }
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         self.deferred_flash_close.clear();
         let window_existed = self.win.is_some();
         self.ends_app = false;
@@ -190,7 +190,7 @@ impl Host {
             self.look_stale();
             self.reset_windows_input_pane_inset();
         }
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         {
             if let Some(w) = &self.win {
                 crate::platform::wayland::pointer::clear_window_focus(&w.window);
@@ -213,7 +213,7 @@ impl Host {
                 let native = &mut w.native;
                 native.materials.teardown(native.mode.handover_mut());
             }
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
             w.native.native_views.detach_destroyed();
             #[cfg(target_os = "windows")]
             {
@@ -268,7 +268,7 @@ impl Host {
             app: &mut *self.app,
             clipboard: &mut self.clipboard,
         });
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         self.flush_wayland_external_links(None);
         match outcome {
             DestroyedOutcome::Finished { quit_after } => {
@@ -369,7 +369,7 @@ impl Host {
             self.app.file_dialog_cancel(&mut self.file_dialog);
             self.cancel_window_after_presented();
             self.files = FileDrop::default();
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
             {
                 self.cancel_wayland_activation();
                 self.flush_wayland_external_links(None);
@@ -415,12 +415,12 @@ impl Host {
         self.app.run_on_close();
         // Before the window hides or the app exits: a lock or clear must reach the worker.
         self.clipboard.flush_core(self.app.rt_mut());
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         self.flush_wayland_external_links(None);
     }
 
     #[doc(hidden)] pub fn hide(&mut self, event_loop: &ActiveEventLoop) {
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         self.deferred_flash_close.clear();
         self.hide_window(event_loop, false);
     }
@@ -461,7 +461,7 @@ impl Host {
             #[cfg(target_os = "windows")]
             w.native.tooltip.hide();
             w.stop_pacing();
-            #[cfg(any(target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+            #[cfg(any(target_os = "windows", all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
             let _ = w.native.poll_pace.step(crate::window::poll_pace::PollPaceEvent::Reset);
             w.backoff_step(BackoffEvent::Lapsed);
             w.presented = None;
@@ -587,7 +587,7 @@ impl Host {
     /// cursor back to normal, and the native window hidden. No event loop is needed, so a window
     /// that loses its surface does the same from `draw` (`Host::replace_lost_surface`).
     #[doc(hidden)] pub fn wind_down(&mut self) {
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         {
             if let Some(w) = &self.win {
                 crate::platform::wayland::pointer::clear_window_focus(&w.window);

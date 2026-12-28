@@ -3,14 +3,14 @@
 
 #![forbid(unsafe_code)]
 
-#[cfg(any(target_os = "ios", target_os = "macos", test))]
+#[cfg(any(target_vendor = "apple", test))]
 use std::collections::{BTreeMap, HashMap};
 #[cfg(not(target_arch = "wasm32"))]
 use std::fs;
 #[cfg(not(target_arch = "wasm32"))]
 use std::io::Read as _;
 use std::path::{Path, PathBuf};
-#[cfg(any(target_os = "ios", target_os = "macos", test))]
+#[cfg(any(target_vendor = "apple", test))]
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -36,7 +36,7 @@ const MAX_IMAGE_PATH_LEN: usize = 4096;
 
 /// Entry threshold at which [`ExpiryTracker`] sweeps already-expired deadlines on `arm_at`.
 /// Active (unexpired) entries are never evicted.
-#[cfg(any(target_os = "ios", target_os = "macos", test))]
+#[cfg(any(target_vendor = "apple", test))]
 pub(crate) const EXPIRY_TRACKER_MAX: usize = 512;
 
 /// An image attached to a [`Notification`](crate::Notification) as a sender avatar or inline
@@ -598,7 +598,7 @@ pub(crate) fn expiration_universal_time(now_filetime_100ns: i64, ttl: Option<Dur
     Some(now_filetime_100ns.saturating_add(ticks))
 }
 
-#[cfg(any(target_os = "ios", target_os = "macos", test))]
+#[cfg(any(target_vendor = "apple", test))]
 #[derive(Clone, Copy, Debug)]
 struct ExpiryEntry {
     seq: u64,
@@ -612,7 +612,7 @@ struct ExpiryEntry {
 /// concurrently, ensuring every live notification expires cleanly. Once tracked entries exceed
 /// `sweep_threshold`, any entries whose deadline has already elapsed are swept and returned for
 /// removal.
-#[cfg(any(target_os = "ios", target_os = "macos", test))]
+#[cfg(any(target_vendor = "apple", test))]
 #[derive(Debug)]
 pub(crate) struct ExpiryTracker {
     sweep_threshold: usize,
@@ -621,7 +621,7 @@ pub(crate) struct ExpiryTracker {
     by_deadline: BTreeMap<(u64, u64), Arc<str>>,
 }
 
-#[cfg(any(target_os = "ios", target_os = "macos", test))]
+#[cfg(any(target_vendor = "apple", test))]
 impl ExpiryTracker {
     pub(crate) fn new(sweep_threshold: usize) -> Self {
         Self {
@@ -718,7 +718,7 @@ impl ExpiryTracker {
     }
 }
 
-#[cfg(any(target_os = "ios", target_os = "macos", test))]
+#[cfg(any(target_vendor = "apple", test))]
 impl Default for ExpiryTracker {
     fn default() -> Self {
         Self::new(EXPIRY_TRACKER_MAX)

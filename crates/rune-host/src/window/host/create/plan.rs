@@ -13,15 +13,15 @@ use super::*;
     #[doc(hidden)] pub effective_theme: Option<winit::window::Theme>,
     #[doc(hidden)] pub chrome: crate::app::Chrome,
     #[doc(hidden)] pub focus: bool,
-    #[cfg(any(target_os = "windows", target_os = "macos", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11")))]
+    #[cfg(any(target_os = "windows", target_os = "macos", all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11")))]
     #[doc(hidden)] pub open_as: crate::windows::OpenAs,
     #[cfg(target_os = "macos")]
     #[doc(hidden)] pub defer_show: bool,
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+    #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
     #[doc(hidden)] pub x11_defer_show: bool,
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     #[doc(hidden)] pub own_frame: bool,
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     #[doc(hidden)] pub forced_native_frame: bool,
     #[doc(hidden)] pub center_on_create: bool,
 }
@@ -53,7 +53,7 @@ use super::*;
 /// Whether X11 defers mapping a newly created window until pre-map hints (`WM_TRANSIENT_FOR`,
 /// `_NET_WM_STATE_MODAL`, or `_NET_WM_STATE_SKIP_TASKBAR`) have been committed and synced on the
 /// X server. Applies on every creation (including recreations after hide, close, or GPU release).
-#[cfg_attr(not(any(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"), test, feature = "test-hooks")), allow(dead_code))]
+#[cfg_attr(not(any(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"), test, feature = "test-hooks")), allow(dead_code))]
 #[doc(hidden)] pub const fn x11_defers_initial_show(
     wayland: bool,
     has_transient_parent: bool,
@@ -63,7 +63,7 @@ use super::*;
 }
 
 impl Host {
-    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(unused_variables))]
+    #[cfg_attr(not(all(unix, not(target_vendor = "apple"), not(target_os = "android"))), allow(unused_variables))]
     #[doc(hidden)] pub fn window_plan(&mut self, event_loop: &ActiveEventLoop, token: Option<String>, focus: bool) -> WindowPlan {
         let size = self.args.size.unwrap_or(self.geometry.size);
         let launcher = self.launcher();
@@ -93,15 +93,15 @@ impl Host {
         );
         #[cfg(not(target_os = "macos"))]
         let defer_show = false;
-        #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+        #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
         let x11_defer_show = x11_defers_initial_show(
             self.wayland,
             self.transient.has_parent(),
             self.linux_window.skip_taskbar,
         ) || (!self.wayland && self.recreating_for_transparency);
-        #[cfg(not(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11")))]
+        #[cfg(not(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11")))]
         let x11_defer_show = false;
-        #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+        #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
         if x11_defer_show {
             attrs = attrs.with_visible(false);
         }
@@ -144,7 +144,7 @@ impl Host {
             self.placement.is_some(),
             plan.position,
         );
-        #[cfg(any(target_os = "windows", target_os = "macos", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11")))]
+        #[cfg(any(target_os = "windows", target_os = "macos", all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11")))]
         let open_as = plan.open_as;
         attrs = apply_create_plan(attrs, plan, cfg!(target_os = "windows") || defer_show || x11_defer_show);
         if attrs.fullscreen.is_some()
@@ -153,7 +153,7 @@ impl Host {
             let monitor = crate::overlay::monitor_at(event_loop, target, None);
             attrs = attrs.with_fullscreen(Some(winit::window::Fullscreen::Borderless(monitor)));
         }
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         {
             attrs = crate::windows::apply_unix_app_id(attrs, self.app_id.as_deref(), crate::app::app_id());
             attrs = crate::platform::app_icon::with_icon(attrs);
@@ -163,7 +163,7 @@ impl Host {
             // directly to `monitors[0]`. Centring here uses `attrs.inner_size` because X11 WM
             // frame extents are unavailable before `map_window`: exact for borderless windows,
             // approximate by the WM border size for server-decorated windows without a post-map jump.
-            #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+            #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
             if !self.wayland && center_on_create
                 && let Some(monitor) = crate::overlay::monitor_at(event_loop, &crate::DisplayTarget::UnderPointer, None)
             {
@@ -187,9 +187,9 @@ impl Host {
         // Decide per window whether Rune draws the whole Linux window frame (caption buttons and
         // interior resize edges): GNOME Wayland by default, or any Wayland compositor / X11 when
         // `Titlebar::own_frame(true)` or `RUNE_LINUX_FRAME=1` asks for it (`titlebar::linux`).
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         let (own_frame, forced_native_frame) = crate::titlebar::linux::choose_frame(event_loop, self.titlebar);
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         if own_frame { attrs = attrs.with_decorations(false); }
         let chrome = frame_chrome(self.chrome, self.titlebar, self.app.rt().titlebar_set());
         #[cfg(target_os = "macos")]
@@ -209,15 +209,15 @@ impl Host {
             effective_theme,
             chrome,
             focus,
-            #[cfg(any(target_os = "windows", target_os = "macos", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11")))]
+            #[cfg(any(target_os = "windows", target_os = "macos", all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11")))]
             open_as,
             #[cfg(target_os = "macos")]
             defer_show,
-            #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+            #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
             x11_defer_show,
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
             own_frame,
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
             forced_native_frame,
             center_on_create,
         }

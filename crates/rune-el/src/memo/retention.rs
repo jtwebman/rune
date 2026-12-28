@@ -114,24 +114,24 @@ impl MemoGauges {
 /// before age eviction drops it. Native desktop keeps 128 commits warm across multi-tab switching
 /// and streaming; `wasm32`, `ios`, and `android` keep a tighter 16-commit ceiling for mobile/Safari
 /// memory headroom.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub const COLD_GRACE_COMMITS: u64 = 128;
-#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
 #[doc(hidden)] pub const COLD_GRACE_COMMITS: u64 = 16;
 
 /// Maximum number of unmounted (cold) entries retained across all inactive tabs/subtrees.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub const COLD_MAX_ENTRIES: usize = 8192;
-#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
 #[doc(hidden)] pub const COLD_MAX_ENTRIES: usize = 256;
 
 /// Maximum approximate heap bytes retained by unmounted (cold) memo entries (including dynamic
 /// handler closure excess) across inactive tabs/subtrees before 2-segment SLRU eviction drops
 /// them alongside `COLD_MAX_ENTRIES`. Paired with `ParkedSubtrees`'s `12 MiB` `MAX_PARKED_BYTES`
 /// on native desktop (`4 MiB` combined on mobile/web).
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub const COLD_MAX_BYTES: u64 = 16 << 20;
-#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
 #[doc(hidden)] pub const COLD_MAX_BYTES: u64 = 2 << 20;
 
 /// Fixed slot cap for the recently-evicted cold memo key ghost ring (power of two).

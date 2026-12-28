@@ -211,7 +211,7 @@ impl Damage {
     /// advances, moves, or closes while keeping stationary `NativeSurface`s at zero damage.
     #[allow(clippy::too_many_arguments)]
     #[cfg_attr(
-        any(target_arch = "wasm32", target_os = "ios", target_os = "android"),
+        any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"),
         allow(dead_code)
     )]
     #[doc(hidden)] pub fn plan_with_images_and_surfaces_inline(
@@ -251,7 +251,7 @@ impl Damage {
     /// before running the full multiset diff.
     #[allow(clippy::too_many_arguments)]
     #[cfg_attr(
-        any(target_arch = "wasm32", target_os = "ios", target_os = "android"),
+        any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"),
         allow(dead_code)
     )]
     #[doc(hidden)] pub fn plan_with_images_surfaces_and_scroll_hint_inline(
@@ -293,7 +293,7 @@ impl Damage {
     /// `LowFillRateUma` adapters, [`MOST_PCT`] everywhere else).
     #[allow(clippy::too_many_arguments)]
     #[cfg_attr(
-        any(target_arch = "wasm32", target_os = "ios", target_os = "android"),
+        any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"),
         allow(dead_code)
     )]
     #[doc(hidden)] pub fn plan_with_images_surfaces_scroll_hint_and_most_inline(
@@ -313,7 +313,7 @@ impl Damage {
     /// certified `clean_spans` (from `Renderer::damage_skip_ranges`) to seed prefix/suffix edge
     /// trimming and skip verified interior spans on equal-length frames.
     #[allow(clippy::too_many_arguments)]
-    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "android"), allow(dead_code))]
+    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"), allow(dead_code))]
     #[doc(hidden)] pub fn plan_with_images_surfaces_scroll_hint_most_and_spans_inline(
         &mut self, prev: Option<&[Instance]>, instances: &[Instance], size: (u32, u32),
         clear: [f32; 4], swap: u64, atlas: GlyphAtlas, fade_stops: [f32; 2], in_place: bool,
@@ -329,7 +329,7 @@ impl Damage {
     /// Like [`Self::plan_with_images_surfaces_scroll_hint_most_and_spans_inline`], consuming
     /// optional spatial [`FrameDamageHints`] to bypass `O(N)` diff and scroll-vote scans.
     #[allow(clippy::too_many_arguments)]
-    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "android"), allow(dead_code))]
+    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"), allow(dead_code))]
     #[doc(hidden)] pub fn plan_with_images_surfaces_scroll_hint_most_spans_and_hints_inline(
         &mut self, prev: Option<&[Instance]>, instances: &[Instance], size: (u32, u32),
         clear: [f32; 4], swap: u64, atlas: GlyphAtlas, fade_stops: [f32; 2], in_place: bool,
@@ -710,7 +710,7 @@ impl Damage {
     /// Records a whole-frame baseline in O(1) without diffing instances (used when unfocused
     /// retained-damage suppression short-circuits planning before arming).
     #[cfg_attr(
-        any(target_arch = "wasm32", target_os = "ios", target_os = "android"),
+        any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"),
         allow(dead_code)
     )]
     #[doc(hidden)] pub fn note_whole(

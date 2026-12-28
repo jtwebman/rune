@@ -239,7 +239,7 @@ fn stale_activation_serials_clear_on_seat_removal_capability_loss_leave_focus_lo
     assert_eq!(s.latest_for_surface(30), None);
 }
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 #[test]
 fn serial_wire_tracks_guards_and_records_serials_without_foreign_queue() {
     use crate::window::wayland_wake;

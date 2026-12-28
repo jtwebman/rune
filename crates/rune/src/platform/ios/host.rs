@@ -6,7 +6,7 @@ use std::sync::Mutex;
 
 /// Objective-C subclass registration shared by Rune's UIKit classes (declared here so the classes
 /// registered from `view` and `text` reach one helper inside `platform::ios`).
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 #[path = "objc.rs"]
 pub(super) mod objc;
 
@@ -115,7 +115,7 @@ impl IosSurfaceConfig {
     }
 }
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 #[allow(unsafe_code)]
 mod native {
     mod scene;
@@ -673,7 +673,7 @@ mod native {
     }
 }
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 pub use native::app_delegate_class;
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 pub(crate) use native::run;

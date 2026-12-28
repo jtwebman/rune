@@ -321,7 +321,7 @@ impl OpenWithPending {
 #[doc(hidden)] pub const SUPPORTED_PLATFORM: bool = cfg!(any(
     target_os = "macos",
     target_os = "windows",
-    all(unix, not(any(target_os = "ios", target_os = "android"))),
+    all(unix, not(any(target_os = "ios", target_os = "tvos", target_os = "android"))),
 ));
 
 #[doc(hidden)] pub const QUICK_LOOK_SUPPORTED_PLATFORM: bool = cfg!(target_os = "macos");

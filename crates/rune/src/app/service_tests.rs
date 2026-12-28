@@ -249,7 +249,7 @@ fn window_spec_forwards_on_service_and_collect_service_messages_includes_seconda
     assert_eq!(app.collect_service_messages(), vec!["msgA", "msgB"]);
 }
 
-#[cfg(all(not(target_arch = "wasm32"), not(target_os = "android"), not(target_os = "ios")))]
+#[cfg(all(not(target_arch = "wasm32"), not(target_os = "android"), not(target_os = "ios"), not(target_os = "tvos")))]
 #[test]
 fn headless_script_service_event_dispatches_multiple_messages_into_state_and_tx() {
     let seen = Arc::new(Mutex::new(Vec::<(String, ServiceInput)>::new()));

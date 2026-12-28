@@ -45,7 +45,7 @@ impl RuntimeCore {
 
     /// Whether node `i` is a live, allowed, non-secure `text_input` or read-only selectable text
     /// node with selection drag enabled.
-    #[cfg_attr(not(any(any(test, feature = "test-helpers"), all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(any(test, feature = "test-helpers"), all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
     #[doc(hidden)] pub fn can_drag_selection_out(&self, i: usize) -> bool {
         if !self.pointer.text_drag_and_drop { return false; }
         let Some(n) = self.tree.get_node(i) else { return false };

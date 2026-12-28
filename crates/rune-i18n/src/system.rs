@@ -4,7 +4,7 @@
 // runtime, so a window's locale and a catalog's language list can never be read differently.
 pub use rune_core::languages::posix_languages;
 #[cfg_attr(
-    not(any(test, target_os = "windows", target_os = "macos", target_os = "ios", all(target_arch = "wasm32", target_os = "unknown"))),
+    not(any(test, target_os = "windows", target_vendor = "apple", all(target_arch = "wasm32", target_os = "unknown"))),
     allow(unused_imports)
 )]
 use rune_core::languages::normalize;
@@ -68,7 +68,7 @@ fn platform() -> Vec<String> {
     windows_profile_languages().unwrap_or_else(windows_ui_languages)
 }
 
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(target_vendor = "apple")]
 #[allow(unsafe_code)]
 fn platform() -> Vec<String> {
     rune_objc::autoreleasepool(|| {
@@ -111,8 +111,7 @@ fn platform() -> Vec<String> {
 
 #[cfg(not(any(
     target_os = "windows",
-    target_os = "macos",
-    target_os = "ios",
+    target_vendor = "apple",
     target_os = "android",
     all(target_arch = "wasm32", target_os = "unknown"),
 )))]

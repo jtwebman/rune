@@ -7,7 +7,7 @@ use super::*;
 
 /// Standard host responder editing action (for example UIKit `copy:`, `cut:`, `paste:`,
 /// `selectAll:`, `undo:`, `redo:`).
-#[cfg_attr(not(any(target_os = "ios", any(test, feature = "test-helpers"))), allow(dead_code))]
+#[cfg_attr(not(any(target_os = "ios", target_os = "tvos", any(test, feature = "test-helpers"))), allow(dead_code))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[doc(hidden)] pub enum EditAction {
     Copy,
@@ -18,7 +18,7 @@ use super::*;
     Redo,
 }
 
-#[cfg_attr(not(any(target_os = "ios", target_os = "windows", any(test, feature = "test-helpers"))), allow(dead_code))]
+#[cfg_attr(not(any(target_os = "ios", target_os = "tvos", target_os = "windows", any(test, feature = "test-helpers"))), allow(dead_code))]
 impl RuntimeCore {
     fn focused_is_secure(&self) -> bool {
         self.focused_input().is_some_and(|i| i.edit.is_secure())

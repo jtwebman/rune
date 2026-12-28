@@ -22,12 +22,12 @@
 
 #![forbid(unsafe_code)]
 
-#[cfg(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))]
+#[cfg(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))]
 use std::sync::OnceLock;
 
 #[cfg(target_arch = "wasm32")]
 use js_sys::wasm_bindgen::JsValue;
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 use rune_el::open_url::OpenUrlError;
 
 #[cfg(target_arch = "wasm32")]
@@ -53,9 +53,9 @@ pub mod ios_keys {
 
 #[cfg(any(target_os = "android", test, feature = "test-hooks"))]
 #[doc(hidden)] pub mod android;
-#[cfg(any(target_os = "android", target_os = "ios", test, feature = "test-hooks"))]
+#[cfg(any(target_os = "android", target_os = "ios", target_os = "tvos", test, feature = "test-hooks"))]
 #[doc(hidden)] pub mod incoming;
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 #[doc(hidden)] pub mod ios;
 #[cfg(any(target_arch = "wasm32", test, feature = "test-hooks"))]
 #[doc(hidden)] pub mod web;
@@ -87,9 +87,9 @@ impl AndroidRenderPolicy {
         }
     }
 }
-#[cfg(any(target_os = "android", target_os = "ios", test, feature = "test-hooks"))]
+#[cfg(any(target_os = "android", target_os = "ios", target_os = "tvos", test, feature = "test-hooks"))]
 #[doc(hidden)] pub use incoming::MobileIncomingSinks;
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 #[doc(hidden)] pub use ios::{ErasedIosApp, IosAppState, IosRuntimeTarget, PreparedIosApp};
 
 #[cfg(target_arch = "wasm32")]
@@ -136,7 +136,7 @@ impl Default for WebGpuCanvasProfile {
 
 /// Non-generic target-shell callbacks supplied by `platform::{web, android, ios}` (or a future
 /// `rune-shell` crate).
-#[cfg(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))]
+#[cfg(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))]
 #[allow(dead_code)]
 #[doc(hidden)] pub struct TargetHostHooks {
     #[cfg(target_arch = "wasm32")]
@@ -219,20 +219,20 @@ impl Default for WebGpuCanvasProfile {
     #[doc(hidden)] pub android_notify_opened: fn(),
     #[cfg(target_os = "android")]
     #[doc(hidden)] pub android_open_url: fn(&str) -> Result<(), String>,
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     #[doc(hidden)] pub ios_register_remote_notifications: fn(),
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     #[doc(hidden)] pub ios_open_url: fn(&str, bool) -> Result<(), OpenUrlError>,
 }
 
-#[cfg(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))]
+#[cfg(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))]
 static HOOKS: OnceLock<TargetHostHooks> = OnceLock::new();
 
-#[cfg(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))]
+#[cfg(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))]
 static BOOTSTRAP: OnceLock<fn()> = OnceLock::new();
 
 /// Registers the lazy target-host hook bootstrap callback. The first registration wins.
-#[cfg(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))]
+#[cfg(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))]
 #[allow(dead_code)]
 #[doc(hidden)] pub fn register_bootstrap(boot: fn()) {
     BOOTSTRAP.get_or_init(|| boot);
@@ -242,13 +242,13 @@ static BOOTSTRAP: OnceLock<fn()> = OnceLock::new();
 ///
 /// Publish any companion hook tables (such as `rune_render::WebHostServices`) before calling this
 /// function.
-#[cfg(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))]
+#[cfg(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))]
 #[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
 #[doc(hidden)] pub fn register(hooks: TargetHostHooks) {
     HOOKS.get_or_init(|| hooks);
 }
 
-#[cfg(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))]
+#[cfg(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))]
 #[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
 #[inline]
 fn get() -> Option<&'static TargetHostHooks> {
@@ -259,7 +259,7 @@ fn get() -> Option<&'static TargetHostHooks> {
 }
 
 /// Ensures the lazy target-host bootstrap and companion target hook tables have run.
-#[cfg(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))]
+#[cfg(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))]
 #[inline]
 #[doc(hidden)] pub fn ensure_registered() {
     if HOOKS.get().is_none() {
@@ -267,7 +267,7 @@ fn get() -> Option<&'static TargetHostHooks> {
     }
 }
 
-#[cfg(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))]
+#[cfg(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))]
 #[cold]
 #[inline(never)]
 fn run_bootstrap() {
@@ -282,7 +282,7 @@ fn run_bootstrap() {
     }
 }
 
-#[cfg(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))]
+#[cfg(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))]
 #[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
 #[cold]
 #[inline(never)]
@@ -643,16 +643,16 @@ fn unregistered_web_promise() -> js_sys::Promise {
     }
 }
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 static IOS_RUN: OnceLock<fn(ErasedIosApp) -> Result<(), String>> = OnceLock::new();
 
 /// Registers the iOS standalone `App::try_run` hook. The first registration wins.
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 #[doc(hidden)] pub fn register_ios_run(run: fn(ErasedIosApp) -> Result<(), String>) {
     IOS_RUN.get_or_init(|| run);
 }
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 #[inline]
 #[doc(hidden)] pub fn ios_run(app: ErasedIosApp) -> Result<(), String> {
     if let Some(run) = IOS_RUN.get() {
@@ -665,7 +665,7 @@ static IOS_RUN: OnceLock<fn(ErasedIosApp) -> Result<(), String>> = OnceLock::new
     }
 }
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 #[allow(dead_code)]
 #[inline]
 #[doc(hidden)] pub fn ios_register_remote_notifications() {
@@ -674,7 +674,7 @@ static IOS_RUN: OnceLock<fn(ErasedIosApp) -> Result<(), String>> = OnceLock::new
     }
 }
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 #[inline]
 #[doc(hidden)] pub fn ios_open_url(url: &str, redact_logs: bool) -> Result<(), OpenUrlError> {
     match get() {

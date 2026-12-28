@@ -339,7 +339,7 @@ impl RuntimeCore {
     /// Cancels all active touchscreen contacts (`TouchState`, raw `on_touch` routes, and any
     /// active gesture arena) when an OS-level grab (window drag, resize, or system window menu)
     /// takes over and may swallow subsequent `TouchPhase::Ended` / `Cancelled` events.
-    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "android"), allow(dead_code))]
+    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"), allow(dead_code))]
     #[doc(hidden)] pub fn cancel_touch(&mut self, _app: &dyn ViewDriver) {
         self.cancel_touch_contacts(false);
         self.cancel_raw_touches();

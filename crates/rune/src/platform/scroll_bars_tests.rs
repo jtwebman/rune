@@ -10,7 +10,7 @@ fn defaults_and_resolution_match_system_modes() {
     assert!(SystemScrollBars::DEFAULT.is_overlay());
     assert!(ScrollBars::WhenScrolling.is_overlay(false));
     assert!(ScrollBars::WhenScrolling.is_overlay(true));
-    #[cfg(not(target_os = "ios"))]
+    #[cfg(not(any(target_os = "ios", target_os = "tvos")))]
     {
         assert!(!ScrollBars::Always.is_overlay(true));
         assert!(!ScrollBars::Always.is_overlay(false));
@@ -43,7 +43,7 @@ fn maps_windows_auto_hide_and_dynamic_scrollbars_with_winrt_precedence() {
     let winrt_always = resolve_windows_scroll_bars(Some(false), Some(1));
     assert_eq!(winrt_always.bars, ScrollBars::Always);
     assert!(!winrt_always.jump_to_click);
-    #[cfg(not(target_os = "ios"))]
+    #[cfg(not(any(target_os = "ios", target_os = "tvos")))]
     assert!(!winrt_always.is_overlay());
 
     assert_eq!(resolve_windows_scroll_bars(Some(false), None).bars, ScrollBars::Always);
@@ -69,7 +69,7 @@ fn maps_linux_overlay_scrolling_values() {
         ..SystemScrollBars::DEFAULT
     };
     assert!(!always.jump_to_click);
-    #[cfg(not(target_os = "ios"))]
+    #[cfg(not(any(target_os = "ios", target_os = "tvos")))]
     assert!(!always.is_overlay());
 
     let overlay = SystemScrollBars {

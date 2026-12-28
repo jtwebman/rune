@@ -3,7 +3,7 @@
 
 #![cfg(all(
     feature = "manifest-sign",
-    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
 ))]
 #![forbid(unsafe_code)]
 

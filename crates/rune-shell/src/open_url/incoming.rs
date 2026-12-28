@@ -81,7 +81,7 @@ impl<T: Send + 'static> Inbox<T> {
 
     /// Like [`receive`](Self::receive), returning `true` if the item was delivered to an active
     /// listener or kept before [`settle`](Self::settle), and `false` if it was dropped.
-    #[cfg_attr(not(any(test, feature = "test-hooks", target_os = "macos", target_os = "windows", target_os = "linux", target_os = "ios", target_os = "android")), allow(dead_code))]
+    #[cfg_attr(not(any(test, feature = "test-hooks", target_os = "macos", target_os = "windows", target_os = "linux", target_os = "ios", target_os = "tvos", target_os = "android")), allow(dead_code))]
     #[doc(hidden)] pub fn try_receive(&self, item: T) -> bool {
         self.inner.try_receive_with(item, None, |_, _| true)
     }
@@ -251,7 +251,7 @@ impl Glue for NativeSpotlight {
 
 /// Upper bound on a sanitized incoming mobile URL forwarded to `App::on_open_url` (16 KiB
 /// accommodates OAuth callbacks with long tokens while rejecting unbounded payloads).
-#[cfg_attr(not(any(target_os = "ios", target_os = "android", test, feature = "test-hooks")), allow(dead_code))]
+#[cfg_attr(not(any(target_os = "ios", target_os = "tvos", target_os = "android", test, feature = "test-hooks")), allow(dead_code))]
 #[doc(hidden)] pub const MAX_INCOMING_URL_LEN: usize = 16_384;
 
 /// Validates and trims an incoming URL arriving from iOS or Android.
@@ -260,7 +260,7 @@ impl Glue for NativeSpotlight {
 /// `file://` URLs are accepted when non-empty, within [`MAX_INCOMING_URL_LEN`] UTF-8 bytes, free
 /// of control characters and embedded whitespace, not scheme-relative (`//...`), and starting with
 /// a valid RFC 3986 scheme followed by a non-empty body.
-#[cfg_attr(not(any(target_os = "ios", target_os = "android", test, feature = "test-hooks")), allow(dead_code))]
+#[cfg_attr(not(any(target_os = "ios", target_os = "tvos", target_os = "android", test, feature = "test-hooks")), allow(dead_code))]
 #[doc(hidden)] pub fn sanitize_incoming_url(raw: &str) -> Option<String> {
     let trimmed = raw.trim();
     if trimmed.is_empty() || trimmed.len() > MAX_INCOMING_URL_LEN || trimmed.starts_with("//") {
@@ -290,7 +290,7 @@ impl Glue for NativeSpotlight {
 /// A link from iOS (`UIApplicationDelegate`, `UISceneDelegate`, embedded `RuneView`, or
 /// `rune_ios_open_url`) or Android (`RuneActivity` / `RuneView.nativeOpenUrl`). Returns `true` if
 /// a listener accepted or buffered it.
-#[cfg(any(target_os = "ios", target_os = "android"))]
+#[cfg(any(target_os = "ios", target_os = "tvos", target_os = "android"))]
 #[doc(hidden)] pub fn try_receive(url: String) -> bool { INBOX.try_receive(url) }
 
 /// Files from `org.freedesktop.Application.Open` (Linux, `single_instance`).
@@ -360,10 +360,10 @@ impl Glue for NativeSpotlight {
 
 /// For a starting window: its app's links, opened files, forwarded secondary-instance arguments,
 /// and CoreSpotlight opens, while the guard lives.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 impl crate::window::shell_hooks::IncomingListenersHost for Listeners {}
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub fn listen_erased(
     sinks: crate::window::shell_hooks::IncomingSinks,
 ) -> Box<dyn crate::window::shell_hooks::IncomingListenersHost> {
@@ -379,7 +379,7 @@ impl crate::window::shell_hooks::IncomingListenersHost for Listeners {}
 }
 
 /// For a starting mobile host: subscribes type-erased incoming sinks while the guard lives.
-#[cfg(any(target_os = "ios", target_os = "android", test, feature = "test-hooks"))]
+#[cfg(any(target_os = "ios", target_os = "tvos", target_os = "android", test, feature = "test-hooks"))]
 #[doc(hidden)] pub fn listen_mobile(sinks: crate::platform::target_hooks::MobileIncomingSinks) -> Listeners {
     #[cfg(not(target_arch = "wasm32"))]
     {
@@ -428,7 +428,7 @@ use mac as platform;
 /// so there is no handler to install, and nothing else can have taken it. Files come as launch
 /// arguments on Windows, so the open-files handler stays inactive there; Linux takes them from
 /// `org.freedesktop.Application.Open`.
-#[cfg(any(target_os = "windows", target_os = "linux", target_os = "ios", target_os = "android"))]
+#[cfg(any(target_os = "windows", target_os = "linux", target_os = "ios", target_os = "tvos", target_os = "android"))]
 #[doc(hidden)] pub mod platform {
     #[doc(hidden)] pub fn handled_elsewhere() -> bool { false }
     #[doc(hidden)] pub fn install() -> bool { true }
@@ -438,7 +438,7 @@ use mac as platform;
     #[doc(hidden)] pub fn files_remove() {}
 }
 
-#[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub mod platform {
     #[doc(hidden)] pub fn handled_elsewhere() -> bool { false }
     #[doc(hidden)] pub fn install() -> bool { false }

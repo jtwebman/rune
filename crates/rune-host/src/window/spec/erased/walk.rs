@@ -20,7 +20,7 @@ impl Drop for AnyWindowSpec {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-#[cfg_attr(any(target_os = "android", target_os = "ios"), allow(dead_code))]
+#[cfg_attr(any(target_os = "android", target_os = "ios", target_os = "tvos"), allow(dead_code))]
 #[inline(never)]
 pub(super) fn collect_service_messages_iter(root: &AnyWindowSpec, out: &mut Vec<String>) {
     root.inner().collect_own_service_messages(out);
@@ -36,7 +36,7 @@ pub(super) fn collect_service_messages_iter(root: &AnyWindowSpec, out: &mut Vec<
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-#[cfg_attr(any(target_os = "android", target_os = "ios"), allow(dead_code))]
+#[cfg_attr(any(target_os = "android", target_os = "ios", target_os = "tvos"), allow(dead_code))]
 #[inline(never)]
 pub(super) fn opens_at_launch_iter(root: &AnyWindowSpec) -> bool {
     if root.inner().opens_at_launch_self() {

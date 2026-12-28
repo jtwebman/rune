@@ -79,7 +79,7 @@ impl ReadPhase {
 #[doc(hidden)] pub const DND_ACTION_ASK: u32 = 4;
 
 /// Decodes a `wl_data_offer.source_actions` bitmask into [`DragOperations`].
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
 #[doc(hidden)] pub fn drag_operations_from_wayland_mask(bits: u32) -> DragOperations {
     let mut ops = DragOperations::NONE;
     if bits & DND_ACTION_COPY != 0 { ops |= DragOperations::COPY; }
@@ -89,7 +89,7 @@ impl ReadPhase {
 }
 
 /// Encodes [`DragOperations`] into a Wayland `dnd_action` bitmask (Wayland has no Link action).
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
 #[doc(hidden)] pub fn wayland_mask_from_drag_operations(ops: DragOperations) -> u32 {
     let mut mask = DND_ACTION_NONE;
     if ops.contains(DragOperation::Copy) { mask |= DND_ACTION_COPY; }
@@ -111,7 +111,7 @@ impl ReadPhase {
 
 /// Computes `(actions, preferred)` for `wl_data_offer.set_actions` from [`DropFeedback`],
 /// guaranteeing `preferred` is either `DND_ACTION_NONE` or a single bit present in `actions`.
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
 #[doc(hidden)] pub fn wayland_actions_from_feedback(feedback: &DropFeedback) -> (u32, u32) {
     let actions = wayland_mask_from_drag_operations(feedback.accepted_operations());
     let preferred = feedback
@@ -325,7 +325,7 @@ impl OfferSet {
     }
 
     /// Records a `wl_data_offer.source_actions` bitmask on a pending offer.
-    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
     #[doc(hidden)] pub fn set_source_actions(&mut self, id: OfferId, actions: DragOperations) {
         if let Some(entry) = self.pending.iter_mut().find(|o| o.id == id) {
             entry.source_actions = Some(actions);
@@ -470,7 +470,7 @@ impl WindowMap {
     }
 
     /// Records the latest promised-drag `(offer_seq, position_gen)` enqueued for `surface`.
-    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
     #[doc(hidden)] pub fn note_promised_position(&mut self, surface: SurfaceId, token: WindowToken, offer_seq: u64, position_gen: u64) {
         if let Some(entry) = self.windows.get_mut(&surface).filter(|w| w.token == token) {
             entry.enqueued_promised = (offer_seq, position_gen);
@@ -478,7 +478,7 @@ impl WindowMap {
     }
 
     /// Returns the latest promised-drag `(offer_seq, position_gen)` drained via `take`.
-    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
     #[doc(hidden)] pub fn taken_promised(&self, surface: SurfaceId, token: WindowToken) -> (u64, u64) {
         self.windows.get(&surface).filter(|w| w.token == token).map_or((0, 0), |w| w.taken_promised)
     }
@@ -495,7 +495,7 @@ impl WindowMap {
         self.windows.is_empty()
     }
 
-    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
     #[doc(hidden)] pub fn has_pending_steps(&self) -> bool {
         self.windows.values().any(|w| !w.steps.is_empty())
     }
@@ -503,13 +503,13 @@ impl WindowMap {
 
 /// Stack-first snapshot of Wayland `wl_seat` global names so multi-seat iteration avoids a heap
 /// `Vec` allocation on the common 1–4 seat desktop path.
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 #[doc(hidden)] pub enum SeatKeys {
     Inline { buf: [u32; 4], len: usize },
     Heap(Vec<u32>),
 }
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 impl SeatKeys {
     #[doc(hidden)] pub fn from_map<V>(map: &FxHashMap<u32, V>) -> Self {
         if map.len() <= 4 {

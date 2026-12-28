@@ -22,7 +22,7 @@ fn text_key(ch: &str) -> KeyEvent {
 }
 
 fn cmd_key(ch: char, shift: bool) -> KeyEvent {
-    let mac = cfg!(any(target_os = "macos", target_os = "ios"));
+    let mac = cfg!(target_vendor = "apple");
     KeyEvent { key: Key::Command(ch), mods: Mods { cmd: mac, ctrl: !mac, shift, ..Mods::default() } }
 }
 

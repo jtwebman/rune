@@ -24,7 +24,7 @@
 //! `respondsToSelector:` for iOS 15 compatibility.
 
 mod asset;
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(target_vendor = "apple")]
 mod audio;
 mod item;
 mod loader;

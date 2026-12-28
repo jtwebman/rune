@@ -4,8 +4,8 @@ use std::rc::Rc;
 
 #[cfg(test)]
 use super::LAYOUT_CX_RESETS;
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 use super::evict::{
     COLD_TRIM_ELISION_BYTES, COLD_TRIM_RUN_BYTES, COLD_TRIM_STALE_BYTES, TRIM_MAX_AGE_COMMITS,
     evict_stale_to,
@@ -293,9 +293,9 @@ impl TextSystem {
         // the bounded `LayoutPool` warm across desktop `ActiveSoft` so switching tabs does not
         // re-run intrinsic probe shapes or re-allocate Parley backing `Vec`s; clear them on
         // `IdleRest`, `ColdTrim`, `LocalMeasurer`, and always on mobile/web.
-        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
         let clear_probe_and_pool = mode != TrimMode::ActiveSoft;
-        #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+        #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
         let clear_probe_and_pool = true;
         self.last_plain_hit = None;
         self.layouts.clear_ephemeral();
@@ -352,7 +352,7 @@ impl TextSystem {
                     self.runs
                         .retain(|_, e| e.used == g || Rc::strong_count(&e.value) > 1);
                 }
-                #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+                #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
                 TrimMode::ActiveSoft | TrimMode::ColdTrim => {
                     let (shared_budget, elision_budget, run_budget, recycle) =
                         if mode == TrimMode::ColdTrim {
@@ -395,7 +395,7 @@ impl TextSystem {
                         |e| e.used == g || Rc::strong_count(&e.value) > 1,
                     );
                 }
-                #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+                #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
                 TrimMode::ActiveSoft | TrimMode::ColdTrim => {
                     self.layouts.retain_broken(
                         &self.shape_index,
@@ -516,11 +516,11 @@ impl TextSystem {
         if self.superseded.capacity() > 64 {
             self.superseded.shrink_to(0);
         }
-        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
         if !matches!(mode, TrimMode::ActiveSoft | TrimMode::ColdTrim) || self.engine_scratch.is_oversized() {
             self.engine_scratch.reset();
         }
-        #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+        #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
         {
             self.engine_scratch.reset();
         }

@@ -219,8 +219,7 @@ use super::*;
     }
     #[cfg(all(
         unix,
-        not(target_os = "macos"),
-        not(target_os = "ios"),
+        not(target_vendor = "apple"),
         not(target_os = "android")
     ))]
     if host.wayland
@@ -241,8 +240,7 @@ use super::*;
     }
     #[cfg(all(
         unix,
-        not(target_os = "macos"),
-        not(target_os = "ios"),
+        not(target_vendor = "apple"),
         not(target_os = "android")
     ))]
     if host.wayland
@@ -264,16 +262,14 @@ use super::*;
         target_os = "windows",
         all(
             unix,
-            not(target_os = "macos"),
-            not(target_os = "ios"),
+            not(target_vendor = "apple"),
             not(target_os = "android")
         )
     )))]
     let _ = drawable;
     #[cfg(all(
         unix,
-        not(target_os = "macos"),
-        not(target_os = "ios"),
+        not(target_vendor = "apple"),
         not(target_os = "android")
     ))]
     {
@@ -368,7 +364,7 @@ use super::*;
     gpu.queue.present(frame);
     let present_uncommitted = l.surface.as_ref().is_some_and(rune_gpu::Surface::take_present_uncommitted);
     if present_uncommitted { l.window.cancel_present_notify(); l.window.request_redraw(); renderer.core.disarm_damage(); }
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     if !present_uncommitted {
         l.native.native_views.after_present();
         if std::mem::take(&mut l.native.wayland_pending_transparent) {
@@ -382,7 +378,7 @@ use super::*;
     let (Some(l), Some((gpu, _))) = (host.win.as_mut(), host.gpu.as_mut()) else {
         return crate::time::now();
     };
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+    #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
     if !host.wayland {
         crate::platform::x11::resize_sync::ack_after_present(&l.window);
     }
@@ -708,8 +704,7 @@ fn covered_rect_area(rects: &[[i32; 4]], sum_area: u64) -> u64 {
     target_os = "windows",
     all(
         unix,
-        not(target_os = "macos"),
-        not(target_os = "ios"),
+        not(target_vendor = "apple"),
         not(target_os = "android")
     ),
     test, feature = "test-hooks"
@@ -723,8 +718,7 @@ fn covered_rect_area(rects: &[[i32; 4]], sum_area: u64) -> u64 {
     target_os = "windows",
     all(
         unix,
-        not(target_os = "macos"),
-        not(target_os = "ios"),
+        not(target_vendor = "apple"),
         not(target_os = "android")
     ),
     test, feature = "test-hooks"
@@ -761,8 +755,7 @@ impl<K: Copy + PartialEq> NativeViewEmptyCache<K> {
     target_os = "windows",
     all(
         unix,
-        not(target_os = "macos"),
-        not(target_os = "ios"),
+        not(target_vendor = "apple"),
         not(target_os = "android")
     )
 ))]
@@ -772,8 +765,7 @@ const DEFAULT_NATIVE_VIEW_CACHE_CAP: usize = 64;
     target_os = "windows",
     all(
         unix,
-        not(target_os = "macos"),
-        not(target_os = "ios"),
+        not(target_vendor = "apple"),
         not(target_os = "android")
     )
 ))]
@@ -789,8 +781,7 @@ thread_local! {
     target_os = "windows",
     all(
         unix,
-        not(target_os = "macos"),
-        not(target_os = "ios"),
+        not(target_vendor = "apple"),
         not(target_os = "android")
     )
 ))]
@@ -803,8 +794,7 @@ fn native_views_need_sync(key: (winit::window::WindowId, u64), current_empty: bo
     target_os = "windows",
     all(
         unix,
-        not(target_os = "macos"),
-        not(target_os = "ios"),
+        not(target_vendor = "apple"),
         not(target_os = "android")
     )
 ))]

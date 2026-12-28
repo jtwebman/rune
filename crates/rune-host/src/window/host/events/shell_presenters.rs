@@ -758,7 +758,7 @@ fn register_tiff_to_png_cold() {
     #[doc(hidden)] pub shutdown: fn(),
     #[cfg(all(
         unix,
-        not(any(target_os = "macos", target_os = "ios", target_os = "android"))
+        not(any(target_vendor = "apple", target_os = "android"))
     ))]
     #[doc(hidden)] pub ensure_host_hooks: fn(),
     #[cfg(target_os = "windows")]
@@ -786,7 +786,7 @@ fn register_clipboard_default() {
 /// Whether desktop clipboard hooks are registered or latched by element/API usage.
 #[cfg(all(
     unix,
-    not(any(target_os = "macos", target_os = "ios", target_os = "android"))
+    not(any(target_vendor = "apple", target_os = "android"))
 ))]
 #[inline(always)]
 #[doc(hidden)] pub fn clipboard_hook_registered() -> bool {
@@ -796,7 +796,7 @@ fn register_clipboard_default() {
 /// Ensures host-owned clipboard callbacks in `rune-transfer` are registered on desktop Unix.
 #[cfg(all(
     unix,
-    not(any(target_os = "macos", target_os = "ios", target_os = "android"))
+    not(any(target_vendor = "apple", target_os = "android"))
 ))]
 #[inline]
 #[doc(hidden)] pub fn clipboard_ensure_host_hooks() {
@@ -1003,13 +1003,13 @@ impl ClipboardWatch {
     #[doc(hidden)] pub consume_macos_escape: fn(bool, bool) -> bool,
     #[cfg(all(
         unix,
-        not(any(target_os = "macos", target_os = "ios", target_os = "android")),
+        not(any(target_vendor = "apple", target_os = "android")),
         feature = "x11"
     ))]
     #[doc(hidden)] pub pump_x11: fn(),
     #[cfg(all(
         unix,
-        not(any(target_os = "macos", target_os = "ios", target_os = "android")),
+        not(any(target_vendor = "apple", target_os = "android")),
         feature = "x11"
     ))]
     #[doc(hidden)] pub shutdown_x11: fn(),
@@ -1053,7 +1053,7 @@ fn drag_out_hooks() -> Option<&'static DragOutHostHooks> {
 /// Pumps any active X11 XDND drag-out source session; no-op when drag-out is unregistered.
 #[cfg(all(
     unix,
-    not(any(target_os = "macos", target_os = "ios", target_os = "android")),
+    not(any(target_vendor = "apple", target_os = "android")),
     feature = "x11"
 ))]
 #[inline]
@@ -1066,7 +1066,7 @@ fn drag_out_hooks() -> Option<&'static DragOutHostHooks> {
 /// Tears down any X11 XDND drag-out source helper on event-loop exit; no-op when unregistered.
 #[cfg(all(
     unix,
-    not(any(target_os = "macos", target_os = "ios", target_os = "android")),
+    not(any(target_vendor = "apple", target_os = "android")),
     feature = "x11"
 ))]
 #[inline]

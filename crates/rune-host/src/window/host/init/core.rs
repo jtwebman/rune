@@ -206,13 +206,13 @@ pub(super) struct WindowHostConfig {
     #[cfg(any(
         target_os = "macos",
         target_os = "windows",
-        all(unix, not(target_os = "ios"), not(target_os = "android"))
+        all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))
     ))]
     pub(super) ambient_period: Option<std::time::Duration>,
     #[cfg(any(
         target_os = "macos",
         target_os = "windows",
-        all(unix, not(target_os = "ios"), not(target_os = "android"))
+        all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))
     ))]
     pub(super) unfocused_period: Option<std::time::Duration>,
     pub(super) keep_running: bool,
@@ -458,13 +458,13 @@ pub(super) fn finish_window_host(
             #[cfg(any(
                 target_os = "macos",
                 target_os = "windows",
-                all(unix, not(target_os = "ios"), not(target_os = "android"))
+                all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))
             ))]
             ambient_period: cfg.ambient_period,
             #[cfg(any(
                 target_os = "macos",
                 target_os = "windows",
-                all(unix, not(target_os = "ios"), not(target_os = "android"))
+                all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))
             ))]
             unfocused_period: cfg.unfocused_period,
             geometry: finish.geometry,

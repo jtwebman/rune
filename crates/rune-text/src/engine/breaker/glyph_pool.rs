@@ -22,9 +22,9 @@ use crate::layout::cache::CacheLease;
 pub(super) const MAX_SLOTS: usize = 64;
 
 /// Maximum retained heap bytes per thread (matching `RECYCLE_POOL_MAX_BYTES` in `layout::cache`).
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 pub(super) const MAX_BYTES: usize = 512 << 10;
-#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
 pub(super) const MAX_BYTES: usize = 128 << 10;
 
 /// Minimum glyph-count baseline used when rejecting oversized buffers (`cap <= 4 * max(n, 256)`).

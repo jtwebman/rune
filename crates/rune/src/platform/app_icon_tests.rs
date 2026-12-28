@@ -263,7 +263,7 @@ fn integer_icon_resize_matches_f64_area_reference_and_pair_matches_single() {
     }
 }
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 mod linux {
     use crate::platform::app_icon::*;
 

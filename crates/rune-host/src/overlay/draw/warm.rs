@@ -15,7 +15,7 @@ impl OverlayCore {
 
     #[doc(hidden)] pub fn warm_frame(&mut self, app: &mut dyn OverlayApp) {
         if self.poll_terminal_gpu_loss(app) { return; }
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         self.sync_layer_drop_interest(app.rt());
         self.publish_regions(app.rt());
         #[cfg(target_os = "macos")]
@@ -66,7 +66,7 @@ impl OverlayCore {
 /// updates the runtime via `RuntimeCore::set_viewport`, both of which take `window_scale()`
 /// rather than `env.scale` (`window_scale * zoom`).
 #[cfg_attr(
-    not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))),
     allow(dead_code)
 )]
 #[doc(hidden)] pub fn layer_resize_scale(rt: &RuntimeCore) -> f32 {
@@ -76,7 +76,7 @@ impl OverlayCore {
 /// Routes a layer-shell IME event into the runtime, invalidating `ImeSync`'s cached cursor area
 /// on `Enabled`/`Disabled` just like `host_events::ime` does for winit windows.
 #[cfg_attr(
-    not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))),
     allow(dead_code)
 )]
 #[doc(hidden)] pub fn deliver_layer_ime(
@@ -94,7 +94,7 @@ impl OverlayCore {
 /// Computes the next `ImeStep` for a layer-shell overlay, hands it to `apply`, and forwards any
 /// immediate `Ime::Enabled`/`Disabled` transition into `rt`.
 #[cfg_attr(
-    not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))),
     allow(dead_code)
 )]
 #[doc(hidden)] pub fn sync_layer_ime(

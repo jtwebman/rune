@@ -25,7 +25,7 @@ pub(crate) fn color_from_srgb_rgba(r: f64, g: f64, b: f64, a: f64) -> Option<Col
 /// Converts UIKit grayscale `UIColor` components (`getWhite:alpha:`) into a linear sRGB Rune
 /// [`Color`]. Used when `getRed:green:blue:alpha:` returns `NO` on monochrome color spaces.
 #[inline]
-#[cfg_attr(not(any(test, target_os = "ios")), allow(dead_code))]
+#[cfg_attr(not(any(test, target_os = "ios", target_os = "tvos")), allow(dead_code))]
 pub(crate) fn color_from_white_alpha(white: f64, alpha: f64) -> Option<Color> {
     color_from_srgb_rgba(white, white, white, alpha)
 }
@@ -36,7 +36,7 @@ pub(crate) fn color_from_white_alpha(white: f64, alpha: f64) -> Option<Color> {
 /// static `tintColor` still applies across appearance switches. Returns `None` when neither
 /// variant resolved so the host keeps [`SystemAccent::DEFAULT`] or its previous accent.
 #[inline]
-#[cfg_attr(not(any(test, target_os = "ios")), allow(dead_code))]
+#[cfg_attr(not(any(test, target_os = "ios", target_os = "tvos")), allow(dead_code))]
 pub(crate) fn system_accent_from_pair(
     light: Option<Color>,
     dark: Option<Color>,

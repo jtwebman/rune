@@ -3,7 +3,7 @@
 
 #[cfg(any(
     target_os = "android",
-    target_os = "ios",
+    target_os = "ios", target_os = "tvos",
     all(any(test, feature = "test-hooks"), not(target_arch = "wasm32"))
 ))]
 #[doc(hidden)] pub use rune_transfer::file_handle::read_file_range;

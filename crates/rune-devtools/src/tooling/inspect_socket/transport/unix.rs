@@ -171,6 +171,7 @@ const _: () = assert!(std::mem::size_of::<PeerCred>() == std::mem::size_of::<lib
 #[cfg(any(
     target_os = "macos",
     target_os = "ios",
+    target_os = "tvos",
     target_os = "freebsd",
     target_os = "openbsd",
     target_os = "netbsd",
@@ -194,6 +195,7 @@ const _: () = assert!(std::mem::size_of::<PeerCred>() == std::mem::size_of::<lib
     target_os = "android",
     target_os = "macos",
     target_os = "ios",
+    target_os = "tvos",
     target_os = "freebsd",
     target_os = "openbsd",
     target_os = "netbsd",

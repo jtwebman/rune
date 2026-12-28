@@ -37,7 +37,7 @@ pub mod config;
 pub mod crypto;
 #[cfg(all(
     feature = "ed25519",
-    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
 ))]
 mod ed25519;
 #[cfg(feature = "runtime")]
@@ -89,31 +89,31 @@ pub mod dialog;
 
 #[cfg(all(
     feature = "local-tx",
-    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
 ))]
 pub mod tx;
 
 #[cfg(all(
     any(feature = "tar-zst", feature = "delta"),
-    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
 ))]
 pub(crate) mod path_confinement;
 
 #[cfg(all(
     feature = "tar-zst",
-    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
 ))]
 pub mod tar_zst;
 
 #[cfg(all(
     feature = "delta",
-    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
 ))]
 pub mod delta;
 
 #[cfg(all(
     feature = "manifest-sign",
-    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
 ))]
 pub mod packaging;
 
@@ -125,7 +125,7 @@ pub mod linux;
     all(
         test,
         feature = "runtime",
-        not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+        not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
     )
 ))]
 pub(crate) mod plist_read;
@@ -139,7 +139,7 @@ pub mod windows;
 #[cfg(all(windows, feature = "authenticode"))]
 pub mod authenticode;
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "android", target_os = "ios")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos")))]
 pub mod win_install;
 
 #[cfg(any(
@@ -155,7 +155,7 @@ pub const fn is_desktop_target() -> bool {
     !cfg!(any(
         target_arch = "wasm32",
         target_os = "android",
-        target_os = "ios"
+        target_os = "ios", target_os = "tvos"
     ))
 }
 

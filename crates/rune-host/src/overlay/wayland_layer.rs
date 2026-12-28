@@ -65,7 +65,7 @@ impl ExclusiveZone {
 
     /// Resolves this policy to the signed integer passed to
     /// `zwlr_layer_surface_v1.set_exclusive_zone`.
-    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))), allow(dead_code))]
+    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(any(target_vendor = "apple", target_os = "android"))))), allow(dead_code))]
     #[inline]
     #[doc(hidden)] pub const fn resolve(self, placement: Option<OverlayPlacement>) -> i32 {
         match self {
@@ -372,7 +372,7 @@ impl<T: 'static> OverlaySpec<T> {
     }
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 impl super::OverlayCore {
     /// Which axes are currently sized by the compositor (`FullScreen` or `span_edge`).
     #[doc(hidden)] pub fn compositor_sized_axes(&self) -> CompositorSizedAxes {

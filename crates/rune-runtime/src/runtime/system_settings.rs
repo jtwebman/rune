@@ -416,7 +416,7 @@ impl RuntimeCore {
         /// What [`Cx::natural_scrolling`] currently reports.
         #[doc(hidden)] pub fn natural_scrolling -> Option<bool> => natural_scrolling;
         /// The last stored [`crate::WindowManagerState`].
-        #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(dead_code))]
+        #[cfg_attr(not(all(unix, not(target_vendor = "apple"), not(target_os = "android"))), allow(dead_code))]
         #[doc(hidden)] pub fn window_manager_state -> crate::WindowManagerState => wm_state;
     }
 
@@ -449,9 +449,9 @@ impl RuntimeCore {
         pub fn set_window_backdrop_supported(backdrop: crate::WindowBackdrop, supported: bool);
         /// Replaces the entire supported-backdrop bitmask atomically; a change re-runs the view and
         /// its memos.
-        #[cfg_attr(not(any(target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")), any(test, feature = "test-helpers"))), allow(dead_code))]
+        #[cfg_attr(not(any(target_os = "windows", all(unix, not(target_vendor = "apple"), not(target_os = "android")), any(test, feature = "test-helpers"))), allow(dead_code))]
         #[doc(hidden)] pub fn set_window_backdrop_supported_mask(mask: u8);
-        #[cfg_attr(not(any(target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")), any(test, feature = "test-helpers"))), allow(dead_code))]
+        #[cfg_attr(not(any(target_os = "windows", all(unix, not(target_vendor = "apple"), not(target_os = "android")), any(test, feature = "test-helpers"))), allow(dead_code))]
         #[doc(hidden)] pub fn set_backdrop_opaque_fallback(fallback: bool);
         pub fn set_system_accent(accent: crate::SystemAccent);
         /// Sets the safe-area insets `[top, right, bottom, left]` in logical points reported by
@@ -611,7 +611,7 @@ impl RuntimeCore {
     }
 
     /// Takes a pending [`SystemChrome`] change queued via `Tx` or `set_system_chrome`, if any.
-    #[cfg_attr(not(any(target_os = "ios", any(test, feature = "test-helpers"))), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "ios", target_os = "tvos", any(test, feature = "test-helpers"))), allow(dead_code))]
     #[doc(hidden)] pub fn take_system_chrome_change(&mut self) -> Option<crate::SystemChrome> {
         self.host.system_chrome.take_change().copied()
     }

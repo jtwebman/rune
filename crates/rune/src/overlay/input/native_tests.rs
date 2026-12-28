@@ -114,14 +114,14 @@ fn window_hit_regions_maps_through_zoom_and_preserves_view_hit_regions() {
         "click point must fall inside zoomed window-point input region",
     );
     drop(z125);
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     {
         use crate::platform::layer_shell::Input;
         for ev in [Input::Move(click_win.0, click_win.1), Input::Button(true), Input::Button(false)] {
             overlay.surface_input(ev);
         }
     }
-    #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+    #[cfg(not(all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
     {
         let (vx, vy) = (click_win.0 / 1.25, click_win.1 / 1.25);
         overlay.rt.pointer_move(vx, vy);
@@ -217,7 +217,7 @@ fn window_hit_regions_stays_in_logical_window_points_on_hidpi_outputs() {
     );
 }
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 #[test]
 fn zoomed_window_hit_regions_round_outward_for_wayland_and_x11_surfaces() {
     let overlay = make_overlay(1.25, true, 1.0);
@@ -252,7 +252,7 @@ fn zoomed_window_hit_regions_round_outward_for_wayland_and_x11_surfaces() {
         ],
     );
 
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+    #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
     {
         let x11_1x: Vec<(i16, i16, u16, u16)> = z125
             .iter()
@@ -740,14 +740,14 @@ fn overlay_whole_window_modal_preserves_native_input_regions_while_normal_overla
             "full-window native input region stays intact while whole-window modal is open",
         );
 
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         {
             let wayland: Vec<[i32; 4]> = while_open
                 .iter()
                 .filter_map(crate::platform::layer_shell::wayland_input_rect)
                 .collect();
             assert_eq!(wayland, vec![[0, 0, 400, 300]]);
-            #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+            #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
             {
                 let x11: Vec<(i16, i16, u16, u16)> = while_open
                     .iter()

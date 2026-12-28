@@ -4,7 +4,7 @@
 use super::*;
 
 mod direct;
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
 mod linux;
 
 pub use direct::{
@@ -14,7 +14,7 @@ pub use direct::{
 };
 #[doc(hidden)]
 pub use direct::{clear_wayland_focused_offer, try_write_wayland_focused};
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
 use direct::reset_focused_offer_token;
 
 /// Host hooks for the Linux primary-selection worker (owned by `rune`).
@@ -138,7 +138,7 @@ pub fn send_write(copy: ClipboardWrite, notify: Option<Notify>) {
 
 /// Outcome of attempting an iOS main-thread synchronous paste read during UIKit's active
 /// user-initiated paste turn.
-#[cfg(any(target_os = "ios", test))]
+#[cfg(any(target_os = "ios", target_os = "tvos", test))]
 #[doc(hidden)]
 pub enum IosSyncPaste {
     /// `UIPasteboard` was read synchronously on the calling thread and needs no worker hop.
@@ -155,7 +155,7 @@ pub enum IosSyncPaste {
 /// `Immediate` when the worker is not running (skipping thread spawn for paste-only sessions);
 /// or queues `Request::ReadPrefetched` when the worker is running so `Core` checks `own_pills`
 /// without reading `UIPasteboard` off-thread.
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 #[doc(hidden)]
 pub fn try_read_ios_paste_sync(
     purpose: Purpose,
@@ -171,7 +171,7 @@ pub fn try_read_ios_paste_sync(
 }
 
 /// Notifies the shared clipboard worker that a focused Wayland write ran on winit's connection.
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
 #[doc(hidden)]
 pub fn note_external_write() {
     if let Some(slot) = WORKER.get() {
@@ -179,25 +179,25 @@ pub fn note_external_write() {
     }
 }
 
-#[cfg(any(test, all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")))))]
+#[cfg(any(test, all(unix, not(any(target_vendor = "apple", target_os = "android")))))]
 pub(super) use super::worker::SelectionOwnership;
 #[cfg(test)]
 pub(super) use super::worker::Worker;
 pub(super) use super::worker::WorkerSlot;
 
 static WORKER: OnceLock<WorkerSlot> = OnceLock::new();
-#[cfg(any(target_os = "macos", target_os = "ios", target_os = "windows", all(unix, not(target_os = "android"))))]
+#[cfg(any(target_vendor = "apple", target_os = "windows", all(unix, not(target_os = "android"))))]
 #[doc(hidden)]
 pub fn worker_started() -> bool { WORKER.get().is_some_and(WorkerSlot::is_running) }
 
 fn build_global_slot() -> WorkerSlot {
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+    #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
     { WorkerSlot::with_open(linux::LinuxBoard::open, true) }
     #[cfg(target_os = "macos")]
     { WorkerSlot::with_open(MacBoard::open, true) }
     #[cfg(target_os = "windows")]
     { WorkerSlot::with_open(WinBoard::open, true) }
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     { WorkerSlot::with_open(ios::open, true) }
     #[cfg(target_os = "android")]
     { WorkerSlot::with_open(android::open, true) }
@@ -502,14 +502,14 @@ pub(super) fn find_pasteboard() -> Option<rune_objc::Retained<rune_objc::app_kit
 pub(super) fn revision() -> Option<u64> {
     #[cfg(target_os = "macos")]
     { return general_pasteboard().map(|pb| pb.change_count() as u64); }
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     { return ios::revision(); }
     #[cfg(target_os = "windows")]
     // SAFETY: `GetClipboardSequenceNumber` takes no pointers and is safe to call from any thread.
     { return Some(unsafe { rune_win32::Win32::System::DataExchange::GetClipboardSequenceNumber() } as u64); }
     #[cfg(target_os = "android")]
     { return super::android::revision(); }
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+    #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
     { return super::watch::linux_revision(); }
     #[allow(unreachable_code)]
     None

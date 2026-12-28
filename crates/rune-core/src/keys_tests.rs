@@ -118,7 +118,7 @@ const EXPECTED_WASM: [[bool; 3]; 32] = [
 fn primary_alone_matches_truth_table_for_all_modifier_combinations_and_platforms() {
     let table = if cfg!(all(target_arch = "wasm32", target_os = "unknown")) {
         &EXPECTED_WASM
-    } else if cfg!(any(target_os = "macos", target_os = "ios")) {
+    } else if cfg!(target_vendor = "apple") {
         &EXPECTED_MACOS
     } else {
         &EXPECTED_OTHER
@@ -197,7 +197,7 @@ fn edit_command_recognizes_shift_and_ctrl_insert_off_macos_only() {
     let ins = |mods: Mods| KeyEvent { key: Key::Insert, mods };
     // On macOS/iOS hosts, `cmd` alongside `ctrl` repeats `logo` (`PRIMARY | SUPER` off macOS);
     // on Linux, Windows, and wasm32 hosts, `ctrl` + `cmd` folds to `PRIMARY`.
-    let ctrl_cmd_copy = if cfg!(any(target_os = "macos", target_os = "ios")) {
+    let ctrl_cmd_copy = if cfg!(target_vendor = "apple") {
         [None, None, None]
     } else {
         [None, Some('c'), Some('c')]

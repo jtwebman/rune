@@ -57,7 +57,7 @@ pub mod edit_actions {
     #[path = "edit_actions_tests.rs"]
     mod tests;
 }
-#[cfg(all(feature = "desktop-shell", any(test, target_os = "ios")))]
+#[cfg(all(feature = "desktop-shell", any(test, target_os = "ios", target_os = "tvos")))]
 #[doc(hidden)]
 #[path = "../../src/native_menu"]
 pub mod ios {
@@ -67,7 +67,7 @@ pub mod ios {
     use std::sync::{Arc, Mutex};
     #[allow(unused_imports)]
     use super::{Description, EntryKind, Location};
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     #[allow(unused_imports)]
     use super::MenuError;
     #[allow(unused_imports)]

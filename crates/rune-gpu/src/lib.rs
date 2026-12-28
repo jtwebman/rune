@@ -588,7 +588,7 @@ pub fn skip_test_without_gpu_with(allow: bool, error: &str) -> bool {
     panic!("{error}");
 }
 
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(target_vendor = "apple")]
 use rune_objc::AnyObject;
 
 /// Creates a `wgpu::Surface<'static>` targeting a live `CALayer` / `CAMetalLayer` pointer on
@@ -627,7 +627,7 @@ pub unsafe fn create_metal_surface_from_layer(
 }
 
 /// Runs `f` on the `CAMetalLayer` `surface` presents into, or `None` on non-Metal surfaces.
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(target_vendor = "apple")]
 #[cfg_attr(not(all(target_vendor = "apple", feature = "metal-backend", not(feature = "test-gpu-noop"))), allow(unused_variables))]
 pub fn with_layer<R>(surface: &crate::Surface<'_>, f: impl FnOnce(&AnyObject) -> R) -> Option<R> {
     #[cfg(all(target_vendor = "apple", feature = "metal-backend", not(feature = "test-gpu-noop")))]
@@ -642,7 +642,7 @@ pub fn with_layer<R>(surface: &crate::Surface<'_>, f: impl FnOnce(&AnyObject) ->
 
 /// Runs `f` on the `CAMetalDrawable` backing `texture` (conforming to `MTLDrawable`), or `None`
 /// on non-Metal surfaces or after the drawable has been consumed.
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(target_vendor = "apple")]
 #[cfg_attr(not(all(target_vendor = "apple", feature = "metal-backend", not(feature = "test-gpu-noop"))), allow(unused_variables))]
 pub fn with_drawable<R>(texture: &crate::SurfaceTexture, f: impl FnOnce(&AnyObject) -> R) -> Option<R> {
     #[cfg(all(target_vendor = "apple", feature = "metal-backend", not(feature = "test-gpu-noop")))]
@@ -656,7 +656,7 @@ pub fn with_drawable<R>(texture: &crate::SurfaceTexture, f: impl FnOnce(&AnyObje
 }
 
 /// Why a non-transactional native Metal `get_current_texture` returned `Timeout`.
-#[cfg(any(target_os = "macos", target_os = "ios", test))]
+#[cfg(any(target_vendor = "apple", test))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MetalTimeoutReason {
     /// Per-surface in-flight GPU frame slot budget was full (`try_pace_surface`); an off-thread
@@ -668,7 +668,7 @@ pub enum MetalTimeoutReason {
 
 /// Whether `queue` is Rune's native Metal backend's, where a frame's submit and present commit
 /// one command buffer, too cheap to hand to a present thread.
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(target_vendor = "apple")]
 #[cfg_attr(not(feature = "metal-backend"), allow(unused_variables))]
 pub fn native(queue: &crate::Queue) -> bool {
     #[cfg(feature = "metal-backend")]
@@ -683,7 +683,7 @@ pub fn native(queue: &crate::Queue) -> bool {
 /// frame on `surface` finishes and retires its drawable back to `CAMetalLayer`.
 ///
 /// Returns `true` when `surface` belongs to Rune's native Metal backend, and `false` otherwise.
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(target_vendor = "apple")]
 #[cfg_attr(not(feature = "metal-backend"), allow(unused_variables))]
 pub fn set_frame_slot_wake(
     surface: &crate::Surface<'_>,
@@ -702,7 +702,7 @@ pub fn set_frame_slot_wake(
 /// and passed directly to `wake` once the contended in-flight frame retires.
 ///
 /// Returns `true` when `surface` belongs to Rune's native Metal backend, and `false` otherwise.
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(target_vendor = "apple")]
 #[cfg_attr(not(feature = "metal-backend"), allow(unused_variables))]
 pub fn set_frame_slot_wake_ticketed(
     surface: &crate::Surface<'_>,
@@ -771,7 +771,7 @@ pub fn set_metal_surface_off_main_lease(surface: &crate::Surface<'_>, active: bo
 /// Takes and clears the reason behind the most recent `Timeout` returned by a native Metal
 /// `surface.get_current_texture()` call, distinguishing per-surface GPU-slot backpressure
 /// (`SlotBusy`) from `CAMetalLayer::nextDrawable()` returning `nil` (`NextDrawableNil`).
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(target_vendor = "apple")]
 #[cfg_attr(not(feature = "metal-backend"), allow(unused_variables))]
 pub fn take_frame_timeout_reason(surface: &crate::Surface<'_>) -> Option<MetalTimeoutReason> {
     #[cfg(feature = "metal-backend")]

@@ -537,7 +537,7 @@ impl<S: 'static> LayerHost<S> {
     ) -> Self {
         let host_wake = wake.clone();
         let mut rt = runtime_for_configured(spec, state, size, Env::new(dark, scale), wake, config);
-        #[cfg(target_os = "ios")]
+        #[cfg(any(target_os = "ios", target_os = "tvos"))]
         configure_ios_runtime(&mut core, rt.core_mut(), host_wake.clone());
         rt.set_wide_color_depth(wide_color_depth);
         core.configure_runtime(rt.core_mut(), now);
@@ -573,7 +573,7 @@ impl<S: 'static> LayerHost<S> {
 
 }
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 pub(super) fn configure_ios_runtime(core: &mut LayerHostCore, rt: &mut RuntimeCore, wake: Waker) {
     let (text_scale_wake, hour_cycle_wake) = (wake.clone(), wake);
     rt.set_touch_controls(true);

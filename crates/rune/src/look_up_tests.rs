@@ -142,7 +142,7 @@ fn tx_look_up_records_resolves_anchors_respects_offscreen_and_drains_on_non_appl
     }
 
     // On non-Apple live hosts (open_urls_natively = true), requests drain & discard immediately.
-    #[cfg(not(any(target_os = "macos", target_os = "ios")))]
+    #[cfg(not(target_vendor = "apple"))]
     {
         rt.core_mut().host.open_urls_natively = true;
         rt.update(|_, tx| tx.look_up("discarded", (10.0, 10.0)));

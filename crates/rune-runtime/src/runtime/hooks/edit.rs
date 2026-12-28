@@ -124,11 +124,11 @@ pub const DEFAULT_EDIT_PAINT_HOOKS: EditPaintHooks = EditPaintHooks {
         &mut Tx,
         Option<&mut frame::EndOfFrameRequests>,
     ),
-    #[cfg(any(target_os = "ios", target_os = "windows", any(test, feature = "test-helpers")))]
-    #[cfg_attr(not(any(target_os = "ios", any(test, feature = "test-helpers"))), allow(dead_code))]
+    #[cfg(any(target_os = "ios", target_os = "tvos", target_os = "windows", any(test, feature = "test-helpers")))]
+    #[cfg_attr(not(any(target_os = "ios", target_os = "tvos", any(test, feature = "test-helpers"))), allow(dead_code))]
     #[doc(hidden)] pub can_perform_edit_action:
         fn(&RuntimeCore, &mut dyn AppDriver, field_menu::EditAction) -> bool,
-    #[cfg(any(target_os = "ios", target_os = "windows", any(test, feature = "test-helpers")))]
+    #[cfg(any(target_os = "ios", target_os = "tvos", target_os = "windows", any(test, feature = "test-helpers")))]
     #[doc(hidden)] pub perform_edit_action:
         fn(&mut RuntimeCore, &mut dyn AppDriver, field_menu::EditAction) -> bool,
     #[doc(hidden)] pub run_ime:
@@ -188,7 +188,7 @@ pub const DEFAULT_EDIT_PAINT_HOOKS: EditPaintHooks = EditPaintHooks {
     #[doc(hidden)] pub spell_refresh_user_replacements: fn(),
     #[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
     #[doc(hidden)] pub spell_misspelled_at: fn(&str, usize) -> Option<(usize, usize)>,
-    #[cfg(not(any(target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     #[doc(hidden)] pub key_commands_from_macos_selectors: fn(&[String]) -> crate::edit::KeyCommands,
     #[doc(hidden)] pub input_prep_flags: fn(&InputSpec) -> InputPrepFlags,
@@ -264,7 +264,7 @@ fn paint_text_field_dispatch(core: &mut RuntimeCore, leaf: &mut paint::state::Te
     }
 }
 
-#[cfg(all(feature = "text-edit", not(any(target_os = "ios", target_os = "android"))))]
+#[cfg(all(feature = "text-edit", not(any(target_os = "ios", target_os = "tvos", target_os = "android"))))]
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 fn key_commands_from_macos_selectors_impl(selectors: &[String]) -> crate::edit::KeyCommands {
     crate::edit::KeyCommands::from_macos_selectors(selectors)
@@ -322,9 +322,9 @@ fn register_edit_cold() {
         field_menu_pick: RuntimeCore::field_menu_pick_impl,
         latch_field_menu_resolution: RuntimeCore::latch_field_menu_resolution_impl,
         finish_deferred_field_menu: RuntimeCore::finish_deferred_field_menu_impl,
-        #[cfg(any(target_os = "ios", target_os = "windows", any(test, feature = "test-helpers")))]
+        #[cfg(any(target_os = "ios", target_os = "tvos", target_os = "windows", any(test, feature = "test-helpers")))]
         can_perform_edit_action: RuntimeCore::can_perform_edit_action_impl,
-        #[cfg(any(target_os = "ios", target_os = "windows", any(test, feature = "test-helpers")))]
+        #[cfg(any(target_os = "ios", target_os = "tvos", target_os = "windows", any(test, feature = "test-helpers")))]
         perform_edit_action: RuntimeCore::perform_edit_action_impl,
         run_ime: RuntimeCore::run_ime_impl,
         finish_ime: RuntimeCore::finish_ime_impl,
@@ -346,7 +346,7 @@ fn register_edit_cold() {
         #[cfg(target_os = "macos")]
         spell_refresh_user_replacements: crate::spell::refresh_user_replacements,
         spell_misspelled_at: crate::spell::misspelled_at,
-        #[cfg(not(any(target_os = "ios", target_os = "android")))]
+        #[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
         key_commands_from_macos_selectors: key_commands_from_macos_selectors_impl,
         input_prep_flags: a11y::input_prep_flags_impl,
         prepare_secure_input_text: a11y::prepare_secure_input_text_impl,
@@ -453,7 +453,7 @@ fn register_edit_cold() {
     (h.spell_misspelled_at)(text, at)
 }
 
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 #[inline]
 #[doc(hidden)] pub fn key_commands_from_macos_selectors(selectors: &[String]) -> crate::edit::KeyCommands {

@@ -7,11 +7,11 @@
 
 mod el;
 mod gpu_pass;
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 mod layout_text;
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 mod scene;
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 mod spring;
 
 use std::any::Any;
@@ -92,12 +92,12 @@ pub fn run<S: 'static>(spec: AppSpec<S>) {
     run_erased(spec.title, spec.size, spec.min_size, state, view);
 }
 
-#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
 compile_error!(
     "flat-core without full-runtime only supports desktop targets (macOS, Windows, Linux/BSD); enable `full-runtime` on wasm32, iOS, and Android"
 );
 
-#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
 fn run_erased(
     title: Cow<'static, str>,
     size: (f32, f32),
@@ -108,10 +108,10 @@ fn run_erased(
     let _ = (title, size, min_size, state, view);
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 use native::run_erased;
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 mod native {
     use std::any::Any;
     use std::borrow::Cow;

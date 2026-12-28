@@ -172,8 +172,7 @@ fn compute_popup_buffer_layout_expands_buffer_and_viewport_by_shadow_insets_whil
 
 #[cfg(all(
     unix,
-    not(target_os = "macos"),
-    not(target_os = "ios"),
+    not(target_vendor = "apple"),
     not(target_os = "android")
 ))]
 #[path = "surface_mock.rs"]
@@ -181,8 +180,7 @@ mod surface_mock;
 
 #[cfg(all(
     unix,
-    not(target_os = "macos"),
-    not(target_os = "ios"),
+    not(target_vendor = "apple"),
     not(target_os = "android")
 ))]
 #[path = "surface_wire_tests.rs"]
@@ -190,8 +188,7 @@ mod surface_wire_tests;
 
 #[cfg(all(
     unix,
-    not(target_os = "macos"),
-    not(target_os = "ios"),
+    not(target_vendor = "apple"),
     not(target_os = "android")
 ))]
 mod shutdown_wire_tests {

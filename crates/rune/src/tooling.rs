@@ -3,7 +3,7 @@
 
 #[allow(unused_imports, ambiguous_glob_reexports)]
 pub use rune_devtools::tooling::*;
-#[cfg(any(target_os = "ios", target_os = "android"))]
+#[cfg(any(target_os = "ios", target_os = "tvos", target_os = "android"))]
 #[cfg(test)]
 #[cfg(any(feature = "devtools", all(debug_assertions, feature = "json"), test))]
 #[doc(hidden)]
@@ -57,7 +57,7 @@ pub mod inspect_socket {
         mod mobile_policy_tests;
     }
 }
-#[cfg(all(test, any(target_os = "ios", target_os = "android")))]
+#[cfg(all(test, any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[allow(dead_code)]
 #[path = "tooling/test_png.rs"]
 pub(crate) mod test_png;

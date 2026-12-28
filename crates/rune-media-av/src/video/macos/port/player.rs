@@ -49,7 +49,7 @@ pub(super) fn create_player(
     }
     let ended = Arc::new(AtomicBool::new(false));
     let end_observer = observe_end(&item, Arc::clone(&ended));
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     let ios_session = (kind == Kind::Audio)
         .then(|| crate::audio::ios::acquire_playback_session().ok())
         .flatten();
@@ -63,7 +63,7 @@ pub(super) fn create_player(
             end_observer,
             ended,
             _stream: stream,
-            #[cfg(target_os = "ios")]
+            #[cfg(any(target_os = "ios", target_os = "tvos"))]
             _ios_session: ios_session,
             pip: None,
         },

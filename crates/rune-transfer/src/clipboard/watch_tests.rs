@@ -321,7 +321,7 @@ fn win32_clipboard_watch_receives_clipboard_update_and_stops_cleanly() {
     drop(watch);
 }
 
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
 #[test]
 fn linux_focused_watcher_is_inactive_by_default() {
     assert!(!super::is_wayland_focused_active());

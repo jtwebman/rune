@@ -21,7 +21,7 @@ mod park;
 }
 
 /// Resolution of `OverlayOptions::display` for Wayland layer-shell creation.
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[doc(hidden)] pub enum WaylandOutputTarget {
     /// No specific output targeted; let the compositor choose.
@@ -37,7 +37,7 @@ mod park;
 /// connected returns `WaylandOutputTarget::Gone` instead of falling back to `Any`.
 /// `DisplayTarget::UnderPointer` uses `under_pointer` (tracked pointer output -> focused window
 /// output -> primary) when connected, else `Any`.
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
 #[doc(hidden)] pub fn resolve_wayland_output(
     target: &DisplayTarget,
     find_id: impl FnOnce(&crate::DisplayId) -> Option<u32>,
@@ -127,7 +127,7 @@ impl OverlayCore {
             self.carry_out(app, effects);
             self.after_hidden_shown(app);
             self.publish_screen_transform(app.rt());
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
             self.sync_layer_outside();
             self.hidden_pace.reset();
             self.backoff_step(crate::window::BackoffEvent::Revealed);
@@ -161,7 +161,7 @@ impl OverlayCore {
                 frame::record_presented(false, app.rt().text.async_fallbacks_unresolved());
             }
         }
-        #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+        #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
         if matches!(self.surface.live().map(|l| &l.backing), Some(Backing::Xwayland(_))) {
             if was_live && size == self.at.size {
                 self.place_xwayland(app, Some(event_loop));
@@ -173,7 +173,7 @@ impl OverlayCore {
         }
         let effects = self.presence.step(presence::Event::Show, self.release);
         self.carry_out(app, effects);
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         self.sync_layer_outside();
         self.after_hidden_shown(app);
         self.publish_screen_transform(app.rt());
@@ -213,11 +213,11 @@ impl OverlayCore {
         // Only an X11 window waits parked for its surface. A Wayland overlay's window is its
         // surface, and a Windows or macOS one that gives its GPU back is made for each show
         // (`park`): both wait.
-        let parks = cfg!(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11")) && !wayland;
+        let parks = cfg!(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11")) && !wayland;
         if !surface && !parks { return; }
         self.fit_for_show_in(app, Some(event_loop));
         self.resolve_size(event_loop);
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         if self.owned_display.is_none() {
             self.owned_display = Some(event_loop.owned_display_handle());
         }
@@ -327,11 +327,11 @@ impl OverlayCore {
     /// or a fatal display connection failure: hides and drops the surface like a refused GPU
     /// surface, records why in `OverlayHandle::failure`, and notifies `on_availability`.
     #[cfg_attr(
-        not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+        not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))),
         allow(dead_code)
     )]
     #[doc(hidden)] pub fn layer_closed(&mut self, app: &mut dyn OverlayApp, reason: Option<&str>) {
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         {
             if let Some(blur) = self.surface.live_mut().and_then(|l| l.wayland_backdrop.as_mut()) {
                 blur.mark_closed();
@@ -349,11 +349,11 @@ impl OverlayCore {
     /// surface without marking the overlay `Unavailable` or recording a failure, so the app hears
     /// of it as a display removal rather than a broken surface.
     #[cfg_attr(
-        not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+        not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))),
         allow(dead_code)
     )]
     #[doc(hidden)] pub fn layer_output_gone(&mut self, app: &mut dyn OverlayApp) {
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         if let Some(blur) = self.surface.live_mut().and_then(|l| l.wayland_backdrop.as_mut()) {
             blur.mark_closed();
         }
@@ -362,7 +362,7 @@ impl OverlayCore {
         self.fail_after_committed(app);
         self.release();
         crate::overlay::surface::clear_detached_render_tier(app.rt_mut());
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         app.rt_mut().clear_wayland_backdrop();
         self.poll_activation_tokens(crate::time::now());
     }

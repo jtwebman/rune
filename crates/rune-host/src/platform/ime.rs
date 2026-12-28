@@ -21,19 +21,19 @@
 
 /// Publishes the focused field's logical cursor area and fallback scale factor for Windows
 /// `IMR_QUERYCHARPOSITION` screen-coordinate queries. No-op on other platforms.
-#[cfg(not(any(target_os = "windows", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "windows", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 #[doc(hidden)] pub fn sync_cursor_area(_window: &winit::window::Window, _area: Option<([f32; 4], f64)>) {}
 
 /// Text an input method inserted directly without marked text during the current key press,
 /// when the platform drops it and emits the raw key instead (macOS).
-#[cfg(not(any(target_os = "macos", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_vendor = "apple", target_os = "android")))]
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 #[doc(hidden)] pub fn take_direct_commit(_window: &winit::window::Window) -> Option<String> { None }
 
 /// Deferred IME preedit paired with a macOS Option dead-key press so key handlers can claim the
 /// press before composition begins. Always `None` off macOS.
-#[cfg(not(any(target_os = "macos", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_vendor = "apple", target_os = "android")))]
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 #[doc(hidden)] pub fn take_dead_key_preedit(_window: &winit::window::Window) -> Option<crate::edit::Ime> { None }
 
@@ -47,7 +47,7 @@
 
 /// Non-`noop:` AppKit `doCommandBySelector:` selector names recorded during the current
 /// `keyDown:`'s `interpretKeyEvents:` pass for `window`, once. Empty off macOS.
-#[cfg(not(any(target_os = "macos", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_vendor = "apple", target_os = "android")))]
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 #[doc(hidden)] pub fn take_key_commands(_window: &winit::window::Window) -> Vec<String> { Vec::new() }
 
@@ -171,15 +171,15 @@ impl DirectCommit {
 /// Publishes the focused field's text for the input method (reconversion). On Wayland and X11
 /// winit gives the input method no text to read (text-input-v3's surrounding text, XIM's
 /// string conversion), and the web's field holds its own.
-#[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "windows", target_vendor = "apple", target_os = "android")))]
 #[doc(hidden)] pub fn sync(_window: &winit::window::Window, _text: Option<crate::edit::ImeText>) {}
 
 /// The clauses the platform gave composition `preedit`: none where winit doesn't pass them.
-#[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "windows", target_vendor = "apple", target_os = "android")))]
 #[doc(hidden)] pub fn take_clauses(_window: &winit::window::Window, _preedit: &str) -> Vec<crate::edit::Clause> { Vec::new() }
 
 /// The clauses and optional caret byte offset the platform gave composition `preedit`.
-#[cfg(not(any(target_os = "windows", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "windows", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 #[doc(hidden)] pub fn take_composition(
     window: &winit::window::Window,
@@ -189,7 +189,7 @@ impl DirectCommit {
 }
 
 /// A reconversion's range of the field's text.
-#[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "windows", target_vendor = "apple", target_os = "android")))]
 #[doc(hidden)] pub fn take_select(_window: &winit::window::Window) -> Option<std::ops::Range<usize>> { None }
 
 /// Effect returned by [`MacosImeSlot`] telling the macOS backend how to update winit's
@@ -453,13 +453,13 @@ impl MacosImeSlot {
 
 /// Linux (Wayland and X11): winit ends the input method when turned off; also reset XKB
 /// dead-key compose state so a pending dead key never carries across focus changes or blur.
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 #[doc(hidden)] pub fn cancel(window: &winit::window::Window) {
     window.reset_dead_keys();
 }
 
 /// Other non-Windows/macOS targets (web) end composition when focus leaves.
-#[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "ios", target_os = "android", unix)))]
+#[cfg(not(any(target_os = "windows", target_vendor = "apple", target_os = "android", unix)))]
 #[doc(hidden)] pub fn cancel(_window: &winit::window::Window) {}
 
 /// Whether a Windows primary language ID (`PRIMARYLANGID(LOWORD(hkl))`) belongs to a

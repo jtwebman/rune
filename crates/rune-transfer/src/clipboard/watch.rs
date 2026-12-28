@@ -13,9 +13,9 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 use super::lock;
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 mod ios;
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
 mod linux;
 #[cfg(target_os = "macos")]
 mod macos;
@@ -61,16 +61,16 @@ pub(super) type DetailCallback = Arc<dyn Fn(&ClipboardChange) + Send + Sync>;
 
 static OWN_REVISION: Mutex<Option<u64>> = Mutex::new(None);
 
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
 static OWN_WL_DATA_CONTROL: AtomicBool = AtomicBool::new(false);
 
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
 static OWN_X11_WINDOW: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
 
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
 static OWN_FORMATS: Mutex<Vec<String>> = Mutex::new(Vec::new());
 
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
 static PENDING_DETAIL: Mutex<Option<(u64, ClipboardChange)>> = Mutex::new(None);
 
 #[allow(dead_code)]
@@ -83,42 +83,42 @@ fn is_own_revision(revision: Option<u64>) -> bool {
     revision.is_some() && *lock(&OWN_REVISION) == revision
 }
 
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
 pub(crate) fn set_own_wayland_data_control(owned: bool) {
     OWN_WL_DATA_CONTROL.store(owned, Ordering::Release);
 }
 
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
 pub(super) fn is_own_wayland_data_control() -> bool {
     OWN_WL_DATA_CONTROL.load(Ordering::Acquire)
 }
 
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
 pub(crate) fn set_own_x11_window(window: u32) {
     OWN_X11_WINDOW.store(window, Ordering::Release);
 }
 
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
 pub(super) fn is_own_x11_window(owner: u32) -> bool {
     owner != 0 && OWN_X11_WINDOW.load(Ordering::Acquire) == owner
 }
 
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
 pub(crate) fn note_own_formats(formats: Vec<String>) {
     *lock(&OWN_FORMATS) = formats;
 }
 
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
 pub(super) fn own_formats() -> Vec<String> {
     lock(&OWN_FORMATS).clone()
 }
 
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
 pub(super) fn stage_pending_detail(revision: u64, change: ClipboardChange) {
     *lock(&PENDING_DETAIL) = Some((revision, change));
 }
 
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
 fn take_pending_detail(revision: Option<u64>) -> Option<ClipboardChange> {
     let mut guard = lock(&PENDING_DETAIL);
     if guard.as_ref().is_some_and(|(r, _)| Some(*r) == revision) {
@@ -129,7 +129,7 @@ fn take_pending_detail(revision: Option<u64>) -> Option<ClipboardChange> {
 
 #[allow(dead_code)]
 fn resolve_detail(revision: Option<u64>) -> ClipboardChange {
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+    #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
     {
         if let Some(detail) = take_pending_detail(revision) {
             return detail;
@@ -283,7 +283,7 @@ impl RevisionTracker {
 /// monotonic for the lifetime of the process and resubscribing never collides with a stale
 /// revision cached before unsubscribing.
 #[cfg_attr(
-    not(any(test, all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))),
+    not(any(test, all(unix, not(any(target_vendor = "apple", target_os = "android"))))),
     allow(dead_code)
 )]
 #[derive(Default)]
@@ -293,7 +293,7 @@ pub(crate) struct LinuxRevision {
 }
 
 #[cfg_attr(
-    not(any(test, all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))),
+    not(any(test, all(unix, not(any(target_vendor = "apple", target_os = "android"))))),
     allow(dead_code)
 )]
 impl LinuxRevision {
@@ -324,11 +324,11 @@ impl LinuxRevision {
     }
 }
 
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
 static LINUX_REVISION: LinuxRevision = LinuxRevision::new();
 
 /// Current Linux/BSD clipboard revision (`Some(n)` only while a watcher is active).
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
 pub(super) fn linux_revision() -> Option<u64> {
     LINUX_REVISION.get()
 }
@@ -337,13 +337,13 @@ pub(super) fn linux_revision() -> Option<u64> {
 ///
 /// Cloning shares a single release flag so calling [`deactivate_now`](Self::deactivate_now) on
 /// handle drop *and* dropping the worker thread's clone decrements `active_count` exactly once.
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
 #[derive(Clone)]
 pub(super) struct LinuxRevisionGuard {
     released: Arc<AtomicBool>,
 }
 
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
 impl LinuxRevisionGuard {
     pub(super) fn acquire() -> (Self, u64) {
         let rev = LINUX_REVISION.activate();
@@ -361,7 +361,7 @@ impl LinuxRevisionGuard {
     }
 }
 
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
 impl Drop for LinuxRevisionGuard {
     fn drop(&mut self) {
         self.deactivate_now();
@@ -375,7 +375,7 @@ impl Drop for LinuxRevisionGuard {
 /// offer per copy, even when bytes match. Clearing a seat that held an offer (`true -> false`)
 /// also reports a change; redundant empty events (`false -> false`) are deduplicated.
 #[cfg_attr(
-    not(any(test, all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))),
+    not(any(test, all(unix, not(any(target_vendor = "apple", target_os = "android"))))),
     allow(dead_code)
 )]
 #[derive(Debug, Default)]
@@ -384,7 +384,7 @@ pub(crate) struct SelectionTracker {
 }
 
 #[cfg_attr(
-    not(any(test, all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))),
+    not(any(test, all(unix, not(any(target_vendor = "apple", target_os = "android"))))),
     allow(dead_code)
 )]
 impl SelectionTracker {
@@ -398,7 +398,7 @@ impl SelectionTracker {
     }
 
     #[cfg_attr(
-        not(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")))),
+        not(all(unix, not(any(target_vendor = "apple", target_os = "android")))),
         allow(dead_code)
     )]
     pub(crate) fn clear(&mut self) {
@@ -411,7 +411,7 @@ impl SelectionTracker {
 /// Ignores other selections (such as `PRIMARY`). Non-zero owners always report a change (matching
 /// repeated `SetSelectionOwner` calls by the same client window); owner-cleared events
 /// (`owner == 0`) report a change only when an owner was previously tracked.
-#[cfg_attr(not(any(test, all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))), allow(dead_code))]
+#[cfg_attr(not(any(test, all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))), allow(dead_code))]
 pub(crate) fn step_xfixes_selection(
     had_owner: &mut bool,
     selection: u32,
@@ -642,9 +642,9 @@ enum PlatformWatch {
     Win32(win32::Win32ClipboardWatch),
     #[cfg(target_os = "macos")]
     MacOS(macos::MacClipboardWatch),
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     Ios(ios::IosClipboardWatch),
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+    #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
     Linux(linux::LinuxClipboardWatch),
     #[cfg(target_os = "android")]
     Android,
@@ -674,14 +674,14 @@ fn start_platform(hub: &Arc<WatchHub<PlatformWatch>>) -> Option<(PlatformWatch, 
         let (watch, initial) = macos::MacClipboardWatch::start(emit)?;
         return Some((PlatformWatch::MacOS(watch), Some(initial)));
     }
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     {
         let emit_hub = Arc::clone(hub);
         let emit: EmitFn = Arc::new(move |rev| emit_hub.emit_push(rev));
         let (watch, initial) = ios::IosClipboardWatch::start(emit)?;
         return Some((PlatformWatch::Ios(watch), initial));
     }
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+    #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
     {
         let emit_hub = Arc::clone(hub);
         let emit: EmitFn = Arc::new(move |rev| emit_hub.emit_push(rev));
@@ -759,7 +759,7 @@ pub fn notify_external_revision(revision: u64) {
 
 /// True while the Linux watcher is active in focused-only `wl_data_device` fallback mode (Wayland
 /// compositors without `ext_data_control_v1` / `zwlr_data_control_v1`, such as GNOME).
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
 #[doc(hidden)]
 pub fn is_wayland_focused_active() -> bool {
     linux::is_focused_active()
@@ -767,7 +767,7 @@ pub fn is_wayland_focused_active() -> bool {
 
 /// Called by `platform::wayland::drop`'s `wl_data_device.selection` handler. Single atomic load
 /// fast path when focused-only watching is inactive.
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
 #[doc(hidden)]
 pub fn notify_wayland_focused_selection(seat_id: u32, has_offer: bool) {
     linux::notify_focused_selection_detail(seat_id, has_offer, false, Vec::new());
@@ -775,7 +775,7 @@ pub fn notify_wayland_focused_selection(seat_id: u32, has_offer: bool) {
 
 /// Like [`notify_wayland_focused_selection`], also supplying ownership and offered MIME types for
 /// [`on_changed_detail`] subscribers.
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
 #[doc(hidden)]
 pub fn notify_wayland_focused_selection_detail(
     seat_id: u32,

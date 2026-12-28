@@ -102,11 +102,11 @@ impl AnyWindowSpec {
     /// Whether this window (or any attached secondary window/overlay) creates or prewarms a
     /// native surface at launch rather than starting completely windowless.
     #[cfg(not(target_arch = "wasm32"))]
-    #[cfg_attr(any(target_os = "android", target_os = "ios"), allow(dead_code))]
+    #[cfg_attr(any(target_os = "android", target_os = "ios", target_os = "tvos"), allow(dead_code))]
     #[doc(hidden)] pub fn opens_at_launch(&self) -> bool { walk::opens_at_launch_iter(self) }
 
     /// Wraps a native [`OverlayHost`](crate::overlay::OverlayHost) for headless hosting.
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     #[cfg_attr(not(any(feature = "tooling", all(debug_assertions, feature = "json"))), allow(dead_code))]
     #[doc(hidden)] pub fn overlay(host: crate::overlay::OverlayHost) -> Self {
         Self::new_erased(Box::new(ErasedOverlay(host)))
@@ -162,12 +162,12 @@ impl AnyWindowSpec {
     }
 
     #[cfg(not(target_arch = "wasm32"))]
-    #[cfg_attr(any(target_os = "android", target_os = "ios"), allow(dead_code))]
+    #[cfg_attr(any(target_os = "android", target_os = "ios", target_os = "tvos"), allow(dead_code))]
     #[doc(hidden)] pub fn collect_service_messages(&self, out: &mut Vec<String>) {
         walk::collect_service_messages_iter(self, out);
     }
 
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     #[doc(hidden)] pub fn start(self, inherited: crate::app::Args, cx: crate::window::Start<'_>) -> Option<Box<dyn crate::window::AnyHost>> {
         self.into_inner().start(inherited, cx)
     }
@@ -217,7 +217,7 @@ trait ErasedWindow {
     fn into_shared_any(self: Box<Self>) -> Result<Box<dyn std::any::Any>, Box<dyn ErasedWindow>>;
     fn take_windows(&mut self) -> Vec<AnyWindowSpec>;
     #[cfg(not(target_arch = "wasm32"))]
-    #[cfg_attr(any(target_os = "android", target_os = "ios"), allow(dead_code))]
+    #[cfg_attr(any(target_os = "android", target_os = "ios", target_os = "tvos"), allow(dead_code))]
     fn child_windows(&self) -> &[AnyWindowSpec] { &[] }
     #[cfg_attr(not(any(feature = "tooling", all(debug_assertions, feature = "json"))), allow(dead_code))]
     fn take_overlays(&mut self) -> Vec<AnyWindowSpec> { Vec::new() }
@@ -228,12 +228,12 @@ trait ErasedWindow {
     #[cfg(all(debug_assertions, not(target_arch = "wasm32"), not(target_os = "android")))]
     fn has_dev_state(&self) -> bool;
     #[cfg(not(target_arch = "wasm32"))]
-    #[cfg_attr(any(target_os = "android", target_os = "ios"), allow(dead_code))]
+    #[cfg_attr(any(target_os = "android", target_os = "ios", target_os = "tvos"), allow(dead_code))]
     fn collect_own_service_messages(&self, _out: &mut Vec<String>) {}
     #[cfg(not(target_arch = "wasm32"))]
-    #[cfg_attr(any(target_os = "android", target_os = "ios"), allow(dead_code))]
+    #[cfg_attr(any(target_os = "android", target_os = "ios", target_os = "tvos"), allow(dead_code))]
     fn opens_at_launch_self(&self) -> bool;
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     fn start(self: Box<Self>, inherited: crate::app::Args, cx: crate::window::Start<'_>) -> Option<Box<dyn crate::window::AnyHost>>;
     #[cfg(any(target_os = "android", test, feature = "test-hooks"))]
     fn wants_mobile_prewarm(&self, env_cpu_first: Option<&str>) -> bool;
@@ -251,9 +251,9 @@ trait ErasedWindow {
 
 struct Erased<S: 'static> {
     spec: WindowSpec<S>,
-    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios"), allow(dead_code))]
+    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos"), allow(dead_code))]
     handle: Option<crate::WindowHandle>,
-    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios"), allow(dead_code))]
+    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos"), allow(dead_code))]
     secondary: bool,
 }
 
@@ -266,7 +266,7 @@ fn reject_erased_core(handle: Option<&crate::WindowHandle>, core: &crate::app::S
     core.set_window_error(Some(reason));
 }
 
-#[cfg(all(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")), any(feature = "tooling", feature = "hot", all(debug_assertions, feature = "json"), test, feature = "test-hooks")))]
+#[cfg(all(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")), any(feature = "tooling", feature = "hot", all(debug_assertions, feature = "json"), test, feature = "test-hooks")))]
 #[inline(never)]
 fn take_overlays_core(
     overlays: Vec<Box<dyn crate::overlay::PendingOverlay>>,
@@ -353,7 +353,7 @@ impl<S: 'static> ErasedWindow for Erased<S> {
     fn take_overlays(&mut self) -> Vec<AnyWindowSpec> { Vec::new() }
     #[cfg(any(feature = "tooling", feature = "hot", all(debug_assertions, feature = "json"), test, feature = "test-hooks"))]
     fn take_overlays(&mut self) -> Vec<AnyWindowSpec> {
-        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
         {
             let overlays = std::mem::take(&mut self.spec.app.overlays);
             let app = &self.spec.app;
@@ -361,7 +361,7 @@ impl<S: 'static> ErasedWindow for Erased<S> {
                 crate::overlay::headless::overlay_defaults_from_app(app)
             })
         }
-        #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+        #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
         Vec::new()
     }
     fn try_resolve_args(&mut self, inherited: crate::app::Args) -> Result<crate::app::Args, crate::app::StartError> {
@@ -375,7 +375,7 @@ impl<S: 'static> ErasedWindow for Erased<S> {
     }
     #[cfg(all(debug_assertions, not(target_arch = "wasm32"), not(target_os = "android")))]
     fn has_dev_state(&self) -> bool { self.spec.app.dev_state.is_some() }
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     fn start(self: Box<Self>, inherited: crate::app::Args, cx: crate::window::Start<'_>) -> Option<Box<dyn crate::window::AnyHost>> {
         let inherited = secondary_args(self.secondary, &self.spec.key, inherited);
         crate::window::start(self.spec, self.handle, !self.secondary, inherited, cx)
@@ -412,9 +412,9 @@ impl<S: 'static> ErasedWindow for Erased<S> {
 
 struct ErasedShared<S: 'static> {
     spec: super::SharedWindowSpec<S>,
-    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios"), allow(dead_code))]
+    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos"), allow(dead_code))]
     shared_state: std::rc::Rc<crate::runtime::SharedState<S>>,
-    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios"), allow(dead_code))]
+    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos"), allow(dead_code))]
     handle: crate::WindowHandle,
 }
 
@@ -439,7 +439,7 @@ impl<S: 'static> ErasedWindow for ErasedShared<S> {
     }
     #[cfg(all(debug_assertions, not(target_arch = "wasm32"), not(target_os = "android")))]
     fn has_dev_state(&self) -> bool { false }
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     fn start(self: Box<Self>, inherited: crate::app::Args, cx: crate::window::Start<'_>) -> Option<Box<dyn crate::window::AnyHost>> {
         let inherited = secondary_args(true, &self.spec.key, inherited);
         crate::window::start_shared(self.spec, self.shared_state, self.handle, inherited, cx)
@@ -463,7 +463,7 @@ impl<S: 'static> ErasedWindow for ErasedShared<S> {
     }
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[inline(never)]
 fn secondary_args(secondary: bool, key: &str, mut inherited: crate::app::Args) -> crate::app::Args {
     // A secondary window is not what --scene, --size or --stage describe unless --window selects it.
@@ -475,11 +475,11 @@ fn secondary_args(secondary: bool, key: &str, mut inherited: crate::app::Args) -
     inherited
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[cfg_attr(not(any(feature = "tooling", all(debug_assertions, feature = "json"))), allow(dead_code))]
 struct ErasedOverlay(crate::overlay::OverlayHost);
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[cfg_attr(not(any(feature = "tooling", all(debug_assertions, feature = "json"))), allow(dead_code))]
 impl ErasedWindow for ErasedOverlay {
     fn key(&self) -> &str { self.0.name() }
@@ -719,7 +719,7 @@ mod hosted {
             let Erased { spec: WindowSpec { key, mut app, options, .. }, handle, secondary } = *self;
             if req.sync_window_options { app.window_options = options.clone(); } else { app.window_options.copy_runtime_overrides(&options); }
             let shared_defaults = SharedWindowDefaults::from_app(&app);
-            #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+            #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
             let overlay_defaults = req.attach_guards.then(|| crate::overlay::headless::overlay_defaults_from_app(&app));
             let observability = req.scope_observability.then(|| crate::frame::stage::new_host_observability(app.observability.take(), Some(&key)));
             let on_frame_observation = if req.take_observation_slot { app.observability.on_frame_observation.take().map(crate::frame::stage::ObservationSlot::new) } else { None };
@@ -754,7 +754,7 @@ mod hosted {
                 None => HostRuntime::Owned(rt),
             };
             let app = Box::new(TypedHostedApp { rt, shared, shared_waker: req.waker, shared_defaults: Some(shared_defaults), comp, on_close_request, on_quit_request, on_close, on_quit, on_quit_cleanup, keep_visible_during_quit_cleanup, on_reopen, on_power, on_clipboard_change, on_open_url, on_open_files, on_share, on_services, settle_ready });
-            Ok(HostedBuiltWindow { key, app, handle, secondary, options, shared_core, shortcuts_core, shortcuts, menus, #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))] overlay_defaults, native, chrome, titlebar, fit_height, centered, color_scheme, resize_anchor, aspect_ratio, keep_awake, inhibit_shortcuts, cpu_first, open, keep_running, min_size, initial_gpu, frame_sink, gpu_frame_sink, on_ready, on_frame_encoded, observability, on_frame_observation, #[cfg(feature = "hot")] state_addr })
+            Ok(HostedBuiltWindow { key, app, handle, secondary, options, shared_core, shortcuts_core, shortcuts, menus, #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))] overlay_defaults, native, chrome, titlebar, fit_height, centered, color_scheme, resize_anchor, aspect_ratio, keep_awake, inhibit_shortcuts, cpu_first, open, keep_running, min_size, initial_gpu, frame_sink, gpu_frame_sink, on_ready, on_frame_encoded, observability, on_frame_observation, #[cfg(feature = "hot")] state_addr })
         }
     }
 
@@ -784,7 +784,7 @@ mod hosted {
             let comp = spec.take_compositor();
             let on_ready = spec.on_ready.take().filter(|_| req.keep_on_ready).map(|mut f| Box::new(move |h: &WindowHandle| f(h)) as crate::app::OnWindow);
             let app = Box::new(TypedHostedApp { rt: HostRuntime::Shared(shared_rt), shared, shared_waker: req.waker, shared_defaults: Some(defaults), comp, on_close_request: spec.on_close_request, on_quit_request: None, on_close: spec.on_close, on_quit: None, on_quit_cleanup: None, keep_visible_during_quit_cleanup: false, on_reopen: None, on_power: None, on_clipboard_change: None, on_open_url: None, on_open_files: None, on_share: None, on_services: Default::default(), settle_ready: None });
-            HostedBuiltWindow { key: spec.key, app, handle: Some(handle), secondary: true, options: spec.options, shared_core, shortcuts_core, shortcuts: Some(shortcuts), menus: Some(menus), #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))] overlay_defaults: None, native: spec.macos_window, chrome: spec.chrome, titlebar: spec.titlebar, fit_height: spec.fit_content_height, centered: spec.placement.centered, color_scheme: spec.color_scheme, resize_anchor: spec.resize_anchor, aspect_ratio: spec.aspect_ratio, keep_awake: false, inhibit_shortcuts: spec.inhibit_shortcuts, cpu_first: crate::CpuFirst::Auto, open: true, keep_running: spec.keep_running, min_size: spec.min_size, initial_gpu: None, frame_sink: None, gpu_frame_sink: None, on_ready, on_frame_encoded, observability, on_frame_observation, #[cfg(feature = "hot")] state_addr: String::new() }
+            HostedBuiltWindow { key: spec.key, app, handle: Some(handle), secondary: true, options: spec.options, shared_core, shortcuts_core, shortcuts: Some(shortcuts), menus: Some(menus), #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))] overlay_defaults: None, native: spec.macos_window, chrome: spec.chrome, titlebar: spec.titlebar, fit_height: spec.fit_content_height, centered: spec.placement.centered, color_scheme: spec.color_scheme, resize_anchor: spec.resize_anchor, aspect_ratio: spec.aspect_ratio, keep_awake: false, inhibit_shortcuts: spec.inhibit_shortcuts, cpu_first: crate::CpuFirst::Auto, open: true, keep_running: spec.keep_running, min_size: spec.min_size, initial_gpu: None, frame_sink: None, gpu_frame_sink: None, on_ready, on_frame_encoded, observability, on_frame_observation, #[cfg(feature = "hot")] state_addr: String::new() }
         }
     }
 }

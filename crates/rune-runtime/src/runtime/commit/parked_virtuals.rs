@@ -22,9 +22,9 @@ use crate::runtime::commit::measure::scratch::{
 use crate::runtime::{HashMap, HashSet};
 
 /// Maximum number of recently-unmounted virtual tables retained across tabs.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub const RECENT_VIRTUALS_CAP: usize = 64;
-#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
 #[doc(hidden)] pub const RECENT_VIRTUALS_CAP: usize = 16;
 
 /// Upper bound on total row keys held across all parked virtual tables.

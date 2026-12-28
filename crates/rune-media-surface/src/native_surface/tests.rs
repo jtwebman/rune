@@ -531,7 +531,7 @@ fn completion_worker_preserves_cpu_gpu_overlap() {
     panic!("on {name}, no attempt found the snatch write lock free while GPU work was pending: {outcomes:?}");
 }
 pub(super) fn publish(s: &NativeSurface, b: ByteFrame, id: u64, native: bool) {
-    #[cfg(any(target_os = "macos", target_os = "ios"))]
+    #[cfg(target_vendor = "apple")]
     if native {
         s.push(macos::PixelBuffer::from_bytes(&b).unwrap(), id).unwrap();
         return;
@@ -549,7 +549,7 @@ fn queued_video_frames_then_readback_on(gpu: Gpu) {
         .iter()
         .enumerate()
         .map(|(i, s)| {
-            publish(s, synthetic(640, 360, 0), 0, cfg!(any(target_os = "macos", target_os = "ios")));
+            publish(s, synthetic(640, 360, 0), 0, cfg!(target_vendor = "apple"));
             let done = done.clone();
             s.set_observer(Arc::new(move |t| {
                 if t.completed_at.is_some() {
@@ -605,7 +605,7 @@ on_each_backend!(video_gpu_colour_sharpness_geometry_and_lifetime, video_gpu_col
 fn video_gpu_colour_sharpness_geometry_and_lifetime_on(gpu: Gpu) {
     // Other renderers (including the parallel burst test) may own native planes.
     // Their lifetime must not affect this renderer's ownership assertions.
-    #[cfg(any(target_os = "macos", target_os = "ios"))]
+    #[cfg(target_vendor = "apple")]
     let _unrelated = {
         let surface = NativeSurface::new();
         publish(&surface, synthetic(16, 16, 0), 0, true);
@@ -617,7 +617,7 @@ fn video_gpu_colour_sharpness_geometry_and_lifetime_on(gpu: Gpu) {
     let mut renderer = SurfaceRenderer::new(&gpu.device, OFFSCREEN_FORMAT);
     let surface = NativeSurface::new();
     let mut id = 0;
-    for native in [false, cfg!(any(target_os = "macos", target_os = "ios"))] {
+    for native in [false, cfg!(target_vendor = "apple")] {
         for format in [Format::Nv12Video, Format::Nv12Full] {
             for matrix in [Matrix::Bt601, Matrix::Bt709] {
                 for transfer in [Transfer::Srgb, Transfer::Bt709] {
@@ -700,7 +700,7 @@ fn video_gpu_colour_sharpness_geometry_and_lifetime_on(gpu: Gpu) {
     renderer.prepare(&gpu.device, &gpu.queue, &[], (256, 16));
     gpu.device.poll(rune_gpu::PollType::wait_indefinitely()).unwrap();
     assert!(weak.upgrade().is_none(), "old frame leaked after completion and removal");
-    #[cfg(any(target_os = "macos", target_os = "ios"))]
+    #[cfg(target_vendor = "apple")]
     assert_eq!(renderer.live_planes(), 0, "CVMetalTexture ownership leaked");
     let (submitted, completed) = surface.counts();
     assert_eq!(submitted, completed);
@@ -741,7 +741,7 @@ fn video_gpu_colour_sharpness_geometry_and_lifetime_on(gpu: Gpu) {
     assert_eq!(p[(8 * 16 + 14) * 4 + 3], 0);
     assert_eq!(p[(8 * 16 + 8) * 4 + 3], 255);
 
-    #[cfg(any(target_os = "macos", target_os = "ios"))]
+    #[cfg(target_vendor = "apple")]
     {
         // Drop mailbox + renderer references while commands are encoded but unsubmitted.
         // The wgpu HAL ownership guard, not a borrowed CoreVideo/Metal pointer, must survive.
@@ -795,7 +795,7 @@ on_each_backend!(mirrored_video_is_exact_cropped_centred_and_toggles_without_a_n
 fn mirrored_video_is_exact_cropped_centred_and_toggles_without_a_new_frame_on(gpu: Gpu) {
     let mut renderer = SurfaceRenderer::new(&gpu.device, OFFSCREEN_FORMAT);
     let mut id = 0;
-    for native in [false, cfg!(any(target_os = "macos", target_os = "ios"))] {
+    for native in [false, cfg!(target_vendor = "apple")] {
         let surface = NativeSurface::new();
         surface.set_mirrored(true);
         let mut publish_next = |b: ByteFrame| {

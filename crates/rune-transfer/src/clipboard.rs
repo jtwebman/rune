@@ -12,7 +12,7 @@
 //! On Android and on Wayland compositors without data-control (such as GNOME), the host (`rune`)
 //! registers narrow JNI / `wl_data_device` callbacks so seat and bridge ownership remain host-side.
 use std::hash::{BuildHasher, RandomState};
-#[cfg(any(test, all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")))))]
+#[cfg(any(test, all(unix, not(any(target_vendor = "apple", target_os = "android")))))]
 use std::sync::atomic::AtomicBool;
 #[cfg(any(test, not(target_arch = "wasm32")))]
 use std::sync::atomic::Ordering;
@@ -24,7 +24,7 @@ use std::sync::mpsc;
 #[cfg(any(test, not(target_arch = "wasm32")))]
 use std::time::Duration;
 use rune_core::{machine::Seq, time::Instant};
-#[cfg(any(test, target_os = "macos", target_os = "windows", target_os = "ios", target_os = "android"))]
+#[cfg(any(test, target_os = "macos", target_os = "windows", target_os = "ios", target_os = "tvos", target_os = "android"))]
 use rune_core::zeroize::Zeroizing;
 
 mod backend;
@@ -39,7 +39,7 @@ pub mod android;
 mod android_tests;
 mod content;
 pub(crate) mod html;
-#[cfg(any(target_os = "ios", test))]
+#[cfg(any(target_os = "ios", target_os = "tvos", test))]
 mod ios;
 #[cfg(test)]
 mod ios_tests;
@@ -59,7 +59,7 @@ mod write;
 pub(crate) mod windows;
 #[cfg(test)]
 mod windows_tests;
-#[cfg(any(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"), test))]
+#[cfg(any(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"), test))]
 mod x11;
 #[cfg(target_os = "macos")]
 pub(crate) mod macos;
@@ -71,7 +71,7 @@ pub mod native;
 pub mod retire;
 #[cfg(not(target_arch = "wasm32"))]
 mod worker;
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
 #[doc(hidden)]
 pub mod wayland;
 #[doc(hidden)]
@@ -94,7 +94,7 @@ pub use offer::{ClipboardOffer, ClipboardOfferToken, MAX_FORMAT_BYTES, is_valid_
 pub use read_options::{ClipboardReadCancel, ClipboardReadError, ClipboardReadOptions};
 #[doc(hidden)]
 pub use offer::{ClearOfferRequest, is_plain_text_mime};
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
 #[doc(hidden)]
 pub use offer::{MIME_PASSWORD_HINT, match_mime, normalize_offered_types};
 #[cfg(not(target_arch = "wasm32"))]
@@ -104,7 +104,7 @@ pub use native::{
     clipboard_write_find, clipboard_write_formats, clipboard_write_formats_with_token, keep_alive,
     set_keep_alive,
 };
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 #[doc(hidden)]
 pub use native::{IosSyncPaste, try_read_ios_paste_sync};
 pub use secret::{SecretCopy, SecretState};
@@ -123,7 +123,7 @@ pub use process::{
 pub use process::clear_secret_now;
 #[cfg(not(target_arch = "wasm32"))]
 pub use process::shutdown;
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
 pub use process::native_worker_started;
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> { rune_core::sync::lock_unpoisoned(m) }
@@ -144,7 +144,7 @@ pub fn register_html_pill_extractor(extractor: HtmlPillExtractor) {
 /// How often the worker checks that a held secret is still on the clipboard. Where there is no
 /// change count (Linux) it compares the text's fingerprint, so it checks less often.
 #[cfg(not(target_arch = "wasm32"))]
-const WATCH: Duration = if cfg!(any(target_os = "macos", target_os = "ios", target_os = "windows", target_os = "android")) {
+const WATCH: Duration = if cfg!(any(target_vendor = "apple", target_os = "windows", target_os = "android")) {
     Duration::from_millis(250)
 } else {
     Duration::from_secs(1)
@@ -315,7 +315,7 @@ impl Core {
             Request::Shutdown => self.fire_active_lost(),
             #[cfg(not(target_arch = "wasm32"))]
             Request::Wake => {},
-            #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+            #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
             Request::SupersedeWrite => {
                 self.mutation_gen = self.mutation_gen.wrapping_add(1);
                 self.fire_active_lost();

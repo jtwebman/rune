@@ -116,14 +116,14 @@ impl State {
     }
 
     /// The compositor has sent at least one `configure` and the surface is still open.
-    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
     #[doc(hidden)] pub fn is_ready(&self) -> bool {
         matches!(self, State::Ready { .. })
     }
 
     /// `zwlr_layer_surface_v1.closed` arrived and the surface is waiting for its sync answer
     /// or output removal.
-    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
     #[doc(hidden)] pub fn closing(&self) -> bool {
         matches!(self, State::Closing)
     }
@@ -134,7 +134,7 @@ impl State {
     }
 
     /// Why the surface ended, once it has reached `State::Ended`.
-    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
     #[doc(hidden)] pub fn close_kind(&self) -> Option<CloseKind> {
         match *self {
             State::Ended(kind) => Some(kind),

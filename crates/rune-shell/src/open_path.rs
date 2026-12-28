@@ -24,11 +24,11 @@
 //! standalone [`open_path`] / [`reveal_path`] / [`open_paths_with`] validate and return `Ok(())`.
 
 use std::ffi::OsStr;
-#[cfg(any(target_os = "macos", target_os = "windows", all(unix, not(any(target_os = "ios", target_os = "android"))), test, feature = "test-hooks"))]
+#[cfg(any(target_os = "macos", target_os = "windows", all(unix, not(any(target_os = "ios", target_os = "tvos", target_os = "android"))), test, feature = "test-hooks"))]
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
 #[doc(hidden)] pub mod freedesktop;
 #[cfg(target_os = "macos")]
 #[doc(hidden)] pub mod macos;
@@ -38,7 +38,7 @@ mod quick_look_macos;
 #[cfg(target_os = "windows")]
 #[doc(hidden)] pub mod windows_shell;
 
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
 use freedesktop::{dispatch_native, dispatch_open_with_native};
 #[cfg(target_os = "macos")]
 use macos::{dispatch_native, dispatch_open_with_native};
@@ -273,7 +273,7 @@ pub fn trash_paths(
 /// Encodes an absolute Unix path's raw bytes as an RFC 8089 `file://` URI for
 /// `org.freedesktop.FileManager1.ShowItems`. Returns `None` if `bytes` is empty, does not
 /// start with `/`, or contains an interior NUL byte.
-#[cfg(any(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))), test, feature = "test-hooks"))]
+#[cfg(any(all(unix, not(any(target_vendor = "apple", target_os = "android"))), test, feature = "test-hooks"))]
 #[doc(hidden)] pub fn percent_encode_path_bytes(bytes: &[u8]) -> String {
     let mut out = String::with_capacity(bytes.len() + 16);
     for &b in bytes {
@@ -287,7 +287,7 @@ pub fn trash_paths(
     out
 }
 
-#[cfg(any(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "dbus"), test, feature = "test-hooks"))]
+#[cfg(any(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "dbus"), test, feature = "test-hooks"))]
 #[doc(hidden)] pub fn file_uri_from_bytes(bytes: &[u8]) -> Option<String> {
     if !bytes.starts_with(b"/") || bytes.contains(&0) {
         return None;
@@ -301,7 +301,7 @@ pub fn trash_paths(
 
 /// The directory to open with `xdg-open` when `reveal_path` falls back without `FileManager1`
 /// or the `OpenURI` portal.
-#[cfg(any(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))), test, feature = "test-hooks"))]
+#[cfg(any(all(unix, not(any(target_vendor = "apple", target_os = "android"))), test, feature = "test-hooks"))]
 #[doc(hidden)] pub fn reveal_fallback_target(path: &Path) -> PathBuf {
     match path.parent() {
         Some(parent) if !parent.as_os_str().is_empty() => parent.to_path_buf(),
@@ -312,7 +312,7 @@ pub fn trash_paths(
 
 /// Guards a path passed to `xdg-open` so it never starts with `-` (which `xdg-open` parses as
 /// an option flag and cannot escape with `--`).
-#[cfg(any(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))), test, feature = "test-hooks"))]
+#[cfg(any(all(unix, not(any(target_vendor = "apple", target_os = "android"))), test, feature = "test-hooks"))]
 #[doc(hidden)] pub fn xdg_open_arg(path: &Path) -> OsString {
     #[cfg(unix)]
     let starts_with_dash = {
@@ -386,7 +386,7 @@ pub fn trash_paths(
 #[cfg(any(
     target_os = "macos",
     target_os = "windows",
-    all(unix, not(any(target_os = "ios", target_os = "android"))),
+    all(unix, not(any(target_os = "ios", target_os = "tvos", target_os = "android"))),
     test, feature = "test-hooks",
 ))]
 #[doc(hidden)] pub fn resolve_path(path: &Path) -> PathBuf {
@@ -400,7 +400,7 @@ pub fn trash_paths(
 #[cfg(any(
     target_os = "macos",
     target_os = "windows",
-    all(unix, not(any(target_os = "ios", target_os = "android"))),
+    all(unix, not(any(target_os = "ios", target_os = "tvos", target_os = "android"))),
     test, feature = "test-hooks",
 ))]
 #[doc(hidden)] pub fn has_path_separator(path: &Path) -> bool {
@@ -427,7 +427,7 @@ pub fn trash_paths(
 #[cfg(any(
     target_os = "macos",
     target_os = "windows",
-    all(unix, not(any(target_os = "ios", target_os = "android"))),
+    all(unix, not(any(target_os = "ios", target_os = "tvos", target_os = "android"))),
     test, feature = "test-hooks",
 ))]
 #[doc(hidden)] pub fn resolve_application_path(application: &Path) -> PathBuf {
@@ -459,7 +459,7 @@ pub fn trash_paths(
 #[cfg(any(
     target_os = "macos",
     target_os = "windows",
-    all(unix, not(any(target_os = "ios", target_os = "android"))),
+    all(unix, not(any(target_os = "ios", target_os = "tvos", target_os = "android"))),
     test, feature = "test-hooks",
 ))]
 #[doc(hidden)] pub fn build_open_with_argv(request: &OpenWithRequest) -> Vec<OsString> {
@@ -476,7 +476,7 @@ pub fn trash_paths(
 #[cfg(any(
     target_os = "macos",
     target_os = "windows",
-    all(unix, not(any(target_os = "ios", target_os = "android"))),
+    all(unix, not(any(target_os = "ios", target_os = "tvos", target_os = "android"))),
 ))]
 #[doc(hidden)] pub fn spawn_application(request: &OpenWithRequest) -> Result<(), OpenPathError> {
     let resolved_app = resolve_application_path(&request.application);
@@ -511,7 +511,7 @@ pub fn trash_paths(
 #[cfg(not(any(
     target_os = "macos",
     target_os = "windows",
-    all(unix, not(any(target_os = "ios", target_os = "android"))),
+    all(unix, not(any(target_os = "ios", target_os = "tvos", target_os = "android"))),
 )))]
 #[doc(hidden)] pub fn dispatch_native(_: PathRequest) -> Result<(), OpenPathError> {
     Err(OpenPathError::Unsupported)
@@ -520,7 +520,7 @@ pub fn trash_paths(
 #[cfg(not(any(
     target_os = "macos",
     target_os = "windows",
-    all(unix, not(any(target_os = "ios", target_os = "android"))),
+    all(unix, not(any(target_os = "ios", target_os = "tvos", target_os = "android"))),
 )))]
 #[doc(hidden)] pub fn dispatch_open_with_native(
     _: OpenWithRequest,

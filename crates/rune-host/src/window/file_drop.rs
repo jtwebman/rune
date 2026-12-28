@@ -15,7 +15,7 @@ use rune_transfer::drag_out::{DragOperation, DragOperations};
     #[doc(hidden)] pub pointer: Option<crate::input::drop_pointer::DropPointer>,
     #[doc(hidden)] pub at: Option<(f32, f32)>,
     /// Latest X11 XDND position generation dispatched into the runtime by `OverlayCore`.
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+    #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
     #[doc(hidden)] pub x11_dnd_gen: u64,
 }
 
@@ -25,7 +25,7 @@ use rune_transfer::drag_out::{DragOperation, DragOperations};
 #[derive(Clone, Debug, PartialEq)]
 #[doc(hidden)] pub enum FileStep {
     Enter(Vec<PathBuf>, Option<(f32, f32)>),
-    #[cfg_attr(not(any(test, feature = "test-hooks", target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, feature = "test-hooks", target_os = "windows", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
     EnterWith {
         paths: Vec<PathBuf>,
         at: (f32, f32),
@@ -35,7 +35,7 @@ use rune_transfer::drag_out::{DragOperation, DragOperations};
     },
     #[cfg_attr(not(any(test, feature = "test-hooks", target_os = "macos")), allow(dead_code))]
     Move((f32, f32)),
-    #[cfg_attr(not(any(test, feature = "test-hooks", target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, feature = "test-hooks", target_os = "windows", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
     MoveWith {
         at: (f32, f32),
         mods: crate::Mods,
@@ -43,7 +43,7 @@ use rune_transfer::drag_out::{DragOperation, DragOperations};
         operation: Option<DragOperation>,
     },
     Drop(Vec<PathBuf>, Option<(f32, f32)>),
-    #[cfg_attr(not(any(test, feature = "test-hooks", target_os = "macos", target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, feature = "test-hooks", target_os = "macos", target_os = "windows", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
     EnterTextWith {
         at: (f32, f32),
         mods: crate::Mods,
@@ -58,7 +58,7 @@ use rune_transfer::drag_out::{DragOperation, DragOperations};
         allowed: DragOperations,
         operation: Option<DragOperation>,
     },
-    #[cfg_attr(not(any(test, feature = "test-hooks", target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, feature = "test-hooks", target_os = "windows", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
     DropWith {
         paths: Vec<PathBuf>,
         at: (f32, f32),
@@ -66,7 +66,7 @@ use rune_transfer::drag_out::{DragOperation, DragOperations};
         allowed: DragOperations,
         operation: Option<DragOperation>,
     },
-    #[cfg_attr(not(any(test, feature = "test-hooks", target_os = "macos", target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, feature = "test-hooks", target_os = "macos", target_os = "windows", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
     DropTextWith {
         text: String,
         at: (f32, f32),
@@ -83,7 +83,7 @@ use rune_transfer::drag_out::{DragOperation, DragOperations};
         allowed: DragOperations,
         operation: Option<DragOperation>,
     },
-    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
     EnterOfferWith {
         mimes: Vec<String>,
         at: (f32, f32),
@@ -91,7 +91,7 @@ use rune_transfer::drag_out::{DragOperation, DragOperations};
         allowed: DragOperations,
         operation: Option<DragOperation>,
     },
-    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
     DropOfferWith {
         mimes: Vec<String>,
         at: (f32, f32),
@@ -99,7 +99,7 @@ use rune_transfer::drag_out::{DragOperation, DragOperations};
         allowed: DragOperations,
         operation: Option<DragOperation>,
     },
-    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android")))), allow(dead_code))]
     DropReadResult {
         read_id: u64,
         result: Result<Vec<u8>, crate::el::DropReadError>,

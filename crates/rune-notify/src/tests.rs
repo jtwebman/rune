@@ -822,7 +822,7 @@ fn notification_group_and_urgency_defaults_and_builder_methods() {
     assert_eq!(critical.urgency, Urgency::Critical);
 }
 
-#[cfg(any(target_os = "ios", target_os = "macos", test))]
+#[cfg(any(target_vendor = "apple", test))]
 #[test]
 fn apple_interruption_level_maps_all_urgency_variants() {
     assert_eq!(model::un_interruption_level(Urgency::Low), 0);

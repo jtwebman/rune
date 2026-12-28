@@ -205,7 +205,7 @@ impl SurfaceRenderer {
             }
             return index;
         }
-        #[cfg(any(target_os = "macos", target_os = "ios"))]
+        #[cfg(target_vendor = "apple")]
         self.importer.clear_pending_wake();
         #[cfg(target_os = "windows")]
         let direct_decoded: Vec<(Arc<windows::DecodedPlanes>, u64)> = direct
@@ -224,7 +224,7 @@ impl SurfaceRenderer {
         for (surface, _, t) in &frames {
             surface.report(t.clone());
         }
-        #[cfg(any(target_os = "macos", target_os = "ios"))]
+        #[cfg(target_vendor = "apple")]
         super::imported::stage_wgpu_waits(
             queue,
             frames.iter().map(|(_, imp, _)| imp).chain(direct.iter()),

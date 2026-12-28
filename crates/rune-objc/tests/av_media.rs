@@ -280,9 +280,9 @@ fn av_foundation_abi_and_live_objects() {
         AVPlayerStatus, AVPlayerTimeControlStatus, AVQueuePlayer, AVSampleRateKey, AVURLAsset,
         AVURLAssetPreferPreciseDurationAndTimingKey, AVURLAssetReferenceRestrictionsKey,
     };
-    #[cfg(any(target_os = "macos", target_os = "ios"))]
+    #[cfg(target_vendor = "apple")]
     use rune_objc::av_foundation::{AVAudioRecorder, AVCaptureDevice};
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     use rune_objc::av_foundation::{
         AVAudioSession, AVAudioSessionCategoryPlayAndRecord, AVAudioSessionCategoryPlayback,
         AVAudioSessionInterruptionNotification, AVAudioSessionInterruptionOptionKey,
@@ -313,12 +313,12 @@ fn av_foundation_abi_and_live_objects() {
         assert_ref_type::<AVPlayerLayer>();
         assert_ref_type::<AVPlayerLooper>();
     }
-    #[cfg(any(target_os = "macos", target_os = "ios"))]
+    #[cfg(target_vendor = "apple")]
     {
         assert_ref_type::<AVCaptureDevice>();
         assert_ref_type::<AVAudioRecorder>();
     }
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     assert_ref_type::<AVAudioSession>();
 
     assert_eq!(AVAssetReferenceRestrictions::ForbidNone.bits(), 0);
@@ -383,7 +383,7 @@ fn av_foundation_abi_and_live_objects() {
         }
         #[cfg(target_os = "macos")]
         assert!(!AVURLAssetShouldSupportAliasDataReferencesKey.is_null());
-        #[cfg(target_os = "ios")]
+        #[cfg(any(target_os = "ios", target_os = "tvos"))]
         for sym in [
             AVAudioSessionCategoryPlayback,
             AVAudioSessionCategoryPlayAndRecord,
@@ -423,7 +423,7 @@ fn av_foundation_abi_and_live_objects() {
     }
 
     autoreleasepool(|| {
-        #[cfg(any(target_os = "macos", target_os = "ios"))]
+        #[cfg(target_vendor = "apple")]
         {
             // SAFETY: `AVMediaTypeAudio` is a static `NSString *` constant.
             let audio = unsafe { rune_objc::NSString::retain_ptr(AVMediaTypeAudio) }

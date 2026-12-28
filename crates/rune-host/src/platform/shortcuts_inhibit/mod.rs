@@ -24,16 +24,16 @@
 #[doc(hidden)] pub mod machine;
 #[cfg(any(target_os = "macos", test, feature = "test-hooks"))]
 #[doc(hidden)] pub mod macos;
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 #[doc(hidden)] pub mod wayland;
 #[cfg(any(target_os = "windows", test, feature = "test-hooks"))]
 #[doc(hidden)] pub mod win32;
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
 mod x11;
 
 pub use rune_core::system_prefs::ShortcutsInhibitStatus;
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[cfg_attr(not(any(target_os = "windows", target_os = "macos")), allow(dead_code))]
 #[doc(hidden)] pub struct InterceptedKey {
     #[doc(hidden)] pub physical: rune_el::shortcuts::PhysicalKeyCode,
@@ -44,7 +44,7 @@ pub use rune_core::system_prefs::ShortcutsInhibitStatus;
     #[doc(hidden)] pub logical_modifier: Option<crate::Modifier>,
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[allow(dead_code)]
 #[doc(hidden)] pub enum AcquireError {
@@ -53,7 +53,7 @@ pub use rune_core::system_prefs::ShortcutsInhibitStatus;
     Unsupported,
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 impl AcquireError {
     #[doc(hidden)] pub const fn status(self) -> ShortcutsInhibitStatus {
         match self {
@@ -64,7 +64,7 @@ impl AcquireError {
     }
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[derive(Default)]
 #[allow(dead_code)]
 #[doc(hidden)] pub enum PlatformGuard {
@@ -74,9 +74,9 @@ impl AcquireError {
     Mac(macos::MacGuard),
     #[cfg(target_os = "windows")]
     Win32(win32::Win32Guard),
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     Wayland(wayland::WaylandGuard),
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+    #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
     X11(x11::X11Guard),
 }
 
@@ -84,14 +84,14 @@ impl AcquireError {
 ///
 /// Declared before `Host::win` so dropping `Host` always releases any active platform grab,
 /// hook, event tap, or Wayland inhibitor strictly before the native window drops.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub struct ShortcutsInhibit {
     #[doc(hidden)] pub state: machine::State,
     guard: PlatformGuard,
     wake: std::sync::Arc<dyn Fn() + Send + Sync>,
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 impl ShortcutsInhibit {
     #[doc(hidden)] pub fn new(requested: bool, wake: std::sync::Arc<dyn Fn() + Send + Sync>) -> Self {
         Self {
@@ -163,7 +163,7 @@ impl ShortcutsInhibit {
                 keys = guard.drain_keys();
                 None
             }
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
             PlatformGuard::Wayland(guard) => match guard.poll() {
                 Ok(status) => Some(status),
                 Err(()) => {
@@ -171,7 +171,7 @@ impl ShortcutsInhibit {
                     None
                 }
             },
-            #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+            #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
             PlatformGuard::X11(_) => None,
         };
         if drop_dead_guard {
@@ -236,7 +236,7 @@ impl ShortcutsInhibit {
     }
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 impl Drop for ShortcutsInhibit {
     fn drop(&mut self) {
         for effect in machine::step(&mut self.state, machine::Event::Drop) {
@@ -247,7 +247,7 @@ impl Drop for ShortcutsInhibit {
     }
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[allow(clippy::needless_return)]
 fn acquire_platform(
     window: &winit::window::Window,
@@ -266,19 +266,19 @@ fn acquire_platform(
         return win32::Win32Guard::acquire(window, wake.clone())
             .map(|(guard, status)| (PlatformGuard::Win32(guard), status));
     }
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     {
         let _ = wake;
         if wayland {
             return wayland::WaylandGuard::acquire(window)
                 .map(|(guard, status)| (PlatformGuard::Wayland(guard), status));
         }
-        #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+        #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
         {
             return x11::X11Guard::acquire(window)
                 .map(|(guard, status)| (PlatformGuard::X11(guard), status));
         }
-        #[cfg(not(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11")))]
+        #[cfg(not(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11")))]
         {
             let _ = window;
             return Err(AcquireError::Unsupported);
@@ -287,7 +287,7 @@ fn acquire_platform(
     #[cfg(not(any(
         target_os = "macos",
         target_os = "windows",
-        all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")),
+        all(unix, not(target_vendor = "apple"), not(target_os = "android")),
     )))]
     {
         let _ = (window, wayland, wake);

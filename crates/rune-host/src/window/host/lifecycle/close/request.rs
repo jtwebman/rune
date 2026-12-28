@@ -46,7 +46,7 @@ impl Host {
                         return;
                     }
                 }
-                #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+                #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
                 self.cancel_wayland_flash();
                 self.close(event_loop);
             }
@@ -151,7 +151,7 @@ impl Host {
                 reason,
             });
         }
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         self.flush_wayland_external_links(None);
         if redraw {
             if let Some(w) = self.shown_win() {
@@ -171,7 +171,7 @@ impl Host {
     /// Programmatic window close (`WindowHandle::close`, `AppHandle::close`, `Tx::close_window`):
     /// defers on Wayland while an opted-in, non-latched `flash(true)` wait is still pending.
     #[doc(hidden)] pub fn close_programmatic(&mut self, event_loop: &ActiveEventLoop) {
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         if self.try_defer_close_for_wayland_flash(event_loop) {
             return;
         }
@@ -191,7 +191,7 @@ impl Host {
         after: crate::quit::After,
         reason: crate::QuitReason,
     ) {
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         if self.try_defer_quit_for_wayland_flash(event_loop, after) {
             return;
         }

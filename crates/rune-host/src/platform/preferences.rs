@@ -207,7 +207,7 @@ static CACHED_DARK: CachedPref<Option<bool>> = CachedPref::new(None);
     DEFAULT_DOUBLE_CLICK_SECS
 }
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 #[link(name = "UIKit", kind = "framework")]
 unsafe extern "C" {
     fn UIAccessibilityIsReduceMotionEnabled() -> rune_objc::BOOL;
@@ -219,7 +219,7 @@ unsafe extern "C" {
     fn UIAccessibilityIsInvertColorsEnabled() -> rune_objc::BOOL;
 }
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 #[doc(hidden)] pub fn reduced_motion() -> bool {
     // SAFETY: `UIAccessibilityIsReduceMotionEnabled` is a standard UIKit C function taking no arguments.
     unsafe { rune_objc::from_objc_bool(UIAccessibilityIsReduceMotionEnabled()) }
@@ -230,7 +230,7 @@ unsafe extern "C" {
     android::read_android_reduced_motion()
 }
 
-#[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub fn reduced_motion() -> bool { false }
 
 /// `RUNE_INCREASE_CONTRAST=1`: [`increased_contrast_with`] on, for captures and checks.
@@ -285,7 +285,7 @@ unsafe extern "C" {
             redraw_fallback_windows,
         )
     }
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     {
         let _ = has_contrast;
         // SAFETY: `UIAccessibilityDarkerSystemColorsEnabled` is a standard UIKit C function taking no arguments.
@@ -295,7 +295,7 @@ unsafe extern "C" {
     {
         android::read_android_increased_contrast()
     }
-    #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux", target_os = "ios", target_os = "tvos", target_os = "android")))]
     {
         let _ = has_contrast;
         false
@@ -317,7 +317,7 @@ unsafe extern "C" {
     }
     #[cfg(target_os = "windows")]
     { transparency::read_windows() }
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     {
         // SAFETY: `UIAccessibilityIsReduceTransparencyEnabled` is a standard UIKit C function taking no arguments.
         unsafe { rune_objc::from_objc_bool(UIAccessibilityIsReduceTransparencyEnabled()) }
@@ -328,7 +328,7 @@ unsafe extern "C" {
     { false }
     #[cfg(target_os = "android")]
     { transparency::read_android() }
-    #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "ios", target_os = "linux", target_os = "android")))]
+    #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "ios", target_os = "tvos", target_os = "linux", target_os = "android")))]
     { false }
 }
 
@@ -337,12 +337,12 @@ unsafe extern "C" {
 #[doc(hidden)] pub fn bold_text() -> bool {
     #[cfg(any(test, feature = "test-hooks"))]
     if let Some(v) = test_overrides::bold_text() { return v; }
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     {
         // SAFETY: `UIAccessibilityIsBoldTextEnabled` is a standard UIKit C function taking no arguments.
         unsafe { rune_objc::from_objc_bool(UIAccessibilityIsBoldTextEnabled()) }
     }
-    #[cfg(not(target_os = "ios"))]
+    #[cfg(not(any(target_os = "ios", target_os = "tvos")))]
     { false }
 }
 
@@ -352,7 +352,7 @@ unsafe extern "C" {
 #[doc(hidden)] pub fn button_shapes() -> bool {
     #[cfg(any(test, feature = "test-hooks"))]
     if let Some(v) = test_overrides::button_shapes() { return v; }
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     {
         // SAFETY: `UIAccessibilityButtonShapesEnabled` is a standard UIKit C function (iOS 14+).
         unsafe { rune_objc::from_objc_bool(UIAccessibilityButtonShapesEnabled()) }
@@ -378,7 +378,7 @@ unsafe extern "C" {
             }
         }
     }
-    #[cfg(not(any(target_os = "ios", target_os = "macos")))]
+    #[cfg(not(target_vendor = "apple"))]
     { false }
 }
 
@@ -388,7 +388,7 @@ unsafe extern "C" {
 #[doc(hidden)] pub fn differentiate_without_color() -> bool {
     #[cfg(any(test, feature = "test-hooks"))]
     if let Some(v) = test_overrides::differentiate_without_color() { return v; }
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     {
         // SAFETY: `UIAccessibilityShouldDifferentiateWithoutColor` is a standard UIKit C function (iOS 13+).
         unsafe { rune_objc::from_objc_bool(UIAccessibilityShouldDifferentiateWithoutColor()) }
@@ -402,7 +402,7 @@ unsafe extern "C" {
         };
         rune_objc::from_objc_bool(enabled)
     }
-    #[cfg(not(any(target_os = "ios", target_os = "macos")))]
+    #[cfg(not(target_vendor = "apple"))]
     { false }
 }
 
@@ -411,7 +411,7 @@ unsafe extern "C" {
 #[doc(hidden)] pub fn invert_colors() -> bool {
     #[cfg(any(test, feature = "test-hooks"))]
     if let Some(v) = test_overrides::invert_colors() { return v; }
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     {
         // SAFETY: `UIAccessibilityIsInvertColorsEnabled` is a standard UIKit C function (iOS 4+).
         unsafe { rune_objc::from_objc_bool(UIAccessibilityIsInvertColorsEnabled()) }
@@ -425,7 +425,7 @@ unsafe extern "C" {
         };
         rune_objc::from_objc_bool(enabled)
     }
-    #[cfg(not(any(target_os = "ios", target_os = "macos")))]
+    #[cfg(not(target_vendor = "apple"))]
     { false }
 }
 
@@ -543,7 +543,7 @@ pub fn last_appearance(last: Option<Appearance>, keep: impl FnMut(Appearance) + 
 #[doc(hidden)] pub fn resolved_linux_dark(theme_arg: Option<&str>) -> bool { resolve_linux_dark(theme_arg, dark()) }
 
 /// [`dark`] for platforms tracked independently of `Window::theme` (Linux, macOS, Windows).
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub fn desktop_dark(window: &winit::window::Window) -> Option<bool> {
     #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))] { let _ = window; dark() }
     #[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "windows")))] { dark().filter(|_| window.theme().is_none()) }
@@ -552,7 +552,7 @@ pub fn last_appearance(last: Option<Appearance>, keep: impl FnMut(Appearance) + 
 /// A new window's appearance: `--theme` when given, else the platform's OS theme ([`dark`] on
 /// Linux, macOS, and Windows, decoupled from `ColorScheme` overrides; falling back to
 /// `Window::theme` when unavailable), else dark.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub fn window_dark(window: &std::sync::Arc<winit::window::Window>, theme: Option<&str>) -> bool {
     #[cfg(all(target_os = "linux", feature = "dbus"))]
     crate::platform::portal_appearance::follow(window);

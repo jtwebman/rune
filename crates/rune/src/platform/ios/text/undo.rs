@@ -351,7 +351,7 @@ pub(crate) fn step_undo(state: &mut UndoGestureState, event: UndoEvent) -> Effec
 
 // ── UIKit `motionEnded:withEvent:` and shake `UIAlertController` presenter ──────────────────
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 #[allow(unsafe_code)]
 mod uikit {
     use std::ptr;
@@ -563,5 +563,5 @@ mod uikit {
     }
 }
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 pub(in crate::platform::ios) use uikit::{ShakeAlertHost, register_motion_methods};

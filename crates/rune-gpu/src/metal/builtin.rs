@@ -47,20 +47,20 @@ mod effects_table;
 
 #[cfg(target_os = "macos")]
 static LIBRARY: &[u8] = include_bytes!("../shaders/builtin_native.metallib");
-#[cfg(all(target_os = "ios", not(target_abi = "sim")))]
+#[cfg(all(any(target_os = "ios", target_os = "tvos"), not(target_abi = "sim")))]
 static LIBRARY: &[u8] = include_bytes!("../shaders/builtin_native_ios.metallib");
-#[cfg(all(target_os = "ios", target_abi = "sim"))]
+#[cfg(all(any(target_os = "ios", target_os = "tvos"), target_abi = "sim"))]
 static LIBRARY: &[u8] = include_bytes!("../shaders/builtin_native_ios_sim.metallib");
-#[cfg(not(any(target_os = "macos", target_os = "ios")))]
+#[cfg(not(target_vendor = "apple"))]
 static LIBRARY: &[u8] = &[];
 
 #[cfg(all(target_os = "macos", any(feature = "effects-shaders", test)))]
 static EFFECTS_LIBRARY: &[u8] = include_bytes!("../shaders/effects_native.metallib");
-#[cfg(all(target_os = "ios", not(target_abi = "sim"), any(feature = "effects-shaders", test)))]
+#[cfg(all(any(target_os = "ios", target_os = "tvos"), not(target_abi = "sim"), any(feature = "effects-shaders", test)))]
 static EFFECTS_LIBRARY: &[u8] = include_bytes!("../shaders/effects_native_ios.metallib");
-#[cfg(all(target_os = "ios", target_abi = "sim", any(feature = "effects-shaders", test)))]
+#[cfg(all(any(target_os = "ios", target_os = "tvos"), target_abi = "sim", any(feature = "effects-shaders", test)))]
 static EFFECTS_LIBRARY: &[u8] = include_bytes!("../shaders/effects_native_ios_sim.metallib");
-#[cfg(all(not(any(target_os = "macos", target_os = "ios")), any(feature = "effects-shaders", test)))]
+#[cfg(all(not(target_vendor = "apple"), any(feature = "effects-shaders", test)))]
 static EFFECTS_LIBRARY: &[u8] = &[];
 
 #[derive(Clone, Copy)]

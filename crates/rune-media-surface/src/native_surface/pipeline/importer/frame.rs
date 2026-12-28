@@ -44,7 +44,7 @@ impl SurfaceImporter {
         }
         #[cfg(not(any(target_os = "windows", target_os = "linux")))]
         let _ = (is_shown, completion, evicted_out);
-        #[cfg(any(target_os = "macos", target_os = "ios", target_os = "linux", target_os = "android", target_os = "windows", test))]
+        #[cfg(any(target_vendor = "apple", target_os = "linux", target_os = "android", target_os = "windows", test))]
         {
             self.deferred.retire_when_idle();
         }
@@ -148,8 +148,7 @@ impl SurfaceImporter {
                 #[cfg(all(
                     not(target_arch = "wasm32"),
                     any(
-                        target_os = "macos",
-                        target_os = "ios",
+                        target_vendor = "apple",
                         target_os = "linux",
                         target_os = "android",
                         target_os = "windows",
@@ -178,8 +177,7 @@ impl SurfaceImporter {
                 Ok(Some((imported, revision, retired)))
             }
             #[cfg(any(
-                target_os = "macos",
-                target_os = "ios",
+                target_vendor = "apple",
                 target_os = "linux",
                 target_os = "android",
                 target_os = "windows"
@@ -206,8 +204,7 @@ impl SurfaceImporter {
                 #[cfg(all(
                     not(target_arch = "wasm32"),
                     any(
-                        target_os = "macos",
-                        target_os = "ios",
+                        target_vendor = "apple",
                         target_os = "linux",
                         target_os = "android",
                         target_os = "windows",
@@ -243,8 +240,7 @@ impl SurfaceImporter {
             #[cfg(all(
                 not(target_arch = "wasm32"),
                 any(
-                    target_os = "macos",
-                    target_os = "ios",
+                    target_vendor = "apple",
                     target_os = "linux",
                     target_os = "android",
                     target_os = "windows",
@@ -312,8 +308,7 @@ impl SurfaceImporter {
                 #[cfg(all(
                     not(target_arch = "wasm32"),
                     any(
-                        target_os = "macos",
-                        target_os = "ios",
+                        target_vendor = "apple",
                         target_os = "linux",
                         target_os = "android",
                         target_os = "windows",
@@ -352,8 +347,7 @@ impl SurfaceImporter {
                 }))
             }
             #[cfg(any(
-                target_os = "macos",
-                target_os = "ios",
+                target_vendor = "apple",
                 target_os = "linux",
                 target_os = "android",
                 target_os = "windows"
@@ -387,8 +381,7 @@ impl SurfaceImporter {
                 #[cfg(all(
                     not(target_arch = "wasm32"),
                     any(
-                        target_os = "macos",
-                        target_os = "ios",
+                        target_vendor = "apple",
                         target_os = "linux",
                         target_os = "android",
                         target_os = "windows",
@@ -692,7 +685,7 @@ impl SurfaceImporter {
                 owned = candidate_owned;
                 ([tex.clone(), tex], true, None)
             }
-            #[cfg(any(target_os = "macos", target_os = "ios"))]
+            #[cfg(target_vendor = "apple")]
             Source::PixelBuffer(b) => {
                 if self.macos.is_none() {
                     self.macos = Some(macos::Importer::new(device)?);
@@ -755,8 +748,7 @@ impl SurfaceImporter {
 pub(super) enum ImportResult {
     Ready(Imported),
     #[cfg(any(
-        target_os = "macos",
-        target_os = "ios",
+        target_vendor = "apple",
         target_os = "linux",
         target_os = "android",
         target_os = "windows"

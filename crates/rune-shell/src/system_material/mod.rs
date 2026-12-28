@@ -307,10 +307,10 @@ pub use crate::app::shell_hooks::MaterialFrame;
 /// a live resize, a synchronous non-live resize (such as macOS zoom / un-zoom animations), and a
 /// newly created window's order-in launch frame all need. One owner, so none turns it off under
 /// another.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub use crate::window::shell_hooks::PresentFlag;
 
-#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
 #[allow(dead_code)]
 #[derive(Clone, Copy, Debug, Default)]
 #[doc(hidden)] pub struct PresentFlag {
@@ -324,7 +324,7 @@ pub use crate::app::shell_hooks::MaterialFrame;
     #[doc(hidden)] pub written: bool,
 }
 
-#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
 #[allow(dead_code)]
 impl PresentFlag {
     /// Whether the layer presents with transactions.

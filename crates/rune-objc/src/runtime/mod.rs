@@ -158,7 +158,7 @@ impl Sel {
 #[cfg(any(
     target_arch = "aarch64",
     all(
-        target_os = "ios",
+        any(target_os = "ios", target_os = "tvos"),
         target_pointer_width = "64",
         not(target_abi = "macabi")
     ),
@@ -173,7 +173,7 @@ pub type BOOL = bool;
 #[cfg(not(any(
     target_arch = "aarch64",
     all(
-        target_os = "ios",
+        any(target_os = "ios", target_os = "tvos"),
         target_pointer_width = "64",
         not(target_abi = "macabi")
     ),
@@ -185,7 +185,7 @@ pub type BOOL = i8;
 #[cfg(any(
     target_arch = "aarch64",
     all(
-        target_os = "ios",
+        any(target_os = "ios", target_os = "tvos"),
         target_pointer_width = "64",
         not(target_abi = "macabi")
     ),
@@ -217,7 +217,7 @@ mod bool_helpers {
 #[cfg(not(any(
     target_arch = "aarch64",
     all(
-        target_os = "ios",
+        any(target_os = "ios", target_os = "tvos"),
         target_pointer_width = "64",
         not(target_abi = "macabi")
     ),

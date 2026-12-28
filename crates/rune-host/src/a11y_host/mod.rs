@@ -16,7 +16,7 @@
 #[doc(hidden)] pub mod worker;
 
 #[cfg_attr(
-    any(target_arch = "wasm32", target_os = "ios", target_os = "android"),
+    any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"),
     allow(unused_imports)
 )]
 #[doc(hidden)] pub use adapter::Adapter;

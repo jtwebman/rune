@@ -16,7 +16,7 @@ use crate::quartz_core::CALayer;
 #[cfg(feature = "foundation")]
 use crate::retained::Retained;
 use crate::runtime::AnyObject;
-#[cfg(all(feature = "foundation", target_os = "ios"))]
+#[cfg(all(feature = "foundation", any(target_os = "ios", target_os = "tvos")))]
 use crate::runtime::{BOOL, from_objc_bool};
 
 /// Converts a `+1` retained pointer plus autoreleased `NSError *` out-parameter
@@ -73,7 +73,7 @@ pub(super) unsafe fn finish_cf_create_err<T>(
 /// # Safety
 ///
 /// When `ok` is `NO`, `err` must be null or a valid autoreleased `NSError *`.
-#[cfg(all(feature = "foundation", target_os = "ios"))]
+#[cfg(all(feature = "foundation", any(target_os = "ios", target_os = "tvos")))]
 #[inline]
 pub(super) unsafe fn finish_bool_err(ok: BOOL, err: *mut NSError) -> FoundationResult<()> {
     if from_objc_bool(ok) {
@@ -158,22 +158,22 @@ define_objc_type! {
     /// Opaque `AVPlayerLayer` instance (`CALayer` subclass when `quartz-core` is enabled; unavailable on `watchos`).
     pub struct AVPlayerLayer;
 }
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(target_vendor = "apple")]
 define_objc_type! {
     /// Opaque `AVCaptureDevice` instance (macOS / iOS).
     pub struct AVCaptureDevice;
 }
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(target_vendor = "apple")]
 define_objc_type! {
     /// Opaque `AVCaptureDeviceDiscoverySession` instance (macOS 10.15+ / iOS 10.0+).
     pub struct AVCaptureDeviceDiscoverySession;
 }
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(target_vendor = "apple")]
 define_objc_type! {
     /// Opaque `AVAudioRecorder` instance (macOS / iOS).
     pub struct AVAudioRecorder;
 }
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 define_objc_type! {
     /// Opaque `AVAudioSession` singleton instance (iOS).
     pub struct AVAudioSession;
@@ -212,13 +212,13 @@ impl_objc_deref!(AVPlayerLooper => NSObject);
 impl_objc_deref!(AVPlayerItem => NSObject);
 #[cfg(feature = "foundation")]
 impl_objc_deref!(AVPlayerItemOutput => NSObject);
-#[cfg(all(feature = "foundation", any(target_os = "macos", target_os = "ios")))]
+#[cfg(all(feature = "foundation", target_vendor = "apple"))]
 impl_objc_deref!(AVCaptureDevice => NSObject);
-#[cfg(all(feature = "foundation", any(target_os = "macos", target_os = "ios")))]
+#[cfg(all(feature = "foundation", target_vendor = "apple"))]
 impl_objc_deref!(AVCaptureDeviceDiscoverySession => NSObject);
-#[cfg(all(feature = "foundation", any(target_os = "macos", target_os = "ios")))]
+#[cfg(all(feature = "foundation", target_vendor = "apple"))]
 impl_objc_deref!(AVAudioRecorder => NSObject);
-#[cfg(all(feature = "foundation", target_os = "ios"))]
+#[cfg(all(feature = "foundation", any(target_os = "ios", target_os = "tvos")))]
 impl_objc_deref!(AVAudioSession => NSObject);
 
 #[link(name = "AVFoundation", kind = "framework")]
@@ -255,24 +255,24 @@ unsafe extern "C" {
     pub static AVLinearPCMIsBigEndianKey: *const AnyObject;
     pub static AVLinearPCMIsNonInterleaved: *const AnyObject;
 
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     pub static AVAudioSessionCategoryPlayback: *const AnyObject;
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     pub static AVAudioSessionCategoryPlayAndRecord: *const AnyObject;
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     pub static AVAudioSessionModeDefault: *const AnyObject;
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     pub static AVAudioSessionModeVoiceChat: *const AnyObject;
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     pub static AVAudioSessionInterruptionNotification: *const AnyObject;
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     pub static AVAudioSessionInterruptionTypeKey: *const AnyObject;
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     pub static AVAudioSessionInterruptionOptionKey: *const AnyObject;
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     pub static AVAudioSessionRouteChangeNotification: *const AnyObject;
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     pub static AVAudioSessionRouteChangeReasonKey: *const AnyObject;
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     pub static AVAudioSessionMediaServicesWereResetNotification: *const AnyObject;
 }

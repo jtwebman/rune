@@ -46,7 +46,7 @@ mod rev {
         #[inline] pub(crate) fn live_rev(&self) -> Option<u64> {
             match self.tree { TreeView::Live(t) => Some(t.tx.structural_rev.0), TreeView::Delta { .. } => None }
         }
-        #[cfg(any(all(target_os = "macos", feature = "macos"), all(target_os = "windows", feature = "windows"), all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "linux")))]
+        #[cfg(any(all(target_os = "macos", feature = "macos"), all(target_os = "windows", feature = "windows"), all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "linux")))]
         #[inline] pub(crate) fn table_cache_key(&self) -> Option<(u64, super::NodeId, bool)> {
             match self.tree { TreeView::Live(t) => Some((t.tx.structural_rev.0, t.focus_id, t.is_host_focused)), TreeView::Delta { .. } => None }
         }
@@ -59,7 +59,7 @@ mod rev {
     impl StructuralRev { pub(super) fn bump(&mut self) {} }
     impl NodeRef<'_> {
         #[inline] pub(crate) fn live_rev(&self) -> Option<u64> { None }
-        #[cfg(any(all(target_os = "macos", feature = "macos"), all(target_os = "windows", feature = "windows"), all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "linux")))]
+        #[cfg(any(all(target_os = "macos", feature = "macos"), all(target_os = "windows", feature = "windows"), all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "linux")))]
         #[inline] pub(crate) fn table_cache_key(&self) -> Option<(u64, super::NodeId, bool)> { None }
     }
 }

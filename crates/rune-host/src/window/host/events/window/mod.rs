@@ -60,8 +60,7 @@ impl Host {
         if matches!(event, WindowEvent::Destroyed) {
             #[cfg(all(
                 unix,
-                not(target_os = "macos"),
-                not(target_os = "ios"),
+                not(target_vendor = "apple"),
                 not(target_os = "android")
             ))]
             {
@@ -83,8 +82,7 @@ impl Host {
         }
         #[cfg(all(
             unix,
-            not(target_os = "macos"),
-            not(target_os = "ios"),
+            not(target_vendor = "apple"),
             not(target_os = "android")
         ))]
         if self.wayland
@@ -228,8 +226,7 @@ impl Host {
             target_os = "windows",
             all(
                 unix,
-                not(target_os = "macos"),
-                not(target_os = "ios"),
+                not(target_vendor = "apple"),
                 not(target_os = "android")
             )
         ))]
@@ -249,8 +246,7 @@ impl Host {
             {}
             #[cfg(all(
                 unix,
-                not(target_os = "macos"),
-                not(target_os = "ios"),
+                not(target_vendor = "apple"),
                 not(target_os = "android")
             ))]
             if self.wayland {
@@ -444,7 +440,7 @@ impl Host {
             #[cfg(any(
                 target_os = "macos",
                 target_os = "windows",
-                all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")),
+                all(unix, not(target_vendor = "apple"), not(target_os = "android")),
             ))]
             {
                 let _ = self.drain_native_view_focus();
@@ -484,8 +480,7 @@ impl Host {
             WindowEvent::CursorEntered { .. } => {
                 #[cfg(all(
                     unix,
-                    not(target_os = "macos"),
-                    not(target_os = "ios"),
+                    not(target_vendor = "apple"),
                     not(target_os = "android")
                 ))]
                 if self.wayland

@@ -14,10 +14,10 @@ use std::rc::{Rc, Weak};
 use self::focus::{FocusDir, FocusInbox, PlatformFocusEvent};
 #[allow(unused_imports)]
 use raw_window_handle::{DisplayHandle, HandleError, HasDisplayHandle, HasWindowHandle, WindowHandle};
-#[cfg(all(feature = "desktop-shell", target_os = "ios"))]
+#[cfg(all(feature = "desktop-shell", any(target_os = "ios", target_os = "tvos")))]
 #[allow(unused_imports)]
 use self::ios::Backend;
-#[cfg(all(feature = "desktop-shell", unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(feature = "desktop-shell", unix, not(target_vendor = "apple"), not(target_os = "android")))]
 #[allow(unused_imports)]
 use self::linux::Backend;
 #[cfg(all(feature = "desktop-shell", target_os = "macos"))]
@@ -29,7 +29,7 @@ use self::web::Backend;
 #[cfg(all(feature = "desktop-shell", target_os = "windows"))]
 #[allow(unused_imports)]
 use self::windows::Backend;
-#[cfg(any(not(feature = "desktop-shell"), not(any(target_os = "macos", target_os = "ios", target_os = "windows", target_arch = "wasm32", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))))]
+#[cfg(any(not(feature = "desktop-shell"), not(any(target_vendor = "apple", target_os = "windows", target_arch = "wasm32", all(unix, not(target_vendor = "apple"), not(target_os = "android"))))))]
 #[allow(unused_imports)]
 use self::stub::Backend;
 #[path = "../../src/native_view/focus_tests.rs"]
@@ -45,7 +45,7 @@ mod macos_tests;
 mod occlusion_tests;
 #[path = "../../src/native_view/tests.rs"]
 mod tests;
-#[cfg(all(feature = "desktop-shell", any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))))]
+#[cfg(all(feature = "desktop-shell", any(test, all(unix, not(target_vendor = "apple"), not(target_os = "android")))))]
 #[doc(hidden)]
 #[path = "../../src/native_view"]
 pub mod linux {

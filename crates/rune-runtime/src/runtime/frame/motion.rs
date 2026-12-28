@@ -655,7 +655,7 @@ impl RuntimeCore {
     /// `WheelEase`, `Momentum`, `Glide`, horizontal wheel/momentum/glide, or elastic edge-return)
     /// that will advance on the next display tick.
     #[cfg_attr(
-        any(target_arch = "wasm32", target_os = "ios", target_os = "android"),
+        any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"),
         allow(dead_code)
     )]
     #[inline]

@@ -6,7 +6,7 @@ use std::hash::{Hash, Hasher};
 
 #[derive(Clone, Debug)]
 #[doc(hidden)] pub enum DisplayIdInner {
-    #[cfg(not(any(target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
     Monitor {
         handle: winit::monitor::MonitorHandle,
         native: Option<NativeDisplayId>,
@@ -14,7 +14,7 @@ use std::hash::{Hash, Hasher};
     Synthetic(u64),
 }
 
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[derive(PartialEq, Eq, PartialOrd, Ord, Hash)]
 enum DisplayIdKey<'a> {
     Native(NativeDisplayId),
@@ -22,7 +22,7 @@ enum DisplayIdKey<'a> {
     Synthetic(u64),
 }
 
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 impl DisplayIdInner {
     #[inline]
     fn identity_key(&self) -> DisplayIdKey<'_> {
@@ -36,7 +36,7 @@ impl DisplayIdInner {
     }
 }
 
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 impl PartialEq for DisplayIdInner {
     #[inline]
     fn eq(&self, other: &Self) -> bool {
@@ -44,7 +44,7 @@ impl PartialEq for DisplayIdInner {
     }
 }
 
-#[cfg(any(target_os = "ios", target_os = "android"))]
+#[cfg(any(target_os = "ios", target_os = "tvos", target_os = "android"))]
 impl PartialEq for DisplayIdInner {
     #[inline]
     fn eq(&self, other: &Self) -> bool {
@@ -62,7 +62,7 @@ impl PartialOrd for DisplayIdInner {
     }
 }
 
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 impl Ord for DisplayIdInner {
     #[inline]
     fn cmp(&self, other: &Self) -> Ordering {
@@ -70,7 +70,7 @@ impl Ord for DisplayIdInner {
     }
 }
 
-#[cfg(any(target_os = "ios", target_os = "android"))]
+#[cfg(any(target_os = "ios", target_os = "tvos", target_os = "android"))]
 impl Ord for DisplayIdInner {
     #[inline]
     fn cmp(&self, other: &Self) -> Ordering {
@@ -79,7 +79,7 @@ impl Ord for DisplayIdInner {
     }
 }
 
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 impl Hash for DisplayIdInner {
     #[inline]
     fn hash<H: Hasher>(&self, state: &mut H) {
@@ -87,7 +87,7 @@ impl Hash for DisplayIdInner {
     }
 }
 
-#[cfg(any(target_os = "ios", target_os = "android"))]
+#[cfg(any(target_os = "ios", target_os = "tvos", target_os = "android"))]
 impl Hash for DisplayIdInner {
     #[inline]
     fn hash<H: Hasher>(&self, state: &mut H) {
@@ -120,7 +120,7 @@ pub enum NativeDisplayId {
 
 impl NativeDisplayId {
     #[inline]
-    #[cfg_attr(any(target_os = "ios", target_os = "android"), allow(dead_code))]
+    #[cfg_attr(any(target_os = "ios", target_os = "tvos", target_os = "android"), allow(dead_code))]
     const fn raw_u64(self) -> u64 {
         match self {
             Self::MacOS(n) | Self::X11Crtc(n) | Self::X11Output(n) | Self::Wayland(n) => n as u64,
@@ -141,7 +141,7 @@ impl NativeDisplayId {
 /// Returns `true` when `a` and `b` represent the same live OS output, comparing their stable
 /// non-zero [`MonitorNativeId`](winit::monitor::MonitorNativeId) when present and falling back to
 /// full [`MonitorHandle`](winit::monitor::MonitorHandle) snapshot equality otherwise.
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[inline]
 #[doc(hidden)] pub fn same_monitor(
     a: &winit::monitor::MonitorHandle,
@@ -181,9 +181,9 @@ impl DisplayId {
     pub const fn raw(&self) -> Option<u64> {
         match &self.0 {
             DisplayIdInner::Synthetic(id) => Some(*id),
-            #[cfg(not(any(target_os = "ios", target_os = "android")))]
+            #[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
             DisplayIdInner::Monitor { native: Some(native), .. } => Some((*native).raw_u64()),
-            #[cfg(not(any(target_os = "ios", target_os = "android")))]
+            #[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
             DisplayIdInner::Monitor { native: None, .. } => None,
         }
     }
@@ -193,14 +193,14 @@ impl DisplayId {
     #[inline]
     pub const fn native_id(&self) -> Option<NativeDisplayId> {
         match &self.0 {
-            #[cfg(not(any(target_os = "ios", target_os = "android")))]
+            #[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
             DisplayIdInner::Monitor { native, .. } => *native,
             DisplayIdInner::Synthetic(_) => None,
         }
     }
 
     /// The live winit monitor handle, when this [`DisplayId`] came from an OS monitor.
-    #[cfg(not(any(target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
     #[inline]
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     #[doc(hidden)] pub fn monitor(&self) -> Option<&winit::monitor::MonitorHandle> {
@@ -213,7 +213,7 @@ impl DisplayId {
     /// Returns `true` when this [`DisplayId`] identifies the live `monitor`, matching by stable
     /// non-zero native ID when available so mode, position, scale, refresh-rate, or video-mode
     /// changes do not invalidate a stored ID. Synthetic IDs never match a live monitor.
-    #[cfg(not(any(target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
     #[inline]
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     #[doc(hidden)] pub fn matches_monitor(&self, monitor: &winit::monitor::MonitorHandle) -> bool {
@@ -241,11 +241,11 @@ impl DisplayId {
 
     /// The raw identifier when this [`DisplayId`] was constructed via [`DisplayId::from_raw`].
     #[inline]
-    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "android"), allow(dead_code))]
+    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"), allow(dead_code))]
     #[doc(hidden)] pub const fn synthetic_id(&self) -> Option<u64> {
         match &self.0 {
             DisplayIdInner::Synthetic(id) => Some(*id),
-            #[cfg(not(any(target_os = "ios", target_os = "android")))]
+            #[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
             DisplayIdInner::Monitor { .. } => None,
         }
     }
@@ -253,22 +253,22 @@ impl DisplayId {
     /// Numeric display ID for headless virtual-desktop matching (`VirtualDisplay::id`): matches
     /// either a synthetic ID or a live monitor's native ID.
     #[inline]
-    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "android", not(any(feature = "tooling", all(debug_assertions, feature = "json"), test, feature = "test-hooks"))), allow(dead_code))]
+    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android", not(any(feature = "tooling", all(debug_assertions, feature = "json"), test, feature = "test-hooks"))), allow(dead_code))]
     #[doc(hidden)] pub fn virtual_id(&self) -> Option<i64> {
         match &self.0 {
             DisplayIdInner::Synthetic(id) => i64::try_from(*id).ok(),
-            #[cfg(not(any(target_os = "ios", target_os = "android")))]
+            #[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
             DisplayIdInner::Monitor { native, .. } => (*native).map(NativeDisplayId::virtual_id),
         }
     }
 
-    #[cfg(not(any(target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
     #[doc(hidden)] pub fn from_monitor(monitor: winit::monitor::MonitorHandle, _wayland: bool) -> Self {
         #[cfg(target_os = "macos")]
         let native = { use winit::platform::macos::MonitorHandleExtMacOS; Some(NativeDisplayId::MacOS(monitor.native_id())) };
         #[cfg(target_os = "windows")]
         let native = { use winit::platform::windows::MonitorHandleExtWindows; Some(NativeDisplayId::Windows(monitor.hmonitor())) };
-        #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+        #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
         let native = Some(if _wayland {
             use winit::platform::wayland::MonitorHandleExtWayland;
             NativeDisplayId::Wayland(monitor.native_id())
@@ -277,9 +277,9 @@ impl DisplayId {
             NativeDisplayId::X11Crtc(monitor.native_id())
         });
         // Without the `x11` feature every Linux/BSD monitor is a Wayland output.
-        #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), not(feature = "x11")))]
+        #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), not(feature = "x11")))]
         let native = { use winit::platform::wayland::MonitorHandleExtWayland; Some(NativeDisplayId::Wayland(monitor.native_id())) };
-        #[cfg(any(target_os = "ios", target_os = "android", target_arch = "wasm32"))]
+        #[cfg(any(target_os = "ios", target_os = "tvos", target_os = "android", target_arch = "wasm32"))]
         let native = None;
         Self(DisplayIdInner::Monitor { handle: monitor, native })
     }

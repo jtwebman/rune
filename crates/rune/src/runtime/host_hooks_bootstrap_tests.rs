@@ -75,8 +75,8 @@ fn windows_host_hooks_bootstrap_uses_crt_xcu_not_init_array() {
     let macho = link_section_attrs(SRC, "__DATA,__mod_init_func");
     assert_eq!(macho.len(), 1, "expected exactly one Mach-O `__mod_init_func` bootstrap constructor");
     assert!(
-        macho[0].contains("target_os=\"macos\"") && macho[0].contains("target_os=\"ios\""),
-        "`__DATA,__mod_init_func` constructor must keep macOS and iOS: {}",
+        macho[0].contains("target_vendor=\"apple\""),
+        "`__DATA,__mod_init_func` constructor must keep every Apple system: {}",
         macho[0],
     );
     assert!(

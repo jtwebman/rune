@@ -5,7 +5,7 @@
     target_os = "windows",
     all(
         unix,
-        not(any(target_os = "macos", target_os = "ios", target_os = "android"))
+        not(any(target_vendor = "apple", target_os = "android"))
     ),
     test,
     feature = "test-hooks",
@@ -18,7 +18,7 @@ use std::path::PathBuf;
     target_os = "windows",
     all(
         unix,
-        not(any(target_os = "macos", target_os = "ios", target_os = "android"))
+        not(any(target_vendor = "apple", target_os = "android"))
     ),
     test,
     feature = "test-hooks",
@@ -28,7 +28,7 @@ pub(crate) use rune_el::open_path::{TrashError, TrashReply, make_trash_paths};
 
 #[cfg(all(
     unix,
-    not(any(target_os = "macos", target_os = "ios", target_os = "android"))
+    not(any(target_vendor = "apple", target_os = "android"))
 ))]
 #[doc(hidden)]
 pub mod freedesktop;
@@ -40,7 +40,7 @@ pub mod windows;
 
 #[cfg(all(
     unix,
-    not(any(target_os = "macos", target_os = "ios", target_os = "android"))
+    not(any(target_vendor = "apple", target_os = "android"))
 ))]
 pub(crate) use freedesktop::{dispatch_native, trash_paths_sync};
 #[cfg(target_os = "macos")]
@@ -53,7 +53,7 @@ pub(crate) use windows::{dispatch_native, trash_paths_sync};
     target_os = "windows",
     all(
         unix,
-        not(any(target_os = "macos", target_os = "ios", target_os = "android"))
+        not(any(target_vendor = "apple", target_os = "android"))
     ),
 )))]
 pub(crate) fn trash_paths_sync(_paths: Vec<PathBuf>) -> Result<(), TrashError> {
@@ -65,7 +65,7 @@ pub(crate) fn trash_paths_sync(_paths: Vec<PathBuf>) -> Result<(), TrashError> {
     target_os = "windows",
     all(
         unix,
-        not(any(target_os = "macos", target_os = "ios", target_os = "android"))
+        not(any(target_vendor = "apple", target_os = "android"))
     ),
 )))]
 pub(crate) fn dispatch_native(_paths: Vec<PathBuf>, reply: TrashReply) -> Result<(), TrashError> {
@@ -95,7 +95,7 @@ pub fn dispatch_trash_for_platform(
     target_os = "windows",
     all(
         unix,
-        not(any(target_os = "macos", target_os = "ios", target_os = "android"))
+        not(any(target_vendor = "apple", target_os = "android"))
     ),
     test,
     feature = "test-hooks",
@@ -125,7 +125,7 @@ pub fn run_batch(
 #[cfg(any(
     all(
         unix,
-        not(any(target_os = "macos", target_os = "ios", target_os = "android"))
+        not(any(target_vendor = "apple", target_os = "android"))
     ),
     test,
     feature = "test-hooks",

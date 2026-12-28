@@ -535,7 +535,7 @@ fn custom_digest_provider_matches_mismatches_and_fails_closed() {
 
 #[cfg(all(
     feature = "sha",
-    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
 ))]
 #[test]
 fn default_sha_digest_provider_matches_rune_sha() {
@@ -578,7 +578,7 @@ fn default_sha_digest_provider_matches_rune_sha() {
 
 #[cfg(all(
     feature = "ed25519-sign",
-    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
 ))]
 #[test]
 fn default_ed25519_verifier_preserved() {
@@ -603,7 +603,7 @@ fn default_ed25519_verifier_preserved() {
 
 #[cfg(all(
     feature = "in-app",
-    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
 ))]
 #[test]
 fn update_engine_and_apply_host_config_use_injected_providers() {
@@ -834,7 +834,7 @@ fn update_engine_and_apply_host_config_use_injected_providers() {
 
 #[cfg(all(
     any(feature = "delta", all(any(target_os = "linux", windows), feature = "in-app")),
-    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
 ))]
 #[test]
 fn file_hashing_and_supervisor_configs_use_custom_digest_provider() {

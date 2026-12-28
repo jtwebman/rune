@@ -8,7 +8,7 @@ use crate::window::DriverBridge;
 
 /// Maps `rt.hit_regions()` from logical view points into logical window points via
 /// [`RuntimeCore::to_window`], borrowing directly when empty or unzoomed (`zoom == 1.0`).
-#[cfg_attr(any(target_os = "ios", target_os = "android"), allow(dead_code))]
+#[cfg_attr(any(target_os = "ios", target_os = "tvos", target_os = "android"), allow(dead_code))]
 #[doc(hidden)] pub fn window_hit_regions(rt: &RuntimeCore) -> Cow<'_, [[f32; 4]]> {
     let regions = rt.hit_regions();
     if regions.is_empty() || rt.zoom() == 1.0 {
@@ -65,7 +65,7 @@ impl OverlayCore {
         });
         let active = self.presence.shown() && input != OverlayInput::None && over;
         let want = rt.cursor();
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         if let Some(Live { backing: Backing::Layer(layer), .. }) = self.surface.live_mut() {
             layer.set_cursor(if active { want } else { crate::el::Cursor::Default });
             return;
@@ -85,7 +85,7 @@ impl OverlayCore {
         if let Some(panel) = &self.panel { panel.set_cursor(active.then_some(want)); }
     }
 
-    #[cfg_attr(any(target_os = "ios", target_os = "android", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), not(feature = "x11"))), allow(dead_code))]
+    #[cfg_attr(any(target_os = "ios", target_os = "android", all(unix, not(any(target_vendor = "apple", target_os = "android")), not(feature = "x11"))), allow(dead_code))]
     #[doc(hidden)] pub fn observe_pointer(&mut self, app: &mut dyn OverlayApp, x: f32, y: f32) {
         if self.options.input.resolved(self.interactive) == OverlayInput::None {
             return;
@@ -118,7 +118,7 @@ impl OverlayCore {
             _ => None,
         };
         let wake = crate::sync::lock_unpoisoned(&self.shared.wake).clone();
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         if matches!(self.surface.live().map(|l| &l.backing), Some(Backing::Layer(_))) {
             let mut image = crate::overlay::runtime_hooks::shell_presenters::drag_out_capture_and_notify(&start.item, rt.clear_color(), start.rect, source);
             if let Some(img) = image.as_mut() {
@@ -187,7 +187,7 @@ impl OverlayCore {
             }
             return;
         }
-        #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+        #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
         let x11_gen = if self.x11_drag_window.is_some() {
             winit::platform::x11::WindowExtX11::x11_dnd_feedback_gen(window.as_ref())
         } else {
@@ -221,11 +221,11 @@ impl OverlayCore {
             queued = rt.drag_files_to(Some(at));
             if queued { crate::input::time::record_last(now); }
         }
-        #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+        #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
         let x11_gen_changed = self.x11_drag_window.is_some()
             && std::mem::replace(&mut self.files.x11_dnd_gen, x11_gen) != x11_gen
             && rt.dragging_files();
-        #[cfg(not(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11")))]
+        #[cfg(not(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11")))]
         let x11_gen_changed = false;
         if queued || x11_gen_changed {
             self.dirty = true;
@@ -491,7 +491,7 @@ impl OverlayCore {
 
     /// True when a Wayland layer-shell overlay has a promised drag awaiting feedback.
     #[doc(hidden)] pub fn has_pending_promised_drop_feedback(&self) -> bool {
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         if let Some(Live { backing: Backing::Layer(layer), .. }) = self.surface.live() {
             return layer.has_pending_promised_drop_feedback();
         }
@@ -505,7 +505,7 @@ impl OverlayCore {
         if let Some(window) = self.live_window() {
             self.drop_target.set_feedback(window, rt.drop_feedback());
         }
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         {
             self.sync_layer_drop_interest(rt);
             let publish =
@@ -546,7 +546,7 @@ impl OverlayCore {
     /// True when a layer surface's input region changed and waits for a commit.
     #[doc(hidden)] pub fn publish_regions(&mut self, rt: &RuntimeCore) -> bool {
         // An X11 window's input shape applies at once, with no commit to wait for.
-        #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+        #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
         if let Some(Live { backing: Backing::Xwayland(surface), .. }) = self.surface.live_mut() {
             let regions = window_hit_regions(rt);
             surface.regions(&regions);
@@ -555,16 +555,16 @@ impl OverlayCore {
         let Some(scale) = self.live_scale() else { return false };
         #[cfg(not(target_os = "windows"))]
         let _ = scale;
-        #[cfg(not(any(target_os = "ios", target_os = "android")))]
+        #[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
         let regions = window_hit_regions(rt);
         #[cfg(target_os = "macos")]
         if let Some(panel) = &self.panel { panel.set_regions(&regions); }
         #[cfg(target_os = "windows")]
         if let Some(native) = &self.native { native.set_regions(&regions, scale); }
         let Some(live) = self.surface.live() else { return false };
-        #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+        #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
         if self.options.input.resolved(self.interactive) == OverlayInput::Regions && let Some(x11) = &mut self.x11 { x11.regions(&regions, live.scale); }
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         match &live.backing {
             Backing::Layer(layer) => return layer.input_regions(&regions, self.interactive),
             Backing::Window(window) if super::toplevel::is_toplevel(window) => {
@@ -583,7 +583,7 @@ impl OverlayCore {
         let Some(input) = self.pending_input.take() else { return };
         self.options.input = input;
         let resolved = input.resolved(self.interactive);
-        #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+        #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
         let _ = resolved;
         #[cfg(target_os = "macos")]
         if let Some(panel) = &self.panel { panel.set_input(resolved); }
@@ -593,13 +593,13 @@ impl OverlayCore {
         if resolved == OverlayInput::None {
             self.clear_native_drop_target();
         }
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         {
-            #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+            #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
             if let Some(x11) = &mut self.x11 { x11.set_input(resolved); }
             match self.surface.live_mut() {
                 Some(Live { backing: Backing::Layer(layer), .. }) => layer.set_input(resolved),
-                #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+                #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
                 Some(Live { backing: Backing::Xwayland(surface), .. }) => surface.set_input(resolved),
                 Some(Live { backing: Backing::Window(window), .. }) if super::toplevel::is_toplevel(window) => {
                     let caps = super::toplevel::toplevel_capabilities(resolved);
@@ -616,7 +616,7 @@ impl OverlayCore {
             }
         }
         self.publish_regions(rt);
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         self.commit_live_layer_without_staged();
     }
 

@@ -329,7 +329,7 @@ fn visit_layout_exposes_stable_ids_scroll_offsets_and_privacy_flags() {
     assert!(item2.scrolled[1] > 0.0);
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[test]
 fn overlay_and_shared_window_wire_observability_hooks() {
     use std::sync::Mutex;

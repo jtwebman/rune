@@ -240,7 +240,7 @@ pub use perf_warn::launch::process_age;
 }
 
 #[cfg(all(
-    not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")),
+    not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")),
     any(
         feature = "tooling",
         feature = "devtools",
@@ -316,7 +316,7 @@ impl crate::app::headless_stepper::HdrEncoder for NoopHdrEncoder {
         #[cfg(all(target_arch = "wasm32", target_os = "unknown", not(any(test, feature = "test-hooks"))))]
         try_parse_process_split: || Ok((Args::defaults(), Vec::new())),
         #[cfg(all(
-            not(any(target_arch = "wasm32", target_os = "android", target_os = "ios")),
+            not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos")),
             any(feature = "tooling", all(debug_assertions, feature = "devtools"), test, feature = "test-hooks"),
         ))]
         run_headless_app: headless::run_headless_app,
@@ -357,12 +357,12 @@ impl crate::app::headless_stepper::HdrEncoder for NoopHdrEncoder {
 }
 
 #[cfg(all(
-    not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")),
+    not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")),
     any(debug_assertions, feature = "tooling", feature = "hot", feature = "devtools", test, feature = "test-hooks"),
 ))]
 #[doc(hidden)] pub mod window_hooks;
 #[cfg(all(
-    not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")),
+    not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")),
     any(debug_assertions, feature = "tooling", feature = "hot", feature = "devtools", test, feature = "test-hooks"),
 ))]
 #[doc(hidden)] pub use window_hooks::ensure_window_hooks;
@@ -584,7 +584,7 @@ mod lean_runtime_hooks {
         #[cfg(not(target_arch = "wasm32"))] budget_commit_start: || None,
         #[cfg(not(target_arch = "wasm32"))] budget_commit_end: |_, _, _| {},
         #[cfg(not(target_arch = "wasm32"))] process_age: || None,
-        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))] dev_tooling_enabled: || false,
+        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))] dev_tooling_enabled: || false,
         #[cfg(debug_assertions)] perf_warn_warm: || {},
         #[cfg(all(debug_assertions, not(target_arch = "wasm32")))] record_first_view: |_| {},
         #[cfg(debug_assertions)] live_text_ignored: |_, _| {},
@@ -633,7 +633,7 @@ mod lean_runtime_hooks {
 #[inline]
 #[doc(hidden)] pub fn ensure_runtime_hooks() {}
 #[cfg(all(
-    any(target_os = "android", target_os = "ios"),
+    any(target_os = "android", target_os = "ios", target_os = "tvos"),
     any(
         feature = "tooling",
         feature = "hot",
@@ -666,10 +666,10 @@ mod lean_runtime_hooks {
         #[doc(hidden)] pub fn try_new<S: 'static>(_: crate::WindowSpec<S>, _: Option<crate::WindowHandle>, _: &super::Args, _: bool, _: bool, _: f32) -> Result<Self, super::StartError> { Err(super::StartError::Window(super::WITHOUT_TOOLING.into())) }
         #[doc(hidden)] pub fn new_shared<S: 'static>(_: crate::SharedWindowSpec<S>, _: std::rc::Rc<crate::runtime::SharedState<S>>, _: crate::WindowHandle, _: &super::Args, _: bool, _: f32) -> Self { Self }
     }
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     #[doc(hidden)] pub struct DesktopOverlay;
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))] impl Member for DesktopOverlay {}
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))] impl DesktopOverlay {
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))] impl Member for DesktopOverlay {}
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))] impl DesktopOverlay {
         #[doc(hidden)] pub fn try_new(_: crate::overlay::OverlayHost, _: &super::Args, _: bool, _: f32) -> Result<Self, super::StartError> { Err(super::StartError::Window(super::WITHOUT_TOOLING.into())) }
     }
 }

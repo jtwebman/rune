@@ -195,7 +195,7 @@ fn present_rect_pixels(rects: &[[i32; 4]], size: (u32, u32)) -> u64 {
     total
 }
 
-#[cfg_attr(any(target_os = "ios", target_os = "android"), allow(dead_code))]
+#[cfg_attr(any(target_os = "ios", target_os = "tvos", target_os = "android"), allow(dead_code))]
 impl Damage {
     /// Resolves and caches the adapter-aware partial-damage integer percentage cap, keyed by
     /// `gpu.device_key()` so per-frame checks avoid `Adapter::get_info()` allocations, and

@@ -293,7 +293,7 @@ fn hot_original_only(f: &mut dyn FnMut()) {
         #[cfg(not(target_arch = "wasm32"))]
         process_age: super::perf_warn::launch::process_age,
         #[cfg(all(
-            not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")),
+            not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")),
             any(
                 feature = "tooling",
                 feature = "hot",
@@ -303,7 +303,7 @@ fn hot_original_only(f: &mut dyn FnMut()) {
         ))]
         dev_tooling_enabled: super::dev_tooling_enabled,
         #[cfg(all(
-            not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")),
+            not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")),
             not(any(
                 feature = "tooling",
                 feature = "hot",
@@ -368,7 +368,7 @@ fn hot_original_only(f: &mut dyn FnMut()) {
 }
 
 #[cfg(all(
-    any(target_os = "android", target_os = "ios"),
+    any(target_os = "android", target_os = "ios", target_os = "tvos"),
     any(
         feature = "tooling",
         feature = "hot",
@@ -533,7 +533,7 @@ fn hot_original_only(f: &mut dyn FnMut()) {
 }
 
 #[cfg(all(
-    any(target_os = "android", target_os = "ios"),
+    any(target_os = "android", target_os = "ios", target_os = "tvos"),
     any(
         feature = "tooling",
         feature = "hot",

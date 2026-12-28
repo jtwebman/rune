@@ -137,7 +137,7 @@ impl WmStateAtoms {
     )
 }
 
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
 mod native {
     use winit::platform::x11::{WindowExtX11, x11_work_area_raw};
 
@@ -215,5 +215,5 @@ mod native {
     }
 }
 
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
 #[doc(hidden)] pub use native::{read, work_area};

@@ -111,7 +111,7 @@ pub use handlers::{
     TxHandler, ValueHandler, VisibleRowsDetailHandler, VisibleRowsHandler, WheelHandler,
 };
 #[doc(hidden)] pub use handlers::{A11yActionFn, A11yTextActionFn, ActionFn, AnimCompleteFn, AnyPressFn, BackGestureFn, DragEndFn, DragFn, DragOutFn, InputKeyFn, MagicTapFn, PointerFn, PointerMotionFn, PointerTelemetry, PressFn, SelectionMenuBuildFn, SelectionMenuPickFn, SetValueFn, StepFn, StepLimitFn, SystemContextMenuActionFn, SystemContextMenuBuildFn, WindowDrag, merge_chain_flags, take_chain_flags};
-#[cfg(any(any(test, feature = "test-helpers"), target_os = "ios"))]
+#[cfg(any(any(test, feature = "test-helpers"), target_os = "ios", target_os = "tvos"))]
 #[doc(hidden)] pub use handlers::altitude_azimuth_to_tilt;
 #[cfg(any(any(test, feature = "test-helpers"), target_os = "android"))]
 #[doc(hidden)] pub use handlers::android_tilt_orientation_to_tilt;

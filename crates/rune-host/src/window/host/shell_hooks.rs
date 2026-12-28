@@ -30,13 +30,13 @@ use std::cell::Cell;
 #[cfg(any(
     target_os = "macos",
     target_os = "windows",
-    all(unix, not(any(target_os = "ios", target_os = "android")))
+    all(unix, not(any(target_os = "ios", target_os = "tvos", target_os = "android")))
 ))]
 use std::cell::OnceCell;
 #[cfg(any(
     target_os = "macos",
     target_os = "windows",
-    all(unix, not(any(target_os = "ios", target_os = "android")))
+    all(unix, not(any(target_os = "ios", target_os = "tvos", target_os = "android")))
 ))]
 use std::rc::Rc;
 use std::path::PathBuf;
@@ -45,7 +45,7 @@ use std::sync::{Arc, OnceLock};
 #[cfg(any(
     target_os = "macos",
     target_os = "windows",
-    all(unix, not(any(target_os = "ios", target_os = "android")))
+    all(unix, not(any(target_os = "ios", target_os = "tvos", target_os = "android")))
 ))]
 use rune_el::runtime_pods::native_view::{PlatformFocusEvent, ResponderCommand};
 #[cfg(any(
@@ -61,7 +61,7 @@ use rune_win32::Win32::Foundation::HWND;
 use winit::event_loop::EventLoopProxy;
 #[cfg(all(
     unix,
-    not(any(target_os = "macos", target_os = "ios", target_os = "android"))
+    not(any(target_vendor = "apple", target_os = "android"))
 ))]
 use winit::event_loop::OwnedDisplayHandle;
 
@@ -228,7 +228,7 @@ fn with_thunk<T>(present: impl FnOnce(), run: impl FnOnce(&mut dyn FnMut()) -> T
 #[cfg(any(
     target_os = "macos",
     target_os = "windows",
-    all(unix, not(any(target_os = "ios", target_os = "android")))
+    all(unix, not(any(target_os = "ios", target_os = "tvos", target_os = "android")))
 ))]
 macro_rules! impl_once_cell_native_views_base {
     () => {
@@ -508,7 +508,7 @@ impl WindowsNativeViews {
 /// Type-erased Linux/Unix native-view coordinator backed by
 /// `crate::native_view::linux::NativeViews`.
 #[rustfmt::skip]
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
 #[doc(hidden)] pub trait NativeViewsHost {
     fn set_owned_display(&mut self, display: OwnedDisplayHandle);
     fn set_wake(&self, wake: Rc<dyn Fn()>);
@@ -528,7 +528,7 @@ impl WindowsNativeViews {
 /// Owned slot holding the lazily-constructed Linux/Unix native-view coordinator for a window.
 #[cfg(all(
     unix,
-    not(any(target_os = "macos", target_os = "ios", target_os = "android"))
+    not(any(target_vendor = "apple", target_os = "android"))
 ))]
 #[derive(Default)]
 #[doc(hidden)] pub struct LinuxNativeViews {
@@ -536,7 +536,7 @@ impl WindowsNativeViews {
 }
 
 #[rustfmt::skip]
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
 impl LinuxNativeViews {
     #[inline] fn init_host(&self) -> Option<Box<dyn NativeViewsHost>> { get().map(|h| (h.new_native_views)()) }
     impl_once_cell_native_views_base!(with_mut);
@@ -721,7 +721,7 @@ impl Drop for DesktopPointerRunningGuard {
     #[doc(hidden)] pub new_native_views: fn() -> Box<dyn NativeViewsHost>,
     #[cfg(all(
         unix,
-        not(any(target_os = "macos", target_os = "ios", target_os = "android"))
+        not(any(target_vendor = "apple", target_os = "android"))
     ))]
     #[doc(hidden)] pub new_native_views: fn() -> Box<dyn NativeViewsHost>,
     #[doc(hidden)] pub native_view_present_draws: fn(&RuntimeCore) -> (&[NativeViewDraw], f32),

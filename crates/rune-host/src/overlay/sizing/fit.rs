@@ -3,7 +3,7 @@ use crate::OverlayPlacement;
 use super::{DEFAULT_MAX_PHYS_DIM, layout_limits, resolve_content_size, size_changed};
 #[cfg(target_os = "windows")]
 use super::target_area_px_with_policy;
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 use super::{WaylandContentResize, plan_wayland_content_resize};
 
 impl crate::overlay::OverlayCore {
@@ -199,7 +199,7 @@ impl crate::overlay::OverlayCore {
     #[doc(hidden)] pub fn apply_content_resize_gpu(
         &mut self,
         app: &mut dyn crate::overlay::OverlayApp,
-        #[cfg_attr(any(target_os = "ios", target_os = "android"), allow(unused_variables))]
+        #[cfg_attr(any(target_os = "ios", target_os = "tvos", target_os = "android"), allow(unused_variables))]
         event_loop: Option<&winit::event_loop::ActiveEventLoop>,
         next: (f32, f32),
     ) -> bool {
@@ -209,7 +209,7 @@ impl crate::overlay::OverlayCore {
         let scale = live.scale;
         match &mut live.backing {
             crate::overlay::Backing::Window(window) => {
-                #[cfg_attr(any(target_os = "ios", target_os = "android"), allow(unused_variables))]
+                #[cfg_attr(any(target_os = "ios", target_os = "tvos", target_os = "android"), allow(unused_variables))]
                 let window = window.clone();
                 #[cfg(target_os = "macos")]
                 if let Some(panel) = &self.panel {
@@ -254,21 +254,21 @@ impl crate::overlay::OverlayCore {
                     }
                     if let Some(native) = &self.native { native.update_geometry(); }
                 }
-                #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+                #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
                 {
                     let _size = window.request_inner_size(winit::dpi::LogicalSize::new(next.0 as f64, next.1 as f64));
                     if let Some(el) = event_loop && self.position_owner.is_managed() {
                         self.place_window(app.rt_mut(), el, &window);
                     } else {
                         self.sync_origin(app.rt_mut(), &window);
-                        #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+                        #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
                         if let Some(x11) = &self.x11 { x11.update_geometry(); }
                     }
                 }
             }
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
             crate::overlay::Backing::Layer(_) => return false,
-            #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+            #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
             crate::overlay::Backing::Xwayland(_) => {
                 self.place_xwayland(app, event_loop);
                 return self.surface.live().is_some();
@@ -286,7 +286,7 @@ impl crate::overlay::OverlayCore {
     /// Wayland layer-shell: sends only the size-configure request (keeping margins and scale
     /// staged for the post-configure buffer) without mutating `self.at.size`, and enters
     /// `PendingConfigure` so the previous frame stays on screen until `configure` arrives.
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     #[doc(hidden)] pub fn wayland_request_content_resize(&mut self, next: (f32, f32)) -> WaylandContentResize {
         let Some(crate::overlay::Backing::Layer(layer)) = self.surface.live().map(|l| &l.backing) else {
             return WaylandContentResize::NotLayer;

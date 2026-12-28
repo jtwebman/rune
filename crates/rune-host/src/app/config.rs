@@ -93,7 +93,7 @@ impl<S: 'static> crate::App<S> {
     #[inline]
     pub fn in_window_popup_menus(mut self, enabled: bool) -> Self {
         self.runtime.in_window_popup_menus = enabled;
-        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
         inherit_overlays_in_window_popup_menus(&mut self.overlays, enabled);
         self
     }
@@ -177,7 +177,7 @@ impl<S: 'static> crate::App<S> {
     #[inline]
     pub fn wheel_glide(mut self, on: bool) -> Self {
         self.runtime.wheel_glide = on;
-        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
         inherit_overlays_wheel_glide(&mut self.overlays, on);
         self
     }
@@ -207,7 +207,7 @@ impl<S: 'static> crate::App<S> {
     #[inline]
     pub fn trackpad_momentum(mut self, on: bool) -> Self {
         self.runtime.trackpad_momentum = Some(on);
-        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
         inherit_overlays_trackpad_momentum(&mut self.overlays, on);
         self
     }
@@ -257,7 +257,7 @@ impl<S: 'static> crate::App<S> {
     #[inline]
     pub fn wheel_curve(mut self, curve: crate::WheelCurve) -> Self {
         self.runtime.wheel_curve = curve;
-        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
         inherit_overlays_wheel_curve(&mut self.overlays, curve);
         self
     }
@@ -284,7 +284,7 @@ impl<S: 'static> crate::App<S> {
     pub fn wheel_line(mut self, points: f32) -> Self {
         let points = normalize_wheel_line(points);
         self.runtime.wheel_line = points;
-        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
         inherit_overlays_wheel_line(&mut self.overlays, points);
         self
     }
@@ -408,7 +408,7 @@ impl<S: 'static> crate::App<S> {
     }
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[inline(never)]
 fn inherit_overlays_in_window_popup_menus(
     overlays: &mut [Box<dyn crate::overlay::PendingOverlay>],
@@ -419,7 +419,7 @@ fn inherit_overlays_in_window_popup_menus(
     }
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[inline(never)]
 fn inherit_overlays_wheel_glide(overlays: &mut [Box<dyn crate::overlay::PendingOverlay>], on: bool) {
     for overlay in overlays {
@@ -427,7 +427,7 @@ fn inherit_overlays_wheel_glide(overlays: &mut [Box<dyn crate::overlay::PendingO
     }
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[inline(never)]
 fn inherit_overlays_trackpad_momentum(
     overlays: &mut [Box<dyn crate::overlay::PendingOverlay>],
@@ -438,7 +438,7 @@ fn inherit_overlays_trackpad_momentum(
     }
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[inline(never)]
 fn inherit_overlays_wheel_curve(
     overlays: &mut [Box<dyn crate::overlay::PendingOverlay>],
@@ -449,7 +449,7 @@ fn inherit_overlays_wheel_curve(
     }
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[inline(never)]
 fn inherit_overlays_wheel_line(
     overlays: &mut [Box<dyn crate::overlay::PendingOverlay>],

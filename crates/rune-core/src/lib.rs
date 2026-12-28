@@ -70,7 +70,7 @@ pub mod hour_cycle;
 #[doc(hidden)]
 pub mod input_scope;
 pub mod input_source;
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 #[doc(hidden)]
 pub mod ios_audio_session;
 pub mod key_code;

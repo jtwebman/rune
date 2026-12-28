@@ -6,7 +6,7 @@ use crate::time::Instant;
 
 pub use rune_core::input_scope::time::last_input;
 #[doc(hidden)] pub use rune_core::input_scope::time::{current, scope};
-#[cfg_attr(any(target_os = "ios", target_os = "android"), allow(unused_imports))]
+#[cfg_attr(any(target_os = "ios", target_os = "tvos", target_os = "android"), allow(unused_imports))]
 #[doc(hidden)] pub use rune_core::input_scope::time::{Scope, arrived_now, record_last};
 
 /// Whether a browser `dom_event` `kind` is live user input that stamps `Tx::input_time` and
@@ -22,7 +22,7 @@ pub use rune_core::input_scope::time::last_input;
 }
 
 /// The input events whose handlers see an arrival time.
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Kind {
     Key,
@@ -35,7 +35,7 @@ enum Kind {
     Files,
 }
 
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 impl Kind {
     fn of(event: &winit::event::WindowEvent) -> Option<Self> {
         use winit::event::WindowEvent as E;
@@ -55,7 +55,7 @@ impl Kind {
 
 /// A scope for dispatching `event` when it is input, holding when it arrived: on macOS the
 /// timestamp of the `NSEvent` AppKit is dispatching, when it is that kind of event; else now.
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub fn arrived(event: &winit::event::WindowEvent) -> Option<Scope> {
     let kind = Kind::of(event)?;
     if let Some(given) = person_input(event) {
@@ -70,7 +70,7 @@ impl Kind {
 /// pressed, a wheel turned, a touch begun, a gesture or a file dropped. A window that shows under
 /// the pointer gets moves, and modifier syncs as it takes focus, without anyone acting: those
 /// don't count, nor do synthetic key presses or a file dragged over.
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub fn person_input(event: &winit::event::WindowEvent) -> Option<&'static str> {
     use winit::event::{ElementState, TouchPhase, WindowEvent as E};
     Some(match event {
@@ -124,7 +124,7 @@ fn native(kind: Kind) -> Option<Instant> {
     matches.then(|| since_boot(crate::time::now(), NSProcessInfo::process_info().system_uptime(), timestamp))
 }
 
-#[cfg(not(any(target_os = "macos", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_vendor = "apple", target_os = "android")))]
 fn native(_: Kind) -> Option<Instant> { None }
 
 /// The `Instant` of an `NSEvent` timestamp, in seconds since boot like `uptime`, the system

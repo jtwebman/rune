@@ -305,7 +305,7 @@ impl Host {
             None
         };
         let scale_changed = (scale - app.rt().window_scale()).abs() > f32::EPSILON;
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         if !self.wayland && !scale_changed && chrome::sync_wm_state_core(app.rt_mut(), l) {
             if l.native.own_frame {
                 chrome::sync_chrome_without_wm_query(app.rt_mut(), l, chrome, titlebar);
@@ -382,9 +382,9 @@ impl Host {
         let (chrome, titlebar) = (self.chrome, self.titlebar);
         sync_chrome_core(app.rt_mut(), l, chrome, titlebar);
         let recorded_minimized = if self.life.shown() {
-            #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+            #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
             let known_inner = (!self.wayland).then_some(size);
-            #[cfg(not(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11")))]
+            #[cfg(not(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11")))]
             let known_inner = None;
             let live = l.live_state_with_inner(self.wayland, known_inner);
             let live_minimized = live.minimized;
@@ -436,7 +436,7 @@ impl Host {
         let restored = !was_live && app.rt().live_visible();
         if restored {
             l.damage.reset();
-            #[cfg(any(target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+            #[cfg(any(target_os = "windows", all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
             l.arm_frame_cap_urgent();
             app.rt_mut().settle_reveal();
         }
@@ -447,7 +447,7 @@ impl Host {
                 l.native.look = crate::window::win32::look::Look::Due;
             }
             self.secure_input.set(false);
-            #[cfg(any(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"), target_os = "windows"))]
+            #[cfg(any(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"), target_os = "windows"))]
             l.clear_pending_surface_resize();
             l.stop_pacing();
             l.presented = None;
@@ -530,7 +530,7 @@ impl Host {
                 l.request_redraw();
                 let _ = crate::window::frame_hold::step(&mut self.frame_hold, crate::window::FrameHoldEvent::Reset);
             }
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
             if self.wayland && self.options.transparent {
                 self.sync_window_backdrop(false);
             }
@@ -565,7 +565,7 @@ impl Host {
             l.request_redraw();
         }
         let _ = crate::window::frame_hold::step(&mut self.frame_hold, crate::window::FrameHoldEvent::Reset);
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         if self.wayland && self.options.transparent {
             self.sync_window_backdrop(false);
         }
@@ -652,7 +652,7 @@ impl Host {
                 }
                 #[cfg(not(target_os = "macos"))]
                 {
-                    #[cfg(any(target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "android"))))]
+                    #[cfg(any(target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
                     l.arm_frame_cap_urgent();
                     l.request_redraw();
                     let _ = crate::window::frame_hold::step(&mut self.frame_hold, crate::window::FrameHoldEvent::Reset);
@@ -661,7 +661,7 @@ impl Host {
                 l.request_redraw();
                 let _ = crate::window::frame_hold::step(&mut self.frame_hold, crate::window::FrameHoldEvent::Reset);
             }
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
             if self.wayland && self.options.transparent {
                 self.sync_window_backdrop(false);
             }

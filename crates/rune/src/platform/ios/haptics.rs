@@ -5,7 +5,7 @@
 //! verify every [`Haptic`] variant, raw UIKit enum constant, generator slot, and drain-once
 //! visibility gating without an iOS device or simulator.
 
-#![cfg_attr(target_os = "ios", allow(unsafe_code))]
+#![cfg_attr(any(target_os = "ios", target_os = "tvos"), allow(unsafe_code))]
 
 use crate::{Haptic, HapticOutcome, ImpactStrength};
 
@@ -95,7 +95,7 @@ pub(crate) fn flush_with(
     }
 }
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 mod uikit {
     use std::ptr;
 
@@ -257,5 +257,5 @@ mod uikit {
     }
 }
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 pub(super) use uikit::HapticEngine;

@@ -6,16 +6,16 @@
 use std::cell::RefCell;
 #[cfg(any(target_os = "windows", all(target_os = "linux", feature = "x11")))]
 use std::sync::Mutex;
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 use std::sync::{Arc, Weak};
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 use winit::platform::wayland::{ActiveEventLoopExtWayland, WindowExtWayland};
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 use winit::event_loop::ActiveEventLoop;
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 use winit::monitor::MonitorHandle;
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 use winit::window::Window;
 
 use crate::windows::Display;
@@ -26,12 +26,12 @@ use crate::windows::Display;
 #[doc(hidden)] pub mod watch;
 pub use watch::DisplayEvent;
 #[doc(hidden)] pub use watch::{DisplayGeometrySnapshot, diff_displays_with_geometry};
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub use watch::{ActiveSpaceWatch, DisplayWatch};
 
 rune_core::tls::thread_local! {
     /// The native windows made on this thread, to read monitors from.
-    #[cfg(not(any(target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
     static WINDOWS: RefCell<Vec<Weak<Window>>> = const { RefCell::new(Vec::new()) };
     /// The displays last read, for calls while no window is open.
     static LAST: RefCell<Vec<Display>> = const { RefCell::new(Vec::new()) };
@@ -94,14 +94,14 @@ fn reset_primary_metrics() {
 /// Forgets the previous run's windows and displays, at the start of a run.
 #[cfg_attr(any(target_arch = "wasm32", not(any(feature = "tooling", all(debug_assertions, feature = "json")))), allow(dead_code))]
 #[doc(hidden)] pub fn reset() {
-    #[cfg(not(any(target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
     WINDOWS.with(|windows| windows.borrow_mut().clear());
     LAST.with(|last| last.borrow_mut().clear());
     reset_primary_metrics();
 }
 
 /// Lets `displays()` read monitors from `window` while it is open.
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub fn track(window: &Arc<Window>) {
     WINDOWS.with(|windows| {
         let mut windows = windows.borrow_mut();
@@ -162,7 +162,7 @@ impl Drop for DisplaysGuard {
 /// last read: the factory's list, or the headless run's virtual desktop. On another thread it
 /// is empty.
 pub fn displays() -> Vec<Display> {
-    #[cfg(not(any(target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
     {
         let window = WINDOWS.with(|windows| windows.borrow().iter().find_map(Weak::upgrade));
         match window {
@@ -170,7 +170,7 @@ pub fn displays() -> Vec<Display> {
             None => LAST.with(|last| last.borrow().clone()),
         }
     }
-    #[cfg(any(target_os = "ios", target_os = "android"))]
+    #[cfg(any(target_os = "ios", target_os = "tvos", target_os = "android"))]
     {
         LAST.with(|last| last.borrow().clone())
     }
@@ -270,16 +270,16 @@ fn platform_primary_display_scale() -> Option<f32> {
 }
 
 /// What monitors are read from: the event loop at launch, a window afterwards.
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub trait Monitors {
     fn monitors(&self) -> Vec<MonitorHandle>;
     fn primary(&self) -> Option<MonitorHandle>;
     fn wayland(&self) -> bool;
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     fn wayland_display_addr(&self) -> Option<usize>;
 }
 
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 impl Monitors for ActiveEventLoop {
     fn monitors(&self) -> Vec<MonitorHandle> { self.available_monitors().collect() }
     fn primary(&self) -> Option<MonitorHandle> { self.primary_monitor() }
@@ -289,30 +289,30 @@ impl Monitors for ActiveEventLoop {
         #[cfg(target_arch = "wasm32")]
         { false }
     }
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     fn wayland_display_addr(&self) -> Option<usize> {
         self.wayland_display_ptr().map(|p| p.as_ptr() as usize)
     }
 }
 
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 impl Monitors for Window {
     fn monitors(&self) -> Vec<MonitorHandle> { self.available_monitors().collect() }
     fn primary(&self) -> Option<MonitorHandle> { self.primary_monitor() }
     fn wayland(&self) -> bool {
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         { self.is_wayland() }
-        #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+        #[cfg(not(all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
         { false }
     }
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     fn wayland_display_addr(&self) -> Option<usize> {
         self.wayland_display_ptr().map(|p| p.as_ptr() as usize)
     }
 }
 
 /// Reads the displays from `source` and keeps them as the last read.
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub fn collect(source: &impl Monitors) -> Vec<Display> {
     let displays = read(source);
     remember(&displays);
@@ -322,7 +322,7 @@ impl Monitors for Window {
 /// Resolves a monitor's `(position, size, scale)` using Wayland `wl_output` / `zxdg_output_v1`
 /// metadata when `native_id` is [`NativeDisplayId::Wayland`](crate::NativeDisplayId::Wayland),
 /// and returns `fallback` unchanged on other backends.
-#[cfg(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+#[cfg(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
 #[doc(hidden)] pub fn resolve_monitor_geometry(
     native_id: Option<crate::NativeDisplayId>,
     fallback: ((i32, i32), (u32, u32), f64),
@@ -344,12 +344,12 @@ impl Monitors for Window {
     }
 }
 
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 fn display_from_monitor_id(
     monitor: MonitorHandle,
     id: crate::DisplayId,
     primary: Option<&MonitorHandle>,
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     wayland_raw: Option<&crate::platform::wayland::output::RawOutput>,
 ) -> Display {
     let fallback = (
@@ -357,9 +357,9 @@ fn display_from_monitor_id(
         (monitor.size().width, monitor.size().height),
         monitor.scale_factor(),
     );
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     let (position, size, scale) = resolve_monitor_geometry(id.native_id(), fallback, wayland_raw);
-    #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+    #[cfg(not(all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
     let (position, size, scale) = fallback;
     Display {
         id: Some(id),
@@ -376,18 +376,18 @@ fn display_from_monitor_id(
 ///
 /// Returns `None` when the window is not on any monitor yet (for example on Wayland before the
 /// compositor maps the surface onto an output, or on web).
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub fn for_window(window: &Window) -> Option<Display> {
     let monitor = window.current_monitor()?;
     let wayland = window.wayland();
     let id = crate::DisplayId::from_monitor(monitor.clone(), wayland);
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     let wayland_outputs = wayland
         .then(|| window.wayland_display_addr())
         .flatten()
         .map(crate::platform::wayland::output::query)
         .unwrap_or_default();
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     let wayland_raw = match id.native_id() {
         Some(crate::NativeDisplayId::Wayland(output_id)) => wayland_outputs.get(&output_id),
         _ => None,
@@ -397,13 +397,13 @@ fn display_from_monitor_id(
         monitor,
         id,
         primary.as_ref(),
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         wayland_raw,
     ))
 }
 
 /// Reads the displays from `source` using `watch`'s live Wayland output metadata.
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 #[doc(hidden)] pub fn read_from_wayland_watch(
     source: &impl Monitors,
     watch: &crate::platform::wayland::output::OutputWatch,
@@ -428,10 +428,10 @@ fn display_from_monitor_id(
         .collect()
 }
 
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)] pub fn read(source: &impl Monitors) -> Vec<Display> {
     let wayland = source.wayland();
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     let wayland_outputs = wayland
         .then(|| source.wayland_display_addr())
         .flatten()
@@ -443,7 +443,7 @@ fn display_from_monitor_id(
         .into_iter()
         .map(|m| {
             let id = crate::DisplayId::from_monitor(m.clone(), wayland);
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
             let wayland_raw = match id.native_id() {
                 Some(crate::NativeDisplayId::Wayland(output_id)) => wayland_outputs.get(&output_id),
                 _ => None,
@@ -452,7 +452,7 @@ fn display_from_monitor_id(
                 m,
                 id,
                 primary.as_ref(),
-                #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+                #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
                 wayland_raw,
             )
         })

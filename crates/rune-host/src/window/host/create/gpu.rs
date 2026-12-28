@@ -195,7 +195,7 @@ impl Host {
         let params = SurfaceParams { srgb_blend, frame_callback_paced, wide_color, wide_color_blend, wide_color_depth, vsync, present_mode, retain_large_damage, frame_latency, prewarm_effects, prewarm_shaders: &prewarm_shaders };
         let setup_surface = |gpu: &Gpu, surface: &rune_gpu::Surface<'_>, prewarmed: Option<Renderer>| -> Result<_, SurfaceSetupError> {
             let initial = drawable_size(None, (phys.width, phys.height), max_surface_dim(Some(gpu)));
-            #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+            #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
             let mut wl_color = None;
             let (config, launch_drawables) = configure_surface(
                 gpu, surface, initial, &params, "the GPU adapter can't present to this window",
@@ -203,7 +203,7 @@ impl Host {
                     #[cfg(target_os = "macos")]
                     let launch_drawables = LaunchDrawables::cap(config);
                     set_window_alpha(config, gpu, transparent, client_frame, translucent);
-                    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+                    #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
                     { wl_color = crate::window::surface::wayland_color::prepare_surface_color(&window, surface, &gpu.adapter, config); }
                     #[cfg(target_os = "macos")]
                     return Ok(launch_drawables);
@@ -213,7 +213,7 @@ impl Host {
                 || "the window's GPU surface refused its configuration".to_owned(),
             )?;
             let renderer = build_renderer(gpu, &config, prewarmed, &params, true)?;
-            #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+            #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
             crate::window::surface::wayland_color::finish_surface_color(&window, wl_color);
             Ok((config, launch_drawables, renderer))
         };

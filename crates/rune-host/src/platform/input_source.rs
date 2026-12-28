@@ -7,8 +7,7 @@ mod macos;
 #[cfg(all(
     unix,
     not(any(
-        target_os = "macos",
-        target_os = "ios",
+        target_vendor = "apple",
         target_os = "android",
         target_os = "redox"
     ))
@@ -136,8 +135,7 @@ pub(crate) fn classify_ibus(engine_name: &str, language: Option<&str>) -> Option
         all(
             unix,
             not(any(
-                target_os = "macos",
-                target_os = "ios",
+                target_vendor = "apple",
                 target_os = "android",
                 target_os = "redox"
             ))
@@ -173,7 +171,7 @@ pub(crate) fn mark_dirty_in_turn() {
     unix::request_dbus_refresh();
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[derive(Default)]
 #[allow(dead_code)] // Variants own RAII platform monitors for their Drop impls.
 enum PlatformInputSourceWatch {
@@ -186,8 +184,7 @@ enum PlatformInputSourceWatch {
     #[cfg(all(
         unix,
         not(any(
-            target_os = "macos",
-            target_os = "ios",
+            target_vendor = "apple",
             target_os = "android",
             target_os = "redox"
         ))
@@ -201,7 +198,7 @@ enum PlatformInputSourceWatch {
 /// view that reads `Cx::input_source`, caches the latest observed snapshot with a monotonic
 /// generation for newly opened hosts, and tears down cleanly when no live host watches it or when
 /// the event loop exits.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[derive(Default)]
 #[doc(hidden)] pub struct InputSourceWatch {
     started: bool,
@@ -210,7 +207,7 @@ enum PlatformInputSourceWatch {
     platform: PlatformInputSourceWatch,
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 impl InputSourceWatch {
     /// Returns the most recent OS-reported `(&InputSource, watch_gen)` snapshot, or `None` before
     /// the monitor starts or after [`Self::shutdown`].
@@ -269,8 +266,7 @@ impl InputSourceWatch {
             #[cfg(all(
                 unix,
                 not(any(
-                    target_os = "macos",
-                    target_os = "ios",
+                    target_vendor = "apple",
                     target_os = "android",
                     target_os = "redox"
                 ))
@@ -292,8 +288,7 @@ impl InputSourceWatch {
             #[cfg(all(
                 unix,
                 not(any(
-                    target_os = "macos",
-                    target_os = "ios",
+                    target_vendor = "apple",
                     target_os = "android",
                     target_os = "redox"
                 ))
@@ -325,8 +320,7 @@ impl InputSourceWatch {
         #[cfg(all(
             unix,
             not(any(
-                target_os = "macos",
-                target_os = "ios",
+                target_vendor = "apple",
                 target_os = "android",
                 target_os = "redox"
             ))

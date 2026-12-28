@@ -98,7 +98,7 @@ fn probe_media_accepts_all_media_source_conversions() {
 
 #[cfg(not(any(
     all(target_os = "macos", feature = "macos-media"),
-    all(target_os = "ios", feature = "ios-media"),
+    all(any(target_os = "ios", target_os = "tvos"), feature = "ios-media"),
     all(target_os = "windows", feature = "windows-media"),
     target_os = "android"
 )))]
@@ -116,10 +116,10 @@ fn unsupported_platform_returns_clean_error() {
     assert!(!req_err.contains("super-secret-token"));
 }
 
-#[cfg(any(all(target_os = "macos", feature = "macos-media"), all(target_os = "ios", feature = "ios-media"), all(target_os = "windows", feature = "windows-media")))]
+#[cfg(any(all(target_os = "macos", feature = "macos-media"), all(any(target_os = "ios", target_os = "tvos"), feature = "ios-media"), all(target_os = "windows", feature = "windows-media")))]
 struct TempFile(PathBuf);
 
-#[cfg(any(all(target_os = "macos", feature = "macos-media"), all(target_os = "ios", feature = "ios-media"), all(target_os = "windows", feature = "windows-media")))]
+#[cfg(any(all(target_os = "macos", feature = "macos-media"), all(any(target_os = "ios", target_os = "tvos"), feature = "ios-media"), all(target_os = "windows", feature = "windows-media")))]
 impl TempFile {
     fn new(ext: &str, bytes: &[u8]) -> Self {
         static COUNTER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
@@ -134,7 +134,7 @@ impl TempFile {
     }
 }
 
-#[cfg(any(all(target_os = "macos", feature = "macos-media"), all(target_os = "ios", feature = "ios-media"), all(target_os = "windows", feature = "windows-media")))]
+#[cfg(any(all(target_os = "macos", feature = "macos-media"), all(any(target_os = "ios", target_os = "tvos"), feature = "ios-media"), all(target_os = "windows", feature = "windows-media")))]
 impl Drop for TempFile {
     fn drop(&mut self) {
         std::fs::remove_file(&self.0).ok();
@@ -142,7 +142,7 @@ impl Drop for TempFile {
 }
 
 /// Builds a valid uncompressed 16-bit PCM mono `RIFF`/`WAVE` buffer of `frames` silent samples.
-#[cfg(any(all(target_os = "macos", feature = "macos-media"), all(target_os = "ios", feature = "ios-media"), all(target_os = "windows", feature = "windows-media")))]
+#[cfg(any(all(target_os = "macos", feature = "macos-media"), all(any(target_os = "ios", target_os = "tvos"), feature = "ios-media"), all(target_os = "windows", feature = "windows-media")))]
 fn synthetic_pcm_wav(sample_rate: u32, frames: u32) -> Vec<u8> {
     let channels: u16 = 1;
     let bits_per_sample: u16 = 16;
@@ -169,7 +169,7 @@ fn synthetic_pcm_wav(sample_rate: u32, frames: u32) -> Vec<u8> {
     out
 }
 
-#[cfg(any(all(target_os = "macos", feature = "macos-media"), all(target_os = "ios", feature = "ios-media")))]
+#[cfg(any(all(target_os = "macos", feature = "macos-media"), all(any(target_os = "ios", target_os = "tvos"), feature = "ios-media")))]
 #[test]
 fn macos_unsupported_extensions_fail_immediately() {
     for source in [
@@ -185,12 +185,12 @@ fn macos_unsupported_extensions_fail_immediately() {
         "https://example.com/media/clip.webm?v=1#t=2",
     ] {
         let err = probe_media(source).unwrap_err();
-        let expected = if cfg!(target_os = "ios") { "isn't supported on iOS" } else { "isn't supported on macOS" };
+        let expected = if cfg!(any(target_os = "ios", target_os = "tvos")) { "isn't supported on iOS" } else { "isn't supported on macOS" };
         assert!(err.contains(expected), "{source}: {err}");
     }
 }
 
-#[cfg(any(all(target_os = "macos", feature = "macos-media"), all(target_os = "ios", feature = "ios-media")))]
+#[cfg(any(all(target_os = "macos", feature = "macos-media"), all(any(target_os = "ios", target_os = "tvos"), feature = "ios-media")))]
 #[test]
 fn macos_missing_directory_remote_file_url_and_corrupt_files_fail() {
     let missing = std::env::temp_dir().join(format!("rune_missing_probe_{}.mp4", std::process::id()));
@@ -207,7 +207,7 @@ fn macos_missing_directory_remote_file_url_and_corrupt_files_fail() {
     assert!(MediaInfo::probe(corrupt.path()).is_err());
 }
 
-#[cfg(any(all(target_os = "macos", feature = "macos-media"), all(target_os = "ios", feature = "ios-media")))]
+#[cfg(any(all(target_os = "macos", feature = "macos-media"), all(any(target_os = "ios", target_os = "tvos"), feature = "ios-media")))]
 #[test]
 fn macos_probes_synthetic_wav_concurrently_on_worker_threads() {
     let wav = TempFile::new("wav", &synthetic_pcm_wav(44_100, 4_410));

@@ -314,13 +314,13 @@ pub trait DigestProvider: Send + Sync {
 
 #[cfg(all(
     feature = "sha",
-    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
 ))]
 struct BuiltinSha256(rune_sha::Sha256);
 
 #[cfg(all(
     feature = "sha",
-    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
 ))]
 impl DigestHasher for BuiltinSha256 {
     fn update(&mut self, data: &[u8]) {
@@ -334,13 +334,13 @@ impl DigestHasher for BuiltinSha256 {
 
 #[cfg(all(
     feature = "sha",
-    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
 ))]
 struct BuiltinSha512(rune_sha::Sha512);
 
 #[cfg(all(
     feature = "sha",
-    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
 ))]
 impl DigestHasher for BuiltinSha512 {
     fn update(&mut self, data: &[u8]) {
@@ -361,14 +361,14 @@ impl DigestProvider for ShaDigestProvider {
     fn sha256(&self) -> Result<Box<dyn DigestHasher>, UpdateError> {
         #[cfg(all(
             feature = "sha",
-            not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+            not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
         ))]
         {
             Ok(Box::new(BuiltinSha256(rune_sha::Sha256::new())))
         }
         #[cfg(not(all(
             feature = "sha",
-            not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+            not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
         )))]
         {
             Err(UpdateError::unsupported(
@@ -380,14 +380,14 @@ impl DigestProvider for ShaDigestProvider {
     fn sha512(&self) -> Result<Box<dyn DigestHasher>, UpdateError> {
         #[cfg(all(
             feature = "sha",
-            not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+            not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
         ))]
         {
             Ok(Box::new(BuiltinSha512(rune_sha::Sha512::new())))
         }
         #[cfg(not(all(
             feature = "sha",
-            not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+            not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
         )))]
         {
             Err(UpdateError::unsupported(
@@ -439,11 +439,11 @@ pub(crate) fn digest_err_to_io(err: UpdateError) -> io::Error {
 #[cfg(any(
     all(
         feature = "delta",
-        not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+        not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
     ),
     all(
         feature = "manifest-sign",
-        not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+        not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
     ),
     all(any(target_os = "linux", windows), feature = "in-app")
 ))]
@@ -460,7 +460,7 @@ pub(crate) fn finish_sha256(hasher: Box<dyn DigestHasher>) -> Result<[u8; 32], U
 #[cfg(any(
     all(
         feature = "delta",
-        not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+        not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
     ),
     all(any(target_os = "linux", windows), feature = "in-app")
 ))]

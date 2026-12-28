@@ -2,7 +2,7 @@
 
 include!("facade_shim/root.rs");
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 #[doc(hidden)]
 #[allow(hidden_glob_reexports)]
 #[path = "../src/platform"]
@@ -32,7 +32,7 @@ pub mod window {
     mod gpu_surface_tests;
     #[path = "tests.rs"]
     mod tests;
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     #[doc(hidden)]
     #[path = "."]
     pub mod app_drag {
@@ -45,7 +45,7 @@ pub mod window {
         #[path = "app_drag_tests.rs"]
         mod tests;
     }
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     #[doc(hidden)]
     #[path = "."]
     pub mod app_events {
@@ -80,7 +80,7 @@ pub mod window {
         #[path = "backdrop_tests.rs"]
         mod tests;
     }
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     #[doc(hidden)]
     #[path = "../../tests/facade_shim/window_chrome.rs"]
     pub mod chrome;
@@ -101,7 +101,7 @@ pub mod window {
     #[cfg(all(
         any(debug_assertions, test),
         not(target_arch = "wasm32"),
-        not(target_os = "ios"),
+        not(target_os = "ios"), not(target_os = "tvos"),
         not(target_os = "android")
     ))]
     #[doc(hidden)]
@@ -162,19 +162,19 @@ pub mod window {
         #[cfg(any(target_os = "windows", all(target_os = "linux", feature = "x11")))]
         #[allow(unused_imports)]
         use std::sync::Mutex;
-        #[cfg(not(any(target_os = "ios", target_os = "android")))]
+        #[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
         #[allow(unused_imports)]
         use std::sync::{Arc, Weak};
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         #[allow(unused_imports)]
         use winit::platform::wayland::{ActiveEventLoopExtWayland, WindowExtWayland};
-        #[cfg(not(any(target_os = "ios", target_os = "android")))]
+        #[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
         #[allow(unused_imports)]
         use winit::event_loop::ActiveEventLoop;
-        #[cfg(not(any(target_os = "ios", target_os = "android")))]
+        #[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
         #[allow(unused_imports)]
         use winit::monitor::MonitorHandle;
-        #[cfg(not(any(target_os = "ios", target_os = "android")))]
+        #[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
         #[allow(unused_imports)]
         use winit::window::Window;
         #[allow(unused_imports)]
@@ -213,21 +213,21 @@ pub mod window {
     pub mod event_loop {
         #[allow(unused_imports, ambiguous_glob_reexports)]
         pub use rune_host::window::event_loop::*;
-        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
         #[allow(unused_imports)]
         use std::rc::Rc;
-        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
         #[allow(unused_imports)]
         use winit::event_loop::{ControlFlow, EventLoop};
-        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
         #[allow(unused_imports)]
         use crate::app::App;
         #[allow(unused_imports)]
         use crate::app::Args;
-        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
         #[allow(unused_imports)]
         use crate::windows::WindowSpec;
-        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
         #[allow(unused_imports)]
         use super::{WakeEvent, Windows};
         #[allow(unused_imports)]
@@ -235,7 +235,7 @@ pub mod window {
         #[path = "event_loop_tests.rs"]
         mod tests;
     }
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     #[doc(hidden)]
     #[path = "."]
     pub mod file_drop {
@@ -255,19 +255,19 @@ pub mod window {
     pub mod geometry {
         #[allow(unused_imports, ambiguous_glob_reexports)]
         pub use rune_host::window::geometry::*;
-        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
         #[allow(unused_imports)]
         use winit::event_loop::ActiveEventLoop;
-        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
         #[allow(unused_imports)]
         use super::chrome::sync_chrome_core;
-        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
         #[allow(unused_imports)]
         use super::host::Host;
-        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
         #[allow(unused_imports)]
         use super::host::app::WindowApp;
-        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
         #[allow(unused_imports)]
         use super::surface::Win;
         #[allow(unused_imports)]
@@ -317,7 +317,7 @@ pub mod window {
             mod tests;
         }
     }
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     #[doc(hidden)]
     #[path = "."]
     pub mod handler {
@@ -343,10 +343,10 @@ pub mod window {
     pub mod keys {
         #[allow(unused_imports, ambiguous_glob_reexports)]
         pub use rune_host::window::keys::*;
-        #[cfg(not(any(target_os = "ios", target_os = "android")))]
+        #[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
         #[allow(unused_imports)]
         use winit::keyboard::{Key as WKey, ModifiersState, NativeKeyCode, PhysicalKey};
-        #[cfg(not(any(target_os = "ios", target_os = "android")))]
+        #[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
         #[allow(unused_imports)]
         use crate::edit::{Key, KeyEvent, Mods};
         #[cfg(any(test, target_arch = "wasm32"))]
@@ -372,7 +372,7 @@ pub mod window {
         #[path = "macos_tests.rs"]
         mod tests;
     }
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     #[doc(hidden)]
     #[path = "."]
     pub mod panic_trap {
@@ -390,25 +390,25 @@ pub mod window {
     pub mod placement {
         #[allow(unused_imports, ambiguous_glob_reexports)]
         pub use rune_host::window::placement::*;
-        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
         #[allow(unused_imports)]
         use winit::dpi::{LogicalPosition, LogicalSize, PhysicalPosition, Position, Size};
-        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
         #[allow(unused_imports)]
         use winit::event_loop::ActiveEventLoop;
-        #[cfg(not(any(target_os = "ios", target_os = "android")))]
+        #[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
         #[allow(unused_imports)]
         use winit::window::Window;
-        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
         #[allow(unused_imports)]
         use winit::window::WindowAttributes;
-        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
         #[allow(unused_imports)]
         use super::host::Host;
-        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
         #[allow(unused_imports)]
         use super::state::reopen::RestoredSize;
-        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
         #[allow(unused_imports)]
         use super::surface::Win;
         #[allow(unused_imports)]
@@ -417,7 +417,7 @@ pub mod window {
         use crate::windows::{OpenAs, WindowOptions, WindowPlacement};
         #[path = "placement_tests.rs"]
         mod tests;
-        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
         #[doc(hidden)]
         #[path = "."]
         pub mod visibility {
@@ -441,7 +441,7 @@ pub mod window {
         #[path = "pointer_dispatch_tests.rs"]
         mod tests;
     }
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     #[doc(hidden)]
     #[path = "."]
     pub mod pointer_lock {
@@ -597,7 +597,7 @@ pub mod window {
         #[path = "wake_tests.rs"]
         mod tests;
     }
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     #[doc(hidden)]
     #[path = "."]
     pub mod wayland_wake {

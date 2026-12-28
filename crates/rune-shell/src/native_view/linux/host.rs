@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use rune_wayland::protocol::wl_surface::WlSurface;
 use winit::event_loop::OwnedDisplayHandle;
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
 use winit::raw_window_handle::{HasDisplayHandle, RawDisplayHandle};
 use winit::raw_window_handle::{WaylandDisplayHandle, WaylandWindowHandle};
 
@@ -20,27 +20,27 @@ use super::plan::{
     WaylandAppliedState, WaylandSlotPlan, plan_wayland_slot, shown_matches_wayland_draws,
 };
 use super::wayland::{borrow_parent_surface, desync_wayland_slots, ensure_wayland_slot};
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
 use super::plan::{
     X11AppliedState, X11SlotDiff, X11SlotPlan, clip_and_inner_physical, plan_x11_slot,
     shown_matches_x11_draws, x11_z_order_matches, x11_z_order_steps,
 };
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
 use super::events::X11RoutedEvent;
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
 use super::x11::{
     SharedX11Conn, apply_z_order_steps, current_input_focus, ensure_x11_slot, flush_connection,
     query_parent_child_order, reclaim_focus_to_parent,
 };
 
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
 struct X11Tracked {
     id: NativeViewId,
     weak: Weak<NativeViewInner>,
     applied: Option<X11AppliedState>,
 }
 
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
 struct X11Host {
     conn: Rc<SharedX11Conn>,
     owned_display: OwnedDisplayHandle,
@@ -73,7 +73,7 @@ struct WaylandHost {
 enum ActiveHost {
     #[default]
     None,
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+    #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
     X11(X11Host),
     Wayland(WaylandHost),
 }
@@ -137,7 +137,7 @@ impl NativeViewsInner {
     /// Always `false` on Wayland (where core `wl_subsurface` does not take separate keyboard
     /// focus from the host window).
     #[doc(hidden)] pub fn has_hosted_first_responder(&self) -> bool {
-        #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+        #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
         if let ActiveHost::X11(x11) = &self.host {
             if x11.shown.is_empty() {
                 return false;
@@ -162,7 +162,7 @@ impl NativeViewsInner {
     /// Called when the host top-level window gains or loses focus; detects direct X11 click-ins
     /// into hosted child windows when the host receives `FocusOut`.
     #[doc(hidden)] pub fn on_host_focus_change(&mut self, focused: bool) {
-        #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+        #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
         if let ActiveHost::X11(x11) = &mut self.host {
             if x11.shown.is_empty() {
                 x11.last_hosted_focus = None;
@@ -177,7 +177,7 @@ impl NativeViewsInner {
                 self.inbox.push(PlatformFocusEvent::ClickedIn { view });
             }
         }
-        #[cfg(not(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11")))]
+        #[cfg(not(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11")))]
         let _ = focused;
     }
 
@@ -189,7 +189,7 @@ impl NativeViewsInner {
         if let Some(cmd) = cmd {
             self.execute_focus_command(cmd);
         }
-        #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+        #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
         if let ActiveHost::X11(x11) = &mut self.host {
             if !x11.tracked.is_empty() {
                 x11.poll_events();
@@ -199,7 +199,7 @@ impl NativeViewsInner {
 
     fn execute_focus_command(&mut self, cmd: ResponderCommand) {
         match &mut self.host {
-            #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+            #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
             ActiveHost::X11(x11) => match cmd {
                 ResponderCommand::Enter { view, dir, seq } => {
                     let entered = x11.enter_slot(view, dir);
@@ -243,7 +243,7 @@ impl NativeViewsInner {
             return;
         }
         use winit::platform::wayland::WindowExtWayland;
-        #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+        #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
         use winit::platform::x11::WindowExtX11;
 
         if let (Some(wl_disp), Some(wl_surf)) =
@@ -257,7 +257,7 @@ impl NativeViewsInner {
             );
             return;
         }
-        #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+        #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
         if let Some(xwin) = window.x11_window_id() {
             if let Ok(display) = window.display_handle().map(|h| h.as_raw()) {
                 self.sync_x11(display, xwin, window.x11_screen_id(), draws);
@@ -267,7 +267,7 @@ impl NativeViewsInner {
         self.detach_all();
     }
 
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+    #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
     fn sync_x11(
         &mut self,
         host_display: RawDisplayHandle,
@@ -636,12 +636,12 @@ impl NativeViewsInner {
     #[doc(hidden)] pub fn detach_destroyed(&mut self) { self.detach_inner(true); }
 
     fn detach_inner(&mut self, host_destroyed: bool) {
-        #[cfg(not(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11")))]
+        #[cfg(not(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11")))]
         let _ = host_destroyed;
         *self.pending_focus.borrow_mut() = None;
         match std::mem::take(&mut self.host) {
             ActiveHost::None => {}
-            #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+            #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
             ActiveHost::X11(mut x11) => {
                 for entry in x11.tracked.drain(..) {
                     if let Some(inner) = entry.weak.upgrade() {
@@ -673,7 +673,7 @@ impl Drop for NativeViewsInner {
     }
 }
 
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
 impl X11Host {
     fn poll_events(&mut self) {
         let batch = self.conn.pump_and_take_events(u64::from(self.parent_win));

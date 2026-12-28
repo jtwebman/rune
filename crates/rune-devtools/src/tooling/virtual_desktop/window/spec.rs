@@ -148,7 +148,7 @@
                 shared_core: built.shared_core,
                 #[cfg(not(any(
                     target_arch = "wasm32",
-                    target_os = "ios",
+                    target_os = "ios", target_os = "tvos",
                     target_os = "android"
                 )))]
                 overlay_defaults: built.overlay_defaults,
@@ -200,7 +200,7 @@
                 ErasedHeadlessSpec::Shared(source) => Ok(Box::new(Window::from_erased_shared(
                     source, args, selected, scale,
                 ))),
-                #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+                #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
                 ErasedHeadlessSpec::Overlay(host) => Ok(Box::new(
                     crate::desktop::DesktopOverlay::try_new(host, args, selected, scale)?,
                 )),

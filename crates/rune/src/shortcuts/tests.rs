@@ -262,7 +262,7 @@ fn x11_numlock_keycodes_guards_zero_stride_and_u8_overflow() {
 
 #[cfg(all(
     unix,
-    not(any(target_os = "macos", target_os = "ios", target_os = "android", target_os = "redox")),
+    not(any(target_vendor = "apple", target_os = "android", target_os = "redox")),
 ))]
 #[test]
 fn shortcut_keycaps_follow_active_xkb_layout_and_generation() {

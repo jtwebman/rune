@@ -1044,7 +1044,7 @@ fn ambient_draws_every_33ms_emit_give_back_once_and_stay_idle() {
     assert_eq!(state.deadline(), Some(resume + REST_AFTER));
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[test]
 fn ambient_draw_keeps_rest_filters_active_and_allows_post_rest_rebuild() {
     use crate::frame::stage::FrameExecPath as P;

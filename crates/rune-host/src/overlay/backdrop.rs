@@ -121,7 +121,7 @@ impl OverlayCore {
         }
         #[cfg(all(
             unix,
-            not(any(target_os = "macos", target_os = "ios", target_os = "android"))
+            not(any(target_vendor = "apple", target_os = "android"))
         ))]
         {
             let requested = self.window_backdrop;
@@ -132,7 +132,7 @@ impl OverlayCore {
             let is_wayland_live = match &live.backing {
                 Backing::Layer(layer) => layer.is_live(),
                 Backing::Window(window) => toplevel::is_toplevel(window),
-                #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+                #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
                 Backing::Xwayland(_) => false,
             };
             if !is_wayland_live {
@@ -158,7 +158,7 @@ impl OverlayCore {
                     Backing::Window(window) => {
                         crate::platform::wayland::backdrop::SurfaceBlur::for_window(window)
                     }
-                    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+                    #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
                     Backing::Xwayland(_) => None,
                 };
             }
@@ -200,7 +200,7 @@ impl OverlayCore {
             target_os = "windows",
             all(
                 unix,
-                not(any(target_os = "macos", target_os = "ios", target_os = "android"))
+                not(any(target_vendor = "apple", target_os = "android"))
             )
         )))]
         {
@@ -213,7 +213,7 @@ impl OverlayCore {
     /// re-syncs this overlay if `Capability::Blur` changed.
     #[cfg(all(
         unix,
-        not(any(target_os = "macos", target_os = "ios", target_os = "android"))
+        not(any(target_vendor = "apple", target_os = "android"))
     ))]
     #[doc(hidden)] pub fn poll_wayland_backdrop(&mut self, rt: &mut RuntimeCore) {
         let changed = self
@@ -228,7 +228,7 @@ impl OverlayCore {
 
     #[cfg(all(
         unix,
-        not(any(target_os = "macos", target_os = "ios", target_os = "android"))
+        not(any(target_vendor = "apple", target_os = "android"))
     ))]
     #[doc(hidden)] pub fn has_live_wayland_backdrop_watch(&self) -> bool {
         self.surface
@@ -239,7 +239,7 @@ impl OverlayCore {
 
     #[cfg(all(
         unix,
-        not(any(target_os = "macos", target_os = "ios", target_os = "android"))
+        not(any(target_vendor = "apple", target_os = "android"))
     ))]
     #[doc(hidden)] pub fn has_pending_wayland_backdrop_events(&self) -> bool {
         self.surface

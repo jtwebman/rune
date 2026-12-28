@@ -9,7 +9,7 @@ use std::sync::{Arc, Mutex};
 
 use super::{Description, EntryKind, Location};
 #[doc(hidden)] pub use super::MAX_SUBMENU_DEPTH;
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 use super::MenuError;
 use crate::{PhysicalKeyCode, Shortcut};
 
@@ -21,7 +21,7 @@ use crate::{PhysicalKeyCode, Shortcut};
 };
 
 /// `UIMenuOptionsDisplayInline` (`1 << 0`): displays child items inline between native separators.
-#[cfg_attr(not(any(target_os = "ios", test, feature = "test-hooks")), allow(dead_code))]
+#[cfg_attr(not(any(target_os = "ios", target_os = "tvos", test, feature = "test-hooks")), allow(dead_code))]
 #[doc(hidden)] pub const UI_MENU_OPTIONS_DISPLAY_INLINE: usize = 1 << 0;
 
 /// `UIMenuElementAttributesDisabled` (`1 << 0`): grays out and disables a `UICommand`.
@@ -34,11 +34,11 @@ use crate::{PhysicalKeyCode, Shortcut};
 
 // ── Standard UIKit `UIMenuIdentifier` values ────────────────────────────────────────────────
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 #[doc(hidden)] pub const UI_MENU_ID_ROOT: &str = "com.apple.menu.root";
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 #[doc(hidden)] pub const UI_MENU_ID_APPLICATION: &str = "com.apple.menu.application";
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 #[doc(hidden)] pub const UI_MENU_ID_ABOUT: &str = "com.apple.menu.about";
 #[doc(hidden)] pub const UI_MENU_ID_FILE: &str = "com.apple.menu.file";
 #[doc(hidden)] pub const UI_MENU_ID_EDIT: &str = "com.apple.menu.edit";
@@ -644,7 +644,7 @@ impl MenuStore {
     crate::sync::lock_unpoisoned(store).sync_plan(guard_id, plan, sink)
 }
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 #[doc(hidden)] pub static ACTIVE: Mutex<MenuStore> = Mutex::new(MenuStore {
     generation: 0,
     owner: 0,
@@ -657,7 +657,7 @@ impl MenuStore {
     sink: None,
 });
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 #[doc(hidden)] pub fn sync_guard(
     guard_id: u64,
     descriptions: &[Description],
@@ -671,12 +671,12 @@ impl MenuStore {
     Ok(())
 }
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 #[doc(hidden)] pub fn release_for_claim(guard_id: u64) -> bool {
     crate::sync::lock_unpoisoned(&ACTIVE).release_for_claim(guard_id)
 }
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 #[doc(hidden)] pub fn clear_guard(guard_id: u64) {
     let changed = crate::sync::lock_unpoisoned(&ACTIVE).clear_owner(guard_id);
     if changed {
@@ -684,34 +684,34 @@ impl MenuStore {
     }
 }
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 #[doc(hidden)] pub fn snapshot_active() -> Option<(u64, MenuPlan)> {
     crate::sync::lock_unpoisoned(&ACTIVE).snapshot()
 }
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 #[doc(hidden)] pub fn validate_token(token: CommandToken) -> ValidationState {
     crate::sync::lock_unpoisoned(&ACTIVE).validate(token)
 }
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 #[doc(hidden)] pub fn can_perform_token(token: Option<CommandToken>) -> bool {
     crate::sync::lock_unpoisoned(&ACTIVE).can_perform(token)
 }
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 #[doc(hidden)] pub fn resolve_token(token: CommandToken) -> Option<(Sink, String)> {
     crate::sync::lock_unpoisoned(&ACTIVE).resolve_dispatch(token)
 }
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 #[allow(unsafe_code)]
 #[doc(hidden)] pub mod key_input;
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 #[allow(unsafe_code)]
 #[doc(hidden)] pub mod uikit;
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 #[doc(hidden)] pub use uikit::{
     build_menu_with_builder, can_perform_menu_command, handle_perform_command,
     handle_validate_command, register_view_methods, request_rebuild,

@@ -2,13 +2,13 @@
 
 #[allow(unused_imports, ambiguous_glob_reexports)]
 pub use rune_host::overlay::*;
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[allow(unused_imports)]
 use std::cell::RefCell;
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[allow(unused_imports)]
 use std::rc::Rc;
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[allow(unused_imports)]
 use std::sync::Weak;
 #[allow(unused_imports)]
@@ -17,16 +17,16 @@ use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::sync::{Arc, Mutex};
 #[allow(unused_imports)]
 use std::time::Duration;
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[allow(unused_imports)]
 use winit::dpi::LogicalSize;
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[allow(unused_imports)]
 use winit::event::{StartCause, WindowEvent};
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[allow(unused_imports)]
 use winit::event_loop::ActiveEventLoop;
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[allow(unused_imports)]
 use winit::window::{Window, WindowId, WindowLevel};
 #[cfg(all(test, not(target_arch = "wasm32")))]
@@ -34,53 +34,53 @@ use winit::window::{Window, WindowId, WindowLevel};
 use crate::el::El;
 #[allow(unused_imports)]
 use crate::el::{Align, Tx};
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[allow(unused_imports)]
 use crate::frame::clock::FrameClock;
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[allow(unused_imports)]
 use crate::render::{Gpu, Renderer};
 #[cfg(all(test, not(target_arch = "wasm32")))]
 #[allow(unused_imports)]
 use crate::runtime::Cx;
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[allow(unused_imports)]
 use crate::runtime::RuntimeCore;
 #[allow(unused_imports)]
 use crate::runtime::Waker;
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[allow(unused_imports)]
 use crate::time::Instant;
 #[cfg(target_os = "windows")]
 #[allow(unused_imports)]
 use crate::window::slot::{Slot, SlotWake, Take};
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[allow(unused_imports)]
 use crate::window::{AnyHost, WakeEvent};
 #[allow(unused_imports)]
 use crate::{DisplayTarget, OverlayInput, OverlayPlacement, OverlaySupport};
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[allow(unused_imports)]
 use crate::{KeyPolicy, OverlayOptions};
 #[allow(unused_imports)]
 use crate::app::AppSpec;
 #[allow(unused_imports)]
 use crate::compose::{Compositor, Frame};
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[allow(unused_imports)]
 use crate::window::retire::Retire;
 #[allow(unused_imports)]
 use app::Overlay;
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[allow(unused_imports)]
 use app::OverlayApp;
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[allow(unused_imports)]
 use frame::{OverlayRenderArgs, idle_after, render_frame};
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[allow(unused_imports)]
 use placement::{monitor, position};
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[allow(unused_imports)]
 use presence::{Presence, Release};
 #[cfg(all(test, not(target_arch = "wasm32")))]
@@ -112,7 +112,7 @@ mod wake_tests;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 #[path = "../../src/overlay/follow_pointer_tests.rs"]
 mod follow_pointer_tests;
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)]
 #[path = "../../src/overlay"]
 pub mod after_hidden {
@@ -125,7 +125,7 @@ pub mod after_hidden {
     #[path = "after_hidden_tests.rs"]
     mod tests;
 }
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)]
 #[path = "../../src/overlay"]
 pub mod after_presented {
@@ -142,7 +142,7 @@ pub mod after_presented {
     #[path = "after_presented_tests.rs"]
     mod tests;
 }
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)]
 #[path = "../../src/overlay"]
 pub mod app {
@@ -173,7 +173,7 @@ pub mod app {
     #[cfg(all(
         test,
         unix,
-        not(any(target_os = "macos", target_os = "ios", target_os = "android"))
+        not(any(target_vendor = "apple", target_os = "android"))
     ))]
     #[allow(unsafe_code)]
     #[path = "clipboard_tests.rs"]
@@ -188,17 +188,17 @@ pub mod app {
 pub mod committed {
     #[allow(unused_imports, ambiguous_glob_reexports)]
     pub use rune_host::overlay::committed::*;
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     #[allow(unused_imports)]
     use std::collections::VecDeque;
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     #[allow(unused_imports)]
     use super::*;
     #[cfg(all(test, not(target_arch = "wasm32")))]
     #[path = "committed_tests.rs"]
     mod tests;
 }
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)]
 #[path = "../../src/overlay"]
 pub mod cpu {
@@ -227,7 +227,7 @@ pub mod cpu {
     #[path = "cpu_tests.rs"]
     mod tests;
 }
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)]
 #[path = "../../src/overlay"]
 pub mod draw {
@@ -239,7 +239,7 @@ pub mod draw {
     use crate::window::DriverBridge;
     #[allow(unused_imports)]
     use crate::frame::host_step;
-    #[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+    #[cfg(any(test, all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
     #[allow(unused_imports)]
     use warm::{deliver_layer_ime, sync_layer_ime};
     #[allow(unused_imports)]
@@ -247,7 +247,7 @@ pub mod draw {
     #[path = "draw_tests.rs"]
     mod tests;
 }
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)]
 #[path = "../../src/overlay"]
 pub mod file_dialog {
@@ -268,7 +268,7 @@ pub mod file_dialog {
     #[path = "file_dialog_tests.rs"]
     mod tests;
 }
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)]
 #[path = "../../src/overlay"]
 pub mod frame {
@@ -293,7 +293,7 @@ pub mod frame {
     #[path = "frame_tests.rs"]
     mod tests;
 }
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)]
 #[path = "../../src/overlay"]
 pub mod gpu_loss {
@@ -308,7 +308,7 @@ pub mod gpu_loss {
     #[path = "gpu_loss_tests.rs"]
     mod tests;
 }
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)]
 #[path = "../../src/overlay"]
 pub mod input {
@@ -345,7 +345,7 @@ pub mod input {
         mod tests;
     }
 }
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)]
 #[path = "../../src/overlay"]
 pub mod keys {
@@ -358,7 +358,7 @@ pub mod keys {
     #[path = "keys_tests.rs"]
     mod tests;
 }
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)]
 #[path = "../../src/overlay"]
 pub mod layer_configure {
@@ -366,16 +366,16 @@ pub mod layer_configure {
     pub use rune_host::overlay::layer_configure::*;
     #[allow(unused_imports)]
     use super::*;
-    #[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+    #[cfg(any(test, all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
     #[allow(unused_imports)]
     use crate::machine::Effects;
-    #[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+    #[cfg(any(test, all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
     #[allow(unused_imports)]
     use crate::platform::layer_shell_machine::scale::SurfaceScale;
     #[path = "layer_configure_tests.rs"]
     mod tests;
 }
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)]
 #[path = "../../src/overlay"]
 pub mod lifetime {
@@ -395,7 +395,7 @@ pub mod lifetime {
 pub mod options {
     #[allow(unused_imports, ambiguous_glob_reexports)]
     pub use rune_host::overlay::options::*;
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     #[allow(unused_imports)]
     use crate::window::shell_hooks::OnMaterials;
     #[allow(unused_imports)]
@@ -403,7 +403,7 @@ pub mod options {
     #[path = "options_tests.rs"]
     mod tests;
 }
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)]
 #[path = "../../src/overlay"]
 pub mod placement {
@@ -422,7 +422,7 @@ pub mod placement {
     #[path = "placement_tests.rs"]
     mod tests;
 }
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)]
 #[path = "../../src/overlay"]
 pub mod pointer_inject {
@@ -441,7 +441,7 @@ pub mod pointer_inject {
     #[path = "pointer_inject_tests.rs"]
     mod tests;
 }
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)]
 #[path = "../../src/overlay"]
 pub mod presence {
@@ -461,20 +461,20 @@ pub mod presence {
 pub mod sizing {
     #[allow(unused_imports, ambiguous_glob_reexports)]
     pub use rune_host::overlay::sizing::*;
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     #[allow(unused_imports)]
     use crate::machine::Effects;
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     #[allow(unused_imports)]
     use super::options::{sanitize_coord, sanitize_dim};
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     #[allow(unused_imports)]
     use crate::OverlayPlacement;
     #[cfg(all(test, not(target_arch = "wasm32")))]
     #[path = "sizing_tests.rs"]
     mod tests;
 }
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)]
 #[path = "../../src/overlay"]
 pub mod toplevel {
@@ -501,7 +501,7 @@ pub mod wayland_layer {
     #[path = "wayland_layer_tests.rs"]
     mod tests;
 }
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[doc(hidden)]
 #[path = "../../src/overlay"]
 pub mod xwayland {

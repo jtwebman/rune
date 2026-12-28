@@ -334,7 +334,7 @@ fn outline_gliding_disables_legacy_intel_igpus_and_software_adapters_while_prese
         );
         assert_eq!(
             outline_gliding_for_adapter_with(info, None),
-            !cfg!(any(target_os = "android", target_os = "ios")),
+            !cfg!(any(target_os = "android", target_os = "ios", target_os = "tvos")),
             "unexpected outline_gliding default for {} ({:?}, 0x{:04X}:0x{:04X})",
             info.name, info.device_type, info.vendor, info.device
         );

@@ -36,7 +36,7 @@ const IVAR_NAME: &CStr = c"_rune_ivars";
 
 const SHOULD_WAIT_ENC: &CStr = if cfg!(any(
     target_arch = "aarch64",
-    all(target_os = "ios", target_pointer_width = "64", not(target_abi = "macabi")),
+    all(any(target_os = "ios", target_os = "tvos"), target_pointer_width = "64", not(target_abi = "macabi")),
 )) {
     c"B@:@@"
 } else {
@@ -424,7 +424,7 @@ pub(super) fn open(stream: &MediaStream) -> Result<StreamAsset, String> {
             )
         }
     };
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     let options = {
         // SAFETY: `AVURLAssetReferenceRestrictionsKey` is an immutable static AVFoundation
         // `NSString *` pointer and `restrictions` is a live `NSNumber`.

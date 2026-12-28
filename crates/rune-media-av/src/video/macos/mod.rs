@@ -5,7 +5,7 @@ mod asset;
 mod park;
 #[cfg(target_os = "macos")]
 mod pip;
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 mod pip {
     pub(super) use super::pip_state::PipSlot;
     use super::Objects;
@@ -43,7 +43,7 @@ mod pip {
         false
     }
 }
-#[cfg_attr(target_os = "ios", allow(dead_code))]
+#[cfg_attr(any(target_os = "ios", target_os = "tvos"), allow(dead_code))]
 mod pip_state;
 mod playback;
 mod port;
@@ -202,7 +202,7 @@ pub(super) struct Objects {
     /// Keeps an in-memory stream's loader delegate alive while the item can still load.
     pub(super) _stream: Option<stream::StreamHandle>,
     /// Shared refcounted iOS `AVAudioSessionCategoryPlayback` lease held by `Player::audio`.
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "tvos"))]
     pub(super) _ios_session: Option<crate::audio::ios::IosSessionLease>,
     pip: Option<pip::PipController>,
 }

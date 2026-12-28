@@ -430,12 +430,12 @@ fn return_inserts_newline_default_mode_remains_unchanged() {
 
 #[test]
 fn return_inserts_newline_handles_plain_primary_selection_undo_budget_and_blocks() {
-    let primary = if cfg!(any(target_os = "macos", target_os = "ios")) {
+    let primary = if cfg!(target_vendor = "apple") {
         Mods { cmd: true, logo: true, ..Mods::default() }
     } else {
         Mods { cmd: true, ctrl: true, ..Mods::default() }
     };
-    let non_primary = if cfg!(any(target_os = "macos", target_os = "ios")) {
+    let non_primary = if cfg!(target_vendor = "apple") {
         Mods { ctrl: true, ..Mods::default() }
     } else {
         Mods { logo: true, ..Mods::default() }

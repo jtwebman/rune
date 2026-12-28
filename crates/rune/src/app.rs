@@ -4,7 +4,7 @@
 #[allow(unused_imports, ambiguous_glob_reexports)]
 pub use rune_host::app::*;
 #[cfg(test)]
-#[cfg(any(target_os = "ios", target_os = "android", target_arch = "wasm32"))]
+#[cfg(any(target_os = "ios", target_os = "tvos", target_os = "android", target_arch = "wasm32"))]
 #[path = "app/remote_notification_tests.rs"]
 mod remote_notification_tests;
 #[cfg(target_arch = "wasm32")]

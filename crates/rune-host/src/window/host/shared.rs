@@ -231,7 +231,7 @@ fn finish_shared_host(typed: Box<dyn WindowApp>, p: SharedHostFinish) -> Host {
         on_frame_presented,
         observability,
     } = p.frame;
-    #[cfg(not(any(target_os = "macos", target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "android")))))]
+    #[cfg(not(any(target_os = "macos", target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))))]
     let _ = (ambient_period, unfocused_period);
     let on_created_erased: Option<Box<dyn FnOnce(WindowHandle)>> =
         p.on_created.map(|f| Box::new(f) as Box<dyn FnOnce(WindowHandle)>);
@@ -294,9 +294,9 @@ fn finish_shared_host(typed: Box<dyn WindowApp>, p: SharedHostFinish) -> Host {
             on_frame_encoded,
             observability,
             on_frame_presented,
-            #[cfg(any(target_os = "macos", target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "android"))))]
+            #[cfg(any(target_os = "macos", target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
             ambient_period,
-            #[cfg(any(target_os = "macos", target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "android"))))]
+            #[cfg(any(target_os = "macos", target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
             unfocused_period,
             geometry,
             args: p.args,

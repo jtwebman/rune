@@ -395,7 +395,7 @@ pub(crate) struct Control {
         not(any(
             target_os = "android",
             all(target_os = "macos", feature = "macos-media"),
-            all(target_os = "ios", feature = "ios-media"),
+            all(any(target_os = "ios", target_os = "tvos"), feature = "ios-media"),
             test,
         )),
         allow(dead_code)

@@ -540,9 +540,9 @@ impl PaintState {
     #[doc(hidden)] pub fn set_native_dot_cycles(&mut self, native: bool) { self.native_dot_cycles = native; }
     #[cfg(any(any(test, feature = "test-helpers"), target_os = "macos"))] #[inline]
     #[doc(hidden)] pub fn set_native_carets(&mut self, native: bool) { self.native_carets = native; }
-    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "android"), allow(dead_code))] #[inline]
+    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"), allow(dead_code))] #[inline]
     #[doc(hidden)] pub fn host_dot_cycles(&self) -> &[HostDotCycleDraw] { &self.host_dot_cycles }
-    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "android"), allow(dead_code))] #[inline]
+    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"), allow(dead_code))] #[inline]
     #[doc(hidden)] pub fn host_carets(&self) -> &[HostCaretDraw] { &self.host_carets }
     #[inline]
     #[doc(hidden)] pub fn caret_offloaded(&self) -> bool { !self.host_carets.is_empty() && !self.gpu_caret_blink }

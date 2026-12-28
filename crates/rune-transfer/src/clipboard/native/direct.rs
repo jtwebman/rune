@@ -4,9 +4,9 @@ use std::sync::mpsc;
 use std::time::Duration;
 
 use super::{global_slot, send_request};
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
 use super::WORKER;
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
 use crate::clipboard::wayland;
 use crate::clipboard::{
     ClipboardOffer, ClipboardOfferToken, ClipboardWrite, CopyError, Request, is_valid_mime,
@@ -16,11 +16,11 @@ const DIRECT_TIMEOUT: Duration = Duration::from_secs(5);
 
 /// Raw [`ClipboardOfferToken`] of the last non-secret offer published directly through a focused
 /// Wayland `wl_data_device`, or `0` when none is active.
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
 static FOCUSED_OFFER_TOKEN: std::sync::atomic::AtomicU64 =
     std::sync::atomic::AtomicU64::new(0);
 
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
 pub(super) fn reset_focused_offer_token() {
     FOCUSED_OFFER_TOKEN.store(0, std::sync::atomic::Ordering::Release);
 }
@@ -29,7 +29,7 @@ pub(super) fn reset_focused_offer_token() {
 /// avoiding spawning the clipboard worker or opening a second data-control connection.
 #[doc(hidden)]
 pub fn try_write_wayland_focused(copy: &ClipboardWrite) -> bool {
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+    #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
     {
         if copy.is_secret() || copy.has_pending_image() || copy.has_own_pills() {
             return false;
@@ -45,7 +45,7 @@ pub fn try_write_wayland_focused(copy: &ClipboardWrite) -> bool {
         }
         ok
     }
-    #[cfg(not(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")))))]
+    #[cfg(not(all(unix, not(any(target_vendor = "apple", target_os = "android")))))]
     {
         let _ = copy;
         false
@@ -56,7 +56,7 @@ pub fn try_write_wayland_focused(copy: &ClipboardWrite) -> bool {
 /// window's `wl_data_device` still owns it and (when `expected` is `Some`) its token matches.
 #[doc(hidden)]
 pub fn clear_wayland_focused_offer(expected: Option<ClipboardOfferToken>) {
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+    #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
     {
         use std::sync::atomic::Ordering;
         let matched = match expected {
@@ -70,7 +70,7 @@ pub fn clear_wayland_focused_offer(expected: Option<ClipboardOfferToken>) {
             let _ = wayland::send_clipboard(wayland::WaylandClipboardCmd::ClearIfOwned { reply });
         }
     }
-    #[cfg(not(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")))))]
+    #[cfg(not(all(unix, not(any(target_vendor = "apple", target_os = "android")))))]
     let _ = expected;
 }
 
@@ -78,7 +78,7 @@ pub fn clear_wayland_focused_offer(expected: Option<ClipboardOfferToken>) {
 /// or owns the clipboard (`clipboard::wayland`), the UI thread answers the worker, so a call made
 /// on it pumps the device while it waits instead of waiting out the timeout.
 fn direct_wait<T>(rx: &mpsc::Receiver<T>) -> Result<T, mpsc::RecvTimeoutError> {
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+    #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
     if wayland::has_clipboard() || wayland::owns_clipboard() {
         let until = rune_core::time::now() + DIRECT_TIMEOUT;
         loop {
@@ -110,7 +110,7 @@ pub fn clipboard_write_formats_with_token(
         return Err(CopyError::Failed("clipboard offer is empty".into()));
     }
     let token = ClipboardOfferToken::next();
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+    #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
     if wayland::try_write_focused(&offer, false) {
         FOCUSED_OFFER_TOKEN.store(token.get(), std::sync::atomic::Ordering::Release);
         if let Some(slot) = WORKER.get() {

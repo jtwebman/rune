@@ -35,7 +35,7 @@ use crate::window::DriverBridge;
             test, feature = "test-hooks",
             all(
                 unix,
-                not(any(target_os = "macos", target_os = "ios", target_os = "android"))
+                not(any(target_vendor = "apple", target_os = "android"))
             )
         )),
         allow(dead_code)
@@ -134,7 +134,7 @@ impl dyn OverlayApp + '_ {
 
     #[cfg(all(
         unix,
-        not(any(target_os = "macos", target_os = "ios", target_os = "android"))
+        not(any(target_vendor = "apple", target_os = "android"))
     ))]
     #[doc(hidden)] pub fn key_up(&mut self, key: crate::KeyEvent) -> bool {
         self.driver(|rt, app| rt.key_up(app, key))

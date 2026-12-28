@@ -131,7 +131,7 @@ fn secret_input_visibility_eye_toggle_and_zero_clone_display() {
 fn secret_input_blocks_copy_cut_undo_and_ime_and_strips_single_line_breaks() {
     let primary = Mods {
         cmd: true,
-        ctrl: !cfg!(any(target_os = "macos", target_os = "ios")),
+        ctrl: !cfg!(target_vendor = "apple"),
         ..Mods::default()
     };
     for vis in [SecretVisibility::Hidden, SecretVisibility::Revealed] {

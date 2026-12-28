@@ -3,14 +3,14 @@
 use super::*;
 use crate::window::DriverBridge;
 use crate::frame::host_step::{Acquire, FrameHost, Gate, PostStepCheck, ReacquireReason, RenderPrep, StepInfo};
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 use super::warm::layer_resize_scale;
 
 /// Whether `mode` allows acquiring and presenting a Wayland swapchain image without blocking on
 /// an unreturned `wl_surface.frame` callback while the layer surface is covered. `AutoNoVsync`
 /// is intentionally excluded because `wgpu` may fall back to FIFO.
 #[cfg_attr(
-    not(any(test, feature = "test-hooks", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))),
+    not(any(test, feature = "test-hooks", all(unix, not(any(target_vendor = "apple", target_os = "android"))))),
     allow(dead_code)
 )]
 #[inline]
@@ -227,9 +227,9 @@ fn gate(overlay: &mut OverlayFrame<'_>) -> Gate {
     if overlay.core.poll_terminal_gpu_loss(overlay.app) { return Gate::Skip; }
     let timer = !overlay.core.quiet.step(frame::QuietEvent::FrameStarts).is_empty();
     overlay.core.poll_pending_layer(overlay.app);
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     overlay.core.sync_layer_drop_interest(overlay.app.rt());
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     if let Some(Live { backing: Backing::Layer(layer), .. }) = overlay.core.surface.live_mut() {
         let changes = layer.dispatch();
         if let Some(kind) = changes.closed {
@@ -279,12 +279,12 @@ fn gate(overlay: &mut OverlayFrame<'_>) -> Gate {
             overlay.core.rescale(overlay.app, &gpu, scale);
         }
     }
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     overlay.core.poll_wayland_backdrop(overlay.app.rt_mut());
     overlay.core.poll_after_presented(overlay.app);
     overlay.core.poll_after_committed(overlay.app);
     if !overlay.prewarm && !overlay.core.presence.drawing() { return Gate::Skip; }
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+    #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
     if let Some(Live { backing: Backing::Xwayland(surface), .. }) = overlay.core.surface.live_mut() {
         let input = surface.dispatch();
         for input in input { overlay.core.surface_input(overlay.app, input); }
@@ -663,7 +663,7 @@ fn acquire(overlay: &mut OverlayFrame<'_>) -> Acquire<rune_gpu::SurfaceTexture> 
     let (Some(live), Some(_gpu)) = (overlay.core.surface.live(), overlay.core.gpu.as_ref()) else {
         return Acquire::Missed(crate::window::Missed::Unconfigured);
     };
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     if let Backing::Layer(layer) = &live.backing
         && !layer.can_present()
     {

@@ -163,7 +163,7 @@ fn unique_rect_match(monitors: &[RandrMonitor], target: [f64; 4], tol: f64) -> O
 
 /// Logical size in points for an XWayland window of `size` pixels at `scale`, matching the
 /// coordinate space of `dispatch` pointer events and `regions` hit rects.
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))), allow(dead_code))]
 #[doc(hidden)] pub fn logical_size(size: (u16, u16), scale: f32) -> (f32, f32) {
     let scale = if scale.is_finite() && scale > 0.0 { scale } else { 1.0 };
     (f32::from(size.0) / scale, f32::from(size.1) / scale)
@@ -172,7 +172,7 @@ fn unique_rect_match(monitors: &[RandrMonitor], target: [f64; 4], tol: f64) -> O
 /// Computes an XWayland overlay window's `(x, y, width, height)` in X11 pixels inside a RandR
 /// monitor with pixel bounds `[x0, y0, x1, y1]` at desktop `scale`, using optional display-local
 /// logical `pointer` coordinates and `policy` for pointer-anchored placements.
-#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "test-hooks", all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))), allow(dead_code))]
 #[doc(hidden)] pub fn monitor_window_rect_with_pointer_policy(
     bounds: [f64; 4],
     at: crate::overlay::Placement,
@@ -238,7 +238,7 @@ fn unique_rect_match(monitors: &[RandrMonitor], target: [f64; 4], tol: f64) -> O
     monitor_window_rect_with_pointer(bounds, at, options, sizing, scale, None)
 }
 
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
 #[doc(hidden)] pub mod native {
     use std::num::NonZeroU32;
     use std::os::fd::AsRawFd;
@@ -698,5 +698,5 @@ fn unique_rect_match(monitors: &[RandrMonitor], target: [f64; 4], tol: f64) -> O
     }
 }
 
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+#[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
 #[doc(hidden)] pub use native::XwaylandSurface;

@@ -90,11 +90,11 @@ use crate::runtime::{AppDriver, RuntimeCore, ViewDriver, paint, selectable, type
     #[doc(hidden)] pub note_primary_selection: fn(&mut RuntimeCore, &mut dyn AppDriver),
     #[cfg(any(target_os = "linux", any(test, feature = "test-helpers")))]
     #[doc(hidden)] pub serve_primary: fn(&mut RuntimeCore, &mut dyn AppDriver),
-    #[cfg(any(target_os = "ios", target_os = "windows", any(test, feature = "test-helpers")))]
-    #[cfg_attr(not(any(target_os = "ios", any(test, feature = "test-helpers"))), allow(dead_code))]
+    #[cfg(any(target_os = "ios", target_os = "tvos", target_os = "windows", any(test, feature = "test-helpers")))]
+    #[cfg_attr(not(any(target_os = "ios", target_os = "tvos", any(test, feature = "test-helpers"))), allow(dead_code))]
     #[doc(hidden)] pub can_perform_selection_edit_action:
         fn(&RuntimeCore, crate::runtime::field_menu::EditAction) -> bool,
-    #[cfg(any(target_os = "ios", target_os = "windows", any(test, feature = "test-helpers")))]
+    #[cfg(any(target_os = "ios", target_os = "tvos", target_os = "windows", any(test, feature = "test-helpers")))]
     #[doc(hidden)] pub perform_selection_edit_action:
         fn(&mut RuntimeCore, &mut dyn AppDriver, crate::runtime::field_menu::EditAction) -> bool,
 }
@@ -155,7 +155,7 @@ pub(crate) fn resolve_sorted_selectable_paint(
 }
 
 #[cfg(any(feature = "text-selection", any(test, feature = "test-helpers")))]
-#[cfg(any(target_os = "ios", target_os = "windows", any(test, feature = "test-helpers")))]
+#[cfg(any(target_os = "ios", target_os = "tvos", target_os = "windows", any(test, feature = "test-helpers")))]
 fn can_perform_selection_edit_action_impl(
     rt: &RuntimeCore,
     action: crate::runtime::field_menu::EditAction,
@@ -168,7 +168,7 @@ fn can_perform_selection_edit_action_impl(
 }
 
 #[cfg(any(feature = "text-selection", any(test, feature = "test-helpers")))]
-#[cfg(any(target_os = "ios", target_os = "windows", any(test, feature = "test-helpers")))]
+#[cfg(any(target_os = "ios", target_os = "tvos", target_os = "windows", any(test, feature = "test-helpers")))]
 fn perform_selection_edit_action_impl(
     rt: &mut RuntimeCore,
     app: &mut dyn AppDriver,
@@ -261,9 +261,9 @@ fn register_selection_cold() {
         note_primary_selection: RuntimeCore::note_primary_selection_impl,
         #[cfg(any(target_os = "linux", any(test, feature = "test-helpers")))]
         serve_primary: RuntimeCore::serve_primary_impl,
-        #[cfg(any(target_os = "ios", target_os = "windows", any(test, feature = "test-helpers")))]
+        #[cfg(any(target_os = "ios", target_os = "tvos", target_os = "windows", any(test, feature = "test-helpers")))]
         can_perform_selection_edit_action: can_perform_selection_edit_action_impl,
-        #[cfg(any(target_os = "ios", target_os = "windows", any(test, feature = "test-helpers")))]
+        #[cfg(any(target_os = "ios", target_os = "tvos", target_os = "windows", any(test, feature = "test-helpers")))]
         perform_selection_edit_action: perform_selection_edit_action_impl,
     });
 }
@@ -674,8 +674,8 @@ impl RuntimeCore {
         self.serve_primary_impl(app);
     }
 
-    #[cfg(any(target_os = "ios", target_os = "windows", any(test, feature = "test-helpers")))]
-    #[cfg_attr(not(any(target_os = "ios", any(test, feature = "test-helpers"))), allow(dead_code))]
+    #[cfg(any(target_os = "ios", target_os = "tvos", target_os = "windows", any(test, feature = "test-helpers")))]
+    #[cfg_attr(not(any(target_os = "ios", target_os = "tvos", any(test, feature = "test-helpers"))), allow(dead_code))]
     #[inline]
     #[doc(hidden)] pub fn can_perform_selection_edit_action(
         &self,
@@ -687,7 +687,7 @@ impl RuntimeCore {
         (h.can_perform_selection_edit_action)(self, action)
     }
 
-    #[cfg(any(target_os = "ios", target_os = "windows", any(test, feature = "test-helpers")))]
+    #[cfg(any(target_os = "ios", target_os = "tvos", target_os = "windows", any(test, feature = "test-helpers")))]
     #[inline]
     #[doc(hidden)] pub fn perform_selection_edit_action(
         &mut self,

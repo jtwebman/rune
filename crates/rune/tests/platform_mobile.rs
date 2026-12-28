@@ -2,10 +2,10 @@
 //! `embed_frame::prestep_tests`, and cross-module tests referencing `ios`/`android`.
 //! On `ios`, `android`, and `wasm32`, these stay mounted inside `rune --lib`.
 
-#[cfg(not(any(target_os = "ios", target_os = "android", target_arch = "wasm32")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android", target_arch = "wasm32")))]
 include!("facade_shim/root.rs");
 
-#[cfg(not(any(target_os = "ios", target_os = "android", target_arch = "wasm32")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android", target_arch = "wasm32")))]
 #[doc(hidden)]
 #[allow(hidden_glob_reexports)]
 #[path = "../src/platform"]
@@ -58,7 +58,7 @@ pub mod platform {
     }
 }
 
-#[cfg(not(any(target_os = "ios", target_os = "android", target_arch = "wasm32")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android", target_arch = "wasm32")))]
 #[doc(hidden)]
 #[allow(hidden_glob_reexports)]
 #[path = "../src/app"]
@@ -69,7 +69,7 @@ pub mod app {
     mod remote_notification_tests;
 }
 
-#[cfg(not(any(target_os = "ios", target_os = "android", target_arch = "wasm32")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android", target_arch = "wasm32")))]
 #[doc(hidden)]
 #[allow(hidden_glob_reexports)]
 #[path = "../src/file_dialog"]
@@ -80,7 +80,7 @@ pub mod file_dialog {
     mod photos_tests;
 }
 
-#[cfg(not(any(target_os = "ios", target_os = "android", target_arch = "wasm32")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android", target_arch = "wasm32")))]
 #[doc(hidden)]
 #[allow(hidden_glob_reexports)]
 #[path = "../src/tooling"]
@@ -143,7 +143,7 @@ pub mod tooling {
     }
 }
 
-#[cfg(not(any(target_os = "ios", target_os = "android", target_arch = "wasm32")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android", target_arch = "wasm32")))]
 #[doc(hidden)]
 #[allow(hidden_glob_reexports)]
 #[path = "../src/user_presence"]
@@ -154,14 +154,14 @@ pub mod user_presence {
     mod tests;
 }
 
-#[cfg(not(any(target_os = "ios", target_os = "android", target_arch = "wasm32")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android", target_arch = "wasm32")))]
 #[doc(hidden)]
 #[allow(hidden_glob_reexports)]
 #[path = "../src/window"]
 pub mod window {
     #[allow(unused_imports, ambiguous_glob_reexports)]
     pub use rune_host::window::*;
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
     #[doc(hidden)]
     #[path = "."]
     pub mod host {

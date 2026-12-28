@@ -38,7 +38,7 @@ raw-window-handle = "0.6"
 rune-alloc = { workspace = true }
 rune-core = { workspace = true }
 
-[target.'cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android", target_os = "redox"))))'.dependencies]
+[target.'cfg(all(unix, not(any(target_vendor = "apple", target_os = "android", target_os = "redox"))))'.dependencies]
 libc = { workspace = true, features = ["std"] }
 rune-unix = { workspace = true, optional = true }
 rune-wayland = { workspace = true, optional = true }

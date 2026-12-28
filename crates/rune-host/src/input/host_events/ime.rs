@@ -330,8 +330,7 @@ impl ImeSync {
     ime_state.reset_dead_key();
     #[cfg(all(
         unix,
-        not(target_os = "macos"),
-        not(target_os = "ios"),
+        not(target_vendor = "apple"),
         not(target_os = "android")
     ))]
     if focused {
@@ -339,8 +338,7 @@ impl ImeSync {
     }
     #[cfg(not(all(
         unix,
-        not(target_os = "macos"),
-        not(target_os = "ios"),
+        not(target_vendor = "apple"),
         not(target_os = "android")
     )))]
     let (_window, _focused) = (window, focused);
@@ -572,7 +570,7 @@ fn windows_active_layout_uses_ime() -> bool {
 }
 
 /// Synchronizes a window's OS IME allowance, cursor area, and published text with the runtime.
-#[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "android"), allow(dead_code))]
+#[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"), allow(dead_code))]
 #[inline]
 #[doc(hidden)] pub fn sync_ime(
     window: &Window,
@@ -583,7 +581,7 @@ fn windows_active_layout_uses_ime() -> bool {
     super::ime_hooks::sync_ime(window, rt, ime_state, focused);
 }
 
-#[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "android"), allow(dead_code))]
+#[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"), allow(dead_code))]
 #[doc(hidden)] pub fn sync_ime_impl(
     window: &Window,
     rt: &mut RuntimeCore,

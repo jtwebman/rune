@@ -4,7 +4,7 @@
 #[allow(unused_imports, ambiguous_glob_reexports)]
 pub use rune_shell::share::*;
 #[cfg(test)]
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android")))]
 #[allow(unused_imports)]
 use crate::runtime::Waker;
 #[cfg(test)]

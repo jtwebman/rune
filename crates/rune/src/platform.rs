@@ -6,7 +6,7 @@ pub use rune_host::platform::*;
 
 #[cfg(target_os = "android")]
 pub mod android;
-#[cfg(all(test, any(target_os = "ios", target_arch = "wasm32")))]
+#[cfg(all(test, any(target_os = "ios", target_os = "tvos", target_arch = "wasm32")))]
 pub(crate) mod android;
 #[cfg(all(test, unix, not(any(target_os = "android", target_os = "ios"))))]
 #[path = "platform/android"]
@@ -20,7 +20,7 @@ pub mod embed;
 pub(crate) mod embed_frame;
 #[cfg(any(target_arch = "wasm32", test))]
 pub(crate) mod gl_links;
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 pub mod ios;
 #[cfg(all(test, any(target_os = "android", target_arch = "wasm32")))]
 pub(crate) mod ios;
@@ -35,7 +35,7 @@ pub mod web_sw;
 pub(crate) mod wasm_worker;
 #[cfg(target_arch = "wasm32")]
 pub(crate) mod web_math;
-#[cfg(any(target_os = "ios", target_os = "android", target_arch = "wasm32"))]
+#[cfg(any(target_os = "ios", target_os = "tvos", target_os = "android", target_arch = "wasm32"))]
 #[cfg(test)]
 #[doc(hidden)]
 #[path = "platform"]

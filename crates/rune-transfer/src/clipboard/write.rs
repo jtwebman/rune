@@ -121,14 +121,14 @@ impl ClipboardWrite {
 
     #[cfg(any(
         target_arch = "wasm32",
-        all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")))
+        all(unix, not(any(target_vendor = "apple", target_os = "android")))
     ))]
     #[doc(hidden)]
     pub fn has_pending_image(&self) -> bool {
         self.image.is_some()
     }
 
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+    #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
     #[doc(hidden)]
     pub fn has_own_pills(&self) -> bool {
         self.content.html().is_some_and(|h| h.contains("<span data-pill="))

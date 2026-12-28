@@ -33,7 +33,7 @@ pub fn normalize_payload_json(bytes: &[u8]) -> String {
     }
 }
 
-#[cfg(any(target_os = "ios", target_os = "macos"))]
+#[cfg(target_vendor = "apple")]
 fn normalize_payload_json_owned(bytes: Vec<u8>) -> String {
     if bytes.is_empty() {
         return EMPTY_PAYLOAD_JSON.to_owned();
@@ -41,7 +41,7 @@ fn normalize_payload_json_owned(bytes: Vec<u8>) -> String {
     String::from_utf8(bytes).unwrap_or_else(|_| EMPTY_PAYLOAD_JSON.to_owned())
 }
 
-#[cfg(any(target_os = "ios", target_os = "macos"))]
+#[cfg(target_vendor = "apple")]
 #[allow(unsafe_code)]
 mod native {
     use std::ffi::CStr;
@@ -309,7 +309,7 @@ mod native {
     }
 }
 
-#[cfg(any(target_os = "ios", target_os = "macos"))]
+#[cfg(target_vendor = "apple")]
 #[doc(hidden)]
 pub use native::{
     did_fail_to_register, did_receive_remote_notification, did_register_device_token,

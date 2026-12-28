@@ -48,11 +48,11 @@
 //!   descriptor structs (`LayerSpec`, `WindowSpec`, `WindowOptions`, `OverlaySpec`).
 
 #[doc(hidden)] pub mod actions;
-#[cfg(any(test, feature = "test-hooks", target_os = "windows", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11")))]
+#[cfg(any(test, feature = "test-hooks", target_os = "windows", all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11")))]
 #[doc(hidden)] pub mod desktop_geometry;
 #[cfg(any(
     target_os = "windows",
-    all(unix, not(target_os = "ios"), not(target_os = "android"))
+    all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))
 ))]
 #[doc(hidden)] pub mod gpu_surface;
 #[doc(hidden)] pub mod host;
@@ -70,7 +70,7 @@
 #[doc(hidden)] pub mod placement;
 #[doc(hidden)] pub mod retry;
 #[doc(hidden)] pub mod types;
-#[cfg(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+#[cfg(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
 #[doc(hidden)] pub mod wayland;
 #[cfg(target_os = "windows")]
 #[doc(hidden)] pub mod win32;
@@ -80,17 +80,17 @@
     #[doc(hidden)] pub mod geometry;
     #[doc(hidden)] pub mod machine;
 }
-#[cfg(any(test, feature = "test-hooks", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11")))]
+#[cfg(any(test, feature = "test-hooks", all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11")))]
 #[doc(hidden)] pub mod x11;
 
 pub use actions::{MAX_ACTIONS_PER_HOST, PopupAction, PopupActionSender, PopupContext};
 pub use host::PopupHost;
 #[cfg(any(
     target_os = "windows",
-    all(unix, not(target_os = "ios"), not(target_os = "android"))
+    all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))
 ))]
 #[doc(hidden)] pub use host::PresentOutcome;
-#[cfg(any(target_os = "macos", target_os = "windows", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11")))]
+#[cfg(any(target_os = "macos", target_os = "windows", all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11")))]
 #[doc(hidden)] pub use host::{BackendEvent, BackendKeyEvent, BackendOpenRequest, PopupBackend};
 pub use machine::{
     CommitOrigin, DismissPhase, PopupEffect, PopupEffects, PopupEvent, PopupState,
@@ -102,13 +102,13 @@ pub use retry::{
 };
 #[cfg(any(
     test, feature = "test-hooks",
-    all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))
+    all(unix, not(target_vendor = "apple"), not(target_os = "android"))
 ))]
 #[doc(hidden)] pub use types::AxisSide;
 #[cfg(any(
     test, feature = "test-hooks",
     target_os = "windows",
-    all(unix, not(target_os = "ios"), not(target_os = "android"))
+    all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))
 ))]
 #[doc(hidden)] pub use types::sanitize_shadow_insets;
 pub use types::{

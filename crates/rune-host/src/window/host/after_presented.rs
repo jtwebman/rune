@@ -11,7 +11,7 @@ use crate::window::DriverBridge;
 /// feedback so `Unpaced` mode exits immediately. `Discarded`-only batches return `false`.
 #[cfg(any(
     test, feature = "test-hooks",
-    all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")),
+    all(unix, not(target_vendor = "apple"), not(target_os = "android")),
 ))]
 #[doc(hidden)] pub fn has_wayland_presented_feedback(
     outcomes: &[(u64, PresentedOutcome)],
@@ -79,7 +79,7 @@ impl Host {
 
     /// Attaches a superseding Wayland `wp_presentation_feedback` sequence `seq` from a newly
     /// committed frame to any already-pending Wayland `after_presented` batches on this window.
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     #[doc(hidden)] pub fn rearm_window_wayland_presentation(&mut self, seq: u64) {
         self.after_presented.rearm_wayland_presentation(seq);
     }
@@ -87,7 +87,7 @@ impl Host {
     /// Schedules at most one follow-up redraw commit per batch when Wayland discards the last
     /// tracked `wp_presentation_feedback` sequence on a live, shown window with no newer feedback
     /// armed.
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     fn maybe_retry_wayland_presentation(&mut self) {
         if !self.wayland
             || !self.life.shown()
@@ -115,7 +115,7 @@ impl Host {
     /// `after_presented` callbacks. When `allow_retry` is true and the window stays shown,
     /// schedules at most one bounded follow-up commit if a batch's last tracked sequence was
     /// discarded with no newer feedback armed.
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     #[doc(hidden)] pub fn apply_wayland_after_presented(
         &mut self,
         outcomes: &[(u64, PresentedOutcome)],
@@ -278,12 +278,12 @@ impl Host {
         if stopped { self.resolve_dxgi_after_presented_without_clock(); }
     }
 
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     #[doc(hidden)] pub fn poll_wayland_present(&mut self) {
         self.poll_wayland_present_with(true);
     }
 
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     #[doc(hidden)] pub fn poll_wayland_present_with(&mut self, allow_retry: bool) {
         let waiting = self.frame_presented.wanted() || self.after_presented.has_in_flight_wayland_presentation();
         let Some(wp) = self.win.as_mut().filter(|_| self.wayland).and_then(|w| w.native.wayland_present.as_mut()).filter(|wp| waiting || wp.needs_wake_on_read()) else { return };
@@ -313,7 +313,7 @@ impl Host {
 
     /// Drains landed presentation timestamps, optionally suppressing Wayland discard retries
     /// during close, hide, surface replacement, or GPU device loss.
-    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(unused_variables))]
+    #[cfg_attr(not(all(unix, not(target_vendor = "apple"), not(target_os = "android"))), allow(unused_variables))]
     #[doc(hidden)] pub fn drain_frame_presented_with(&mut self, allow_wayland_retry: bool) {
         #[cfg(target_os = "macos")]
         {
@@ -331,7 +331,7 @@ impl Host {
         }
         #[cfg(target_os = "windows")]
         self.poll_dxgi_present();
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         self.poll_wayland_present_with(allow_wayland_retry);
         self.poll_window_after_presented_next_turn();
     }
@@ -344,7 +344,7 @@ impl Host {
         self.frame_presented.reset();
         #[cfg(target_os = "windows")]
         if let Some(w) = self.win.as_mut() { w.native.dxgi_present.reset(); }
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         if let Some(wp) = self.win.as_mut().and_then(|w| w.native.wayland_present.as_mut()) { wp.reset(); }
     }
 }

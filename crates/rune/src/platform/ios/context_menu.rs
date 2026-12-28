@@ -23,7 +23,7 @@ pub(crate) const UI_MENU_ELEMENT_STATE_OFF: isize = 0;
 /// `UIMenuElementStateOn` (`1`).
 pub(crate) const UI_MENU_ELEMENT_STATE_ON: isize = 1;
 
-#[cfg(any(target_os = "ios", test))]
+#[cfg(any(target_os = "ios", target_os = "tvos", test))]
 const _: () = {
     use crate::native_menu::ios::{
         UI_MENU_ELEMENT_ATTRIBUTES_DISABLED as NM_DISABLED,
@@ -41,13 +41,13 @@ const CONFIG_ID_PREFIX: &str = "rune-ctx:";
 
 /// Encodes a menu session generation into the `NSString` identifier passed to
 /// `+[UIContextMenuConfiguration configurationWithIdentifier:previewProvider:actionProvider:]`.
-#[cfg_attr(not(any(target_os = "ios", test)), allow(dead_code))]
+#[cfg_attr(not(any(target_os = "ios", target_os = "tvos", test)), allow(dead_code))]
 pub(crate) fn format_config_identifier(generation: u64) -> String {
     format!("{CONFIG_ID_PREFIX}{generation}")
 }
 
 /// Decodes a `UIContextMenuConfiguration.identifier` produced by [`format_config_identifier`].
-#[cfg_attr(not(any(target_os = "ios", test)), allow(dead_code))]
+#[cfg_attr(not(any(target_os = "ios", target_os = "tvos", test)), allow(dead_code))]
 pub(crate) fn parse_config_identifier(raw: &str) -> Option<u64> {
     let digits = raw.strip_prefix(CONFIG_ID_PREFIX)?;
     let generation = digits.parse::<u64>().ok()?;
@@ -146,7 +146,7 @@ impl PreviewGeometry {
 
     /// Clamps the preview rect to `view`'s `[0..width, 0..height]` bounds so `visiblePath` stays
     /// strictly inside `RuneView`.
-    #[cfg_attr(not(any(target_os = "ios", test)), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "ios", target_os = "tvos", test)), allow(dead_code))]
     pub(crate) fn clamp_to_bounds(self, view_width: f32, view_height: f32) -> Option<Self> {
         if !view_width.is_finite()
             || !view_height.is_finite()
@@ -238,7 +238,7 @@ fn plan_sections(
 
 /// Plans a UIKit `UIMenu` tree and sanitized `UITargetedPreview` geometry from `target`, returning
 /// `None` if preview bounds are invalid, item ids fail validation, or no visible actions remain.
-#[cfg_attr(not(any(target_os = "ios", test)), allow(dead_code))]
+#[cfg_attr(not(any(target_os = "ios", target_os = "tvos", test)), allow(dead_code))]
 pub(crate) fn plan_context_menu(target: &SystemContextMenuTarget) -> Option<ContextMenuPlan> {
     let preview = PreviewGeometry::sanitize(target.rect, target.corner_radius)?;
     let mut ids = std::collections::HashSet::new();
@@ -272,13 +272,13 @@ struct ActiveSession {
 /// while keeping the active session alive across `willEndForConfiguration:` so a UIKit `UIAction`
 /// handler fired during/after dismissal still resolves cleanly until replaced or torn down.
 #[derive(Default)]
-#[cfg_attr(not(any(target_os = "ios", test)), allow(dead_code))]
+#[cfg_attr(not(any(target_os = "ios", target_os = "tvos", test)), allow(dead_code))]
 pub(crate) struct ContextMenuRegistry {
     generation: u64,
     active: Option<ActiveSession>,
 }
 
-#[cfg_attr(not(any(target_os = "ios", test)), allow(dead_code))]
+#[cfg_attr(not(any(target_os = "ios", target_os = "tvos", test)), allow(dead_code))]
 impl ContextMenuRegistry {
     fn next_generation(&mut self) -> u64 {
         self.generation = self.generation.wrapping_add(1);

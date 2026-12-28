@@ -49,13 +49,13 @@ impl<F> Faces<F> {
     }
 
     /// Releases every cached platform colour face so idle emoji/colour font blobs can unmap.
-    #[cfg_attr(not(target_os = "ios"), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "ios", target_os = "tvos")), allow(dead_code))]
     pub fn clear(&mut self) {
         self.faces.clear();
         self.faces.shrink_to(0);
     }
 
-    #[cfg_attr(not(target_os = "ios"), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "ios", target_os = "tvos")), allow(dead_code))]
     pub fn heap_bytes(&self) -> usize {
         self.faces.capacity() * std::mem::size_of::<((u64, u32), Option<F>)>()
     }

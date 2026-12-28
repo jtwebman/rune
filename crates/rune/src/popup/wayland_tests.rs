@@ -112,7 +112,7 @@ fn serial_state_popup_grab_is_press_only_and_surface_scoped() {
     assert_eq!(s.latest_popup_grab_for_surface(20), None);
 }
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 mod wire_tests {
     use std::cell::Cell;
     use std::collections::HashMap;

@@ -691,7 +691,7 @@ fn x11_event_router_preserves_sibling_host_events_across_shared_connection() {
     );
 }
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 #[test]
 fn linux_native_view_starts_supported_but_unbacked_until_attached_to_window() {
     use winit::raw_window_handle::{HandleError, HasDisplayHandle, HasWindowHandle};

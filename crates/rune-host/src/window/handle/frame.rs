@@ -122,7 +122,7 @@ use crate::render::residency::{
     #[doc(hidden)] pub layer_pools: Option<Box<LayerSurfacePools>>,
 }
 
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 fn native_outer_size(window: &Window) -> Option<(f32, f32)> {
     #[cfg(target_os = "macos")]
     {
@@ -175,7 +175,7 @@ impl WindowHandle {
     /// let _ = spec;
     /// ```
     pub fn outer_size(&self) -> Option<(f32, f32)> {
-        #[cfg(not(any(target_os = "ios", target_os = "android")))]
+        #[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
         if let Ok(window) = self.window() {
             return native_outer_size(&window);
         }
@@ -195,7 +195,7 @@ impl WindowHandle {
     /// Records the window's pre-vanish state once before `Host::vanish` hides it. Repeated
     /// `vanish` calls during the same quit keep the first snapshot so a later call cannot
     /// overwrite it with an already-hidden or exiting-fullscreen window.
-    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "android"), allow(dead_code))]
+    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"), allow(dead_code))]
     #[doc(hidden)] pub fn capture_vanish_snapshot(&self, sample: impl FnOnce() -> VanishSnapshot) {
         if crate::sync::lock_unpoisoned(&self.native.vanished).is_some() {
             return;
@@ -208,19 +208,19 @@ impl WindowHandle {
     }
 
     /// Clears any pre-vanish snapshot when the window is shown again, recreated, or detached.
-    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "android"), allow(dead_code))]
+    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"), allow(dead_code))]
     #[doc(hidden)] pub fn clear_vanish_snapshot(&self) {
         *crate::sync::lock_unpoisoned(&self.native.vanished) = None;
     }
 
     /// Whether `Host::vanish` has hidden this window and it has not been shown again.
-    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "android"), allow(dead_code))]
+    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"), allow(dead_code))]
     #[doc(hidden)] pub fn is_vanished(&self) -> bool {
         crate::sync::lock_unpoisoned(&self.native.vanished).is_some()
     }
 
     /// Returns the captured pre-vanish placement while vanished, or calls `sample_live` otherwise.
-    #[cfg_attr(any(target_os = "ios", target_os = "android"), allow(dead_code))]
+    #[cfg_attr(any(target_os = "ios", target_os = "tvos", target_os = "android"), allow(dead_code))]
     #[doc(hidden)] pub fn resolve_live_placement(
         &self,
         sample_live: impl FnOnce() -> Option<crate::windows::WindowPlacement>,

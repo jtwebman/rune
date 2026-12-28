@@ -39,8 +39,7 @@ use crate::tooling::{AppSpec, Args, path_error, runtime_for_configured, tree_jso
 
 #[cfg(all(
     unix,
-    not(target_os = "macos"),
-    not(target_os = "ios"),
+    not(target_vendor = "apple"),
     not(target_os = "android")
 ))]
 #[allow(unsafe_code)]
@@ -83,7 +82,7 @@ use crate::tooling::{AppSpec, Args, path_error, runtime_for_configured, tree_jso
     }
 }
 
-#[cfg(any(target_os = "macos", target_os = "ios", target_os = "android"))]
+#[cfg(any(target_vendor = "apple", target_os = "android"))]
 #[allow(unsafe_code)]
 #[doc(hidden)] pub mod raw {
     use std::ffi::{CStr, CString};

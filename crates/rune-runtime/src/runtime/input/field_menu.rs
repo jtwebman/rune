@@ -13,7 +13,7 @@ use crate::popup_menu::{PopupAnchor, Request};
 use crate::{Key, Label, Mods, PopupItem, PopupMenu};
 
 #[doc(hidden)] pub mod edit_action;
-#[cfg(any(target_os = "ios", target_os = "windows", any(test, feature = "test-helpers")))]
+#[cfg(any(target_os = "ios", target_os = "tvos", target_os = "windows", any(test, feature = "test-helpers")))]
 #[doc(hidden)] pub use edit_action::EditAction;
 
 #[doc(hidden)] pub use rune_el::runtime::field_menu::FieldMenu;

@@ -13,15 +13,13 @@ use super::super::types::{PopupAnchorRect, PopupFallbackReason, PopupId, PopupIn
 
 #[cfg(all(
     unix,
-    not(target_os = "macos"),
-    not(target_os = "ios"),
+    not(target_vendor = "apple"),
     not(target_os = "android")
 ))]
 #[doc(hidden)] pub mod wayland;
 #[cfg(all(
     unix,
-    not(target_os = "macos"),
-    not(target_os = "ios"),
+    not(target_vendor = "apple"),
     not(target_os = "android")
 ))]
 #[doc(hidden)] pub use wayland::WaylandBackend;
@@ -36,7 +34,7 @@ use super::super::types::{PopupAnchorRect, PopupFallbackReason, PopupId, PopupIn
     not(any(
         test, feature = "test-hooks",
         target_os = "windows",
-        all(unix, not(target_os = "ios"), not(target_os = "android"))
+        all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))
     )),
     allow(dead_code)
 )]
@@ -66,8 +64,7 @@ impl PresentOutcome {
 #[cfg_attr(
     not(all(
         unix,
-        not(target_os = "macos"),
-        not(target_os = "ios"),
+        not(target_vendor = "apple"),
         not(target_os = "android")
     )),
     allow(dead_code)
@@ -129,16 +126,16 @@ impl PresentOutcome {
         wheel: WheelInput,
     },
     OutsidePointerPress,
-    #[cfg_attr(not(any(test, feature = "test-hooks", target_os = "windows", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))), allow(dead_code))]
+    #[cfg_attr(not(any(test, feature = "test-hooks", target_os = "windows", all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))), allow(dead_code))]
     ParentMoved,
-    #[cfg_attr(not(any(test, feature = "test-hooks", target_os = "windows", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))), allow(dead_code))]
+    #[cfg_attr(not(any(test, feature = "test-hooks", target_os = "windows", all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))), allow(dead_code))]
     ParentMinimized,
     #[cfg_attr(
-        not(any(test, feature = "test-hooks", target_os = "windows", target_os = "macos", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))),
+        not(any(test, feature = "test-hooks", target_os = "windows", target_os = "macos", all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))),
         allow(dead_code)
     )]
     ParentDeactivated,
-    #[cfg_attr(not(any(test, feature = "test-hooks", target_os = "windows", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))), allow(dead_code))]
+    #[cfg_attr(not(any(test, feature = "test-hooks", target_os = "windows", all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))), allow(dead_code))]
     ParentClosed,
     KeyboardFocus {
         id: PopupId,
@@ -161,8 +158,7 @@ impl PresentOutcome {
 #[cfg_attr(
     not(all(
         unix,
-        not(target_os = "macos"),
-        not(target_os = "ios"),
+        not(target_vendor = "apple"),
         not(target_os = "android")
     )),
     allow(dead_code)
@@ -191,7 +187,7 @@ const _: () = assert!(std::mem::size_of::<BackendEvent>() <= 56);
     not(any(
         test, feature = "test-hooks",
         target_os = "windows",
-        all(unix, not(target_os = "ios"), not(target_os = "android"))
+        all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))
     )),
     allow(dead_code)
 )]
@@ -205,7 +201,7 @@ const _: () = assert!(std::mem::size_of::<BackendEvent>() <= 56);
     pub grab_required: bool,
     pub passive: bool,
     #[cfg_attr(
-        not(any(target_os = "macos", target_os = "windows", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))),
+        not(any(target_os = "macos", target_os = "windows", all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))),
         allow(dead_code)
     )]
     pub dismiss_on_escape: bool,
@@ -302,13 +298,13 @@ const _: () = assert!(std::mem::size_of::<BackendEvent>() <= 56);
 
 #[cfg(not(any(
     target_os = "windows",
-    all(unix, not(target_os = "ios"), not(target_os = "android"))
+    all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))
 )))]
 #[doc(hidden)] pub struct UnsupportedBackend;
 
 #[cfg(not(any(
     target_os = "windows",
-    all(unix, not(target_os = "ios"), not(target_os = "android"))
+    all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))
 )))]
 impl PopupBackend for UnsupportedBackend {
     fn is_supported(&self, _: Option<&WindowHandle>, _: f32) -> bool {
@@ -378,15 +374,15 @@ impl PopupBackend for UnsupportedBackend {
 #[doc(hidden)] pub enum HostBackend {
     #[cfg(target_os = "macos")]
     Mac(MacBackend),
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+    #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
     Unix(super::unix::UnixDesktopBackend),
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), not(feature = "x11")))]
+    #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), not(feature = "x11")))]
     Wayland(WaylandBackend),
     #[cfg(target_os = "windows")]
     Win32(Win32Backend),
     #[cfg(not(any(
         target_os = "windows",
-        all(unix, not(target_os = "ios"), not(target_os = "android"))
+        all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))
     )))]
     Unsupported(UnsupportedBackend),
     #[cfg(any(test, feature = "test-hooks"))]
@@ -398,15 +394,15 @@ impl HostBackend {
         match self {
             #[cfg(target_os = "macos")]
             Self::Mac(b) => b,
-            #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+            #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
             Self::Unix(b) => b,
-            #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), not(feature = "x11")))]
+            #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), not(feature = "x11")))]
             Self::Wayland(b) => b,
             #[cfg(target_os = "windows")]
             Self::Win32(b) => b,
             #[cfg(not(any(
                 target_os = "windows",
-                all(unix, not(target_os = "ios"), not(target_os = "android"))
+                all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))
             )))]
             Self::Unsupported(b) => b,
             #[cfg(any(test, feature = "test-hooks"))]
@@ -418,15 +414,15 @@ impl HostBackend {
         match self {
             #[cfg(target_os = "macos")]
             Self::Mac(b) => b,
-            #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+            #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
             Self::Unix(b) => b,
-            #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), not(feature = "x11")))]
+            #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), not(feature = "x11")))]
             Self::Wayland(b) => b,
             #[cfg(target_os = "windows")]
             Self::Win32(b) => b,
             #[cfg(not(any(
                 target_os = "windows",
-                all(unix, not(target_os = "ios"), not(target_os = "android"))
+                all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))
             )))]
             Self::Unsupported(b) => b,
             #[cfg(any(test, feature = "test-hooks"))]

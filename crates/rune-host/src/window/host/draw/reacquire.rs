@@ -174,8 +174,7 @@ impl WindowFrame<'_> {
         }
         #[cfg(all(
             unix,
-            not(target_os = "macos"),
-            not(target_os = "ios"),
+            not(target_vendor = "apple"),
             not(target_os = "android")
         ))]
         if self.host.prepare_wayland_material_blur() {
@@ -459,8 +458,7 @@ impl WindowFrame<'_> {
             target_os = "windows",
             all(
                 unix,
-                not(target_os = "macos"),
-                not(target_os = "ios"),
+                not(target_vendor = "apple"),
                 not(target_os = "android")
             )
         ))]
@@ -479,7 +477,7 @@ impl WindowFrame<'_> {
         #[cfg(not(any(
             target_os = "macos",
             target_os = "windows",
-            all(unix, not(target_os = "ios"), not(target_os = "android"))
+            all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))
         )))]
         {
             crate::frame::stage::FramePacingCode::Unknown
@@ -487,7 +485,7 @@ impl WindowFrame<'_> {
     }
 
     #[doc(hidden)] pub fn sync_after_step_inner(&mut self, info: &mut StepInfo) {
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"), feature = "wayland-hdr10"))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android"), feature = "wayland-hdr10"))]
         self.clear_wayland_hdr10_unavailable_if_idle();
         #[cfg(target_os = "macos")]
         self.state.shown.take();
@@ -541,8 +539,7 @@ impl WindowFrame<'_> {
         );
         #[cfg(all(
             unix,
-            not(target_os = "macos"),
-            not(target_os = "ios"),
+            not(target_vendor = "apple"),
             not(target_os = "android")
         ))]
         self.host.sync_wayland_drop();

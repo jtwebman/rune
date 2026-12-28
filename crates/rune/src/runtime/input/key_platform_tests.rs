@@ -480,8 +480,7 @@ fn command_chord_override_folds_host_mods_and_blocks_text_leak() {
         Mods { cmd: true, logo: true, alt: true, ..Mods::default() },
     );
     let expect_cmd_opt_chord = cfg!(any(
-        target_os = "macos",
-        target_os = "ios",
+        target_vendor = "apple",
         all(target_arch = "wasm32", target_os = "unknown")
     ));
     assert_eq!(cmd_opt_a.is_command_chord_on(KeyPlatform::Linux), expect_cmd_opt_chord);
@@ -491,7 +490,7 @@ fn command_chord_override_folds_host_mods_and_blocks_text_leak() {
     let native_logo_alt_a = key_ev(
         Key::Text("a".into()),
         Mods {
-            cmd: cfg!(any(target_os = "macos", target_os = "ios")),
+            cmd: cfg!(target_vendor = "apple"),
             logo: true,
             alt: true,
             ..Mods::default()

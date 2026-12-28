@@ -284,7 +284,7 @@ fn desktop_thin_link_staged_simulator_links_companion_dll_from_v2_argv() {
 
 #[cfg(all(
     feature = "diff",
-    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))
+    not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos"))
 ))]
 #[test]
 fn dual_delta_magic_ocpatch_and_rnpatch_roundtrip_and_mismatch_rejected() {

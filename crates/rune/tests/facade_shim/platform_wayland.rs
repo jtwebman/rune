@@ -4,7 +4,7 @@
 pub use rune_host::platform::wayland::*;
 #[path = "../../src/platform/wayland/axis_value120_tests.rs"]
 mod axis_value120_tests;
-#[cfg(all(test, unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(test, unix, not(target_vendor = "apple"), not(target_os = "android")))]
 #[allow(unsafe_code)]
 #[path = "../../src/platform/wayland/wire_test_support.rs"]
 pub(crate) mod wire_test_support;
@@ -27,7 +27,7 @@ pub mod activation {
 pub mod appmenu {
     #[allow(unused_imports, ambiguous_glob_reexports)]
     pub use rune_host::platform::wayland::appmenu::*;
-    #[cfg(all(test, unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(test, unix, not(target_vendor = "apple"), not(target_os = "android")))]
     #[path = "wayland/appmenu_tests.rs"]
     mod tests;
 }
@@ -40,7 +40,7 @@ pub mod backdrop {
     mod tests;
     #[path = "wayland/backdrop/material_tests.rs"]
     mod material_tests;
-    #[cfg(all(test, unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(test, unix, not(target_vendor = "apple"), not(target_os = "android")))]
     #[path = "wayland/backdrop/wire_tests.rs"]
     mod wire_tests;
 }
@@ -106,7 +106,7 @@ pub mod drop {
         #[path = "wayland/drop/binding_tests.rs"]
         mod tests;
     }
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     #[doc(hidden)]
     #[path = "."]
     pub mod wire {
@@ -398,7 +398,7 @@ pub mod transient {
     use crate::window::spec::{TransientOutcome, is_valid_wayland_handle};
     #[path = "wayland/transient_tests.rs"]
     mod tests;
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     #[doc(hidden)]
     #[path = "."]
     pub mod wire {

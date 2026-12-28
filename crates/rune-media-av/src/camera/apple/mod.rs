@@ -8,12 +8,12 @@
 
 #[cfg(any(
     all(target_os = "macos", feature = "macos-media"),
-    all(target_os = "ios", feature = "ios-media")
+    all(any(target_os = "ios", target_os = "tvos"), feature = "ios-media")
 ))]
 mod device;
 #[cfg(any(
     all(target_os = "macos", feature = "macos-media"),
-    all(target_os = "ios", feature = "ios-media")
+    all(any(target_os = "ios", target_os = "tvos"), feature = "ios-media")
 ))]
 mod stream;
 
@@ -138,7 +138,7 @@ pub(super) fn session_preset_candidates(
 
 #[cfg(any(
     all(target_os = "macos", feature = "macos-media"),
-    all(target_os = "ios", feature = "ios-media")
+    all(any(target_os = "ios", target_os = "tvos"), feature = "ios-media")
 ))]
 #[allow(unsafe_code)]
 pub(super) mod imp {
@@ -173,17 +173,17 @@ pub(super) mod imp {
         // Available on macOS 10.15+ and iOS 10.0+.
         c"AVCaptureDeviceTypeBuiltInWideAngleCamera",
         // iOS-only built-in camera types (unavailable on native macOS).
-        #[cfg(target_os = "ios")]
+        #[cfg(any(target_os = "ios", target_os = "tvos"))]
         c"AVCaptureDeviceTypeBuiltInUltraWideCamera",
-        #[cfg(target_os = "ios")]
+        #[cfg(any(target_os = "ios", target_os = "tvos"))]
         c"AVCaptureDeviceTypeBuiltInTelephotoCamera",
-        #[cfg(target_os = "ios")]
+        #[cfg(any(target_os = "ios", target_os = "tvos"))]
         c"AVCaptureDeviceTypeBuiltInTrueDepthCamera",
-        #[cfg(target_os = "ios")]
+        #[cfg(any(target_os = "ios", target_os = "tvos"))]
         c"AVCaptureDeviceTypeBuiltInDualCamera",
-        #[cfg(target_os = "ios")]
+        #[cfg(any(target_os = "ios", target_os = "tvos"))]
         c"AVCaptureDeviceTypeBuiltInDualWideCamera",
-        #[cfg(target_os = "ios")]
+        #[cfg(any(target_os = "ios", target_os = "tvos"))]
         c"AVCaptureDeviceTypeBuiltInTripleCamera",
         // macOS 13.0+ only (unavailable on iOS).
         #[cfg(target_os = "macos")]
@@ -388,11 +388,11 @@ pub(super) mod imp {
 
 #[cfg(any(
     all(target_os = "macos", feature = "macos-media"),
-    all(target_os = "ios", feature = "ios-media")
+    all(any(target_os = "ios", target_os = "tvos"), feature = "ios-media")
 ))]
 pub(super) use imp::{IS_SUPPORTED, list_devices, permission, request_permission};
 #[cfg(any(
     all(target_os = "macos", feature = "macos-media"),
-    all(target_os = "ios", feature = "ios-media")
+    all(any(target_os = "ios", target_os = "tvos"), feature = "ios-media")
 ))]
 pub(super) use stream::{AppleSession, start};

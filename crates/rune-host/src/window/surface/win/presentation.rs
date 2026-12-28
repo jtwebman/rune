@@ -133,7 +133,7 @@ impl Win {
         if matches!(&self.native.mode, crate::window::win32::handover::SurfaceMode::Cpu { cpu, .. } if cpu.show.is_some()) {
             return true;
         }
-        #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+        #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
         if self.native.x11_pending_show.get().is_some() {
             return true;
         }
@@ -191,7 +191,7 @@ impl Win {
 
     /// Maps an X11 replacement window that was kept hidden across runtime transparency recreation
     /// until its first frame presented (or its fallback deadline elapsed).
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+    #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
     #[doc(hidden)] pub fn reveal_x11_pending(&self) {
         let Some(pending) = self.native.x11_pending_show.take() else {
             return;
@@ -217,7 +217,7 @@ impl Win {
     }
 
     /// Maps a deferred X11 replacement window if `now` reached its first-frame fallback deadline.
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+    #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
     #[doc(hidden)] pub fn lift_x11_cloak_if_due(&self, now: Instant) {
         if self
             .native
@@ -231,7 +231,7 @@ impl Win {
 
     /// Records a successfully presented GPU frame and maps any deferred X11 replacement window.
     #[doc(hidden)] pub fn note_gpu_frame_presented(&self, text_unresolved: bool) {
-        #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+        #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
         self.reveal_x11_pending();
         crate::window::frame_presented_for(text_unresolved);
         crate::render::gpu_events::presented();
@@ -241,13 +241,13 @@ impl Win {
     #[doc(hidden)] pub fn cloak_deadline(&self) -> Option<Instant> {
         #[cfg(target_os = "windows")]
         return self.native.cloak.deadline();
-        #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+        #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
         return self
             .native
             .x11_pending_show
             .get()
             .map(|pending| pending.deadline);
-        #[cfg(not(any(target_os = "windows", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))))]
+        #[cfg(not(any(target_os = "windows", all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))))]
         None
     }
 
@@ -272,13 +272,12 @@ impl Win {
             target_os = "windows",
             all(
                 unix,
-                not(target_os = "macos"),
-                not(target_os = "ios"),
+                not(target_vendor = "apple"),
                 not(target_os = "android")
             )
         ))]
         self.reset_frame_cap();
-        #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+        #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
         self.native.x11_pending_show.set(None);
         #[cfg(target_os = "windows")]
         self.native.tooltip.hide_window();
@@ -338,8 +337,7 @@ impl Win {
             target_os = "windows",
             all(
                 unix,
-                not(target_os = "macos"),
-                not(target_os = "ios"),
+                not(target_vendor = "apple"),
                 not(target_os = "android")
             )
         ))]
@@ -377,8 +375,7 @@ impl Win {
             target_os = "windows",
             all(
                 unix,
-                not(target_os = "macos"),
-                not(target_os = "ios"),
+                not(target_vendor = "apple"),
                 not(target_os = "android")
             )
         ))]
@@ -458,8 +455,7 @@ impl Win {
             target_os = "windows",
             all(
                 unix,
-                not(target_os = "macos"),
-                not(target_os = "ios"),
+                not(target_vendor = "apple"),
                 not(target_os = "android")
             )
         ))]
@@ -498,8 +494,7 @@ impl Win {
             target_os = "windows",
             all(
                 unix,
-                not(target_os = "macos"),
-                not(target_os = "ios"),
+                not(target_vendor = "apple"),
                 not(target_os = "android")
             )
         ))]

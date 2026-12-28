@@ -226,7 +226,7 @@ macro_rules! register {
             )]
             #[cfg_attr(target_os = "illumos", unsafe(link_section = "set_rune_reg1"))]
             #[cfg_attr(
-                any(target_os = "macos", target_os = "ios", target_os = "tvos"),
+                any(target_vendor = "apple", target_os = "tvos"),
                 unsafe(link_section = "__DATA,__rune_reg1,regular,no_dead_strip")
             )]
             #[cfg_attr(
@@ -382,8 +382,7 @@ mod section {
         target_os = "freebsd",
         target_os = "openbsd",
         target_os = "illumos",
-        target_os = "macos",
-        target_os = "ios",
+        target_vendor = "apple",
         target_os = "tvos",
     ))]
     #[allow(unsafe_code)]
@@ -411,7 +410,7 @@ mod section {
         )]
         #[cfg_attr(target_os = "illumos", unsafe(link_section = "set_rune_reg1"))]
         #[cfg_attr(
-            any(target_os = "macos", target_os = "ios", target_os = "tvos"),
+            any(target_vendor = "apple", target_os = "tvos"),
             unsafe(link_section = "__DATA,__rune_reg1,regular,no_dead_strip")
         )]
         static ANCHOR: Slot = Slot::new(&EMPTY);
@@ -433,7 +432,7 @@ mod section {
             )]
             #[cfg_attr(target_os = "illumos", link_name = "__start_set_rune_reg1")]
             #[cfg_attr(
-                any(target_os = "macos", target_os = "ios", target_os = "tvos"),
+                any(target_vendor = "apple", target_os = "tvos"),
                 link_name = "\x01section$start$__DATA$__rune_reg1"
             )]
             static START: [Slot; 0];
@@ -452,7 +451,7 @@ mod section {
             )]
             #[cfg_attr(target_os = "illumos", link_name = "__stop_set_rune_reg1")]
             #[cfg_attr(
-                any(target_os = "macos", target_os = "ios", target_os = "tvos"),
+                any(target_vendor = "apple", target_os = "tvos"),
                 link_name = "\x01section$end$__DATA$__rune_reg1"
             )]
             static STOP: [Slot; 0];
@@ -502,8 +501,7 @@ mod section {
         target_os = "freebsd",
         target_os = "openbsd",
         target_os = "illumos",
-        target_os = "macos",
-        target_os = "ios",
+        target_vendor = "apple",
         target_os = "tvos",
         target_os = "windows",
         target_os = "uefi",
@@ -519,8 +517,7 @@ mod section {
         target_os = "freebsd",
         target_os = "openbsd",
         target_os = "illumos",
-        target_os = "macos",
-        target_os = "ios",
+        target_vendor = "apple",
         target_os = "tvos",
         target_os = "windows",
         target_os = "uefi",

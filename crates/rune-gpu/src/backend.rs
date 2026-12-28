@@ -227,7 +227,7 @@ fn gate(backend: GpuBackend, os_major: Option<u32>, unavailable: bool) -> GpuBac
     if backend == GpuBackend::Metal && unavailable {
         return GpuBackend::Wgpu;
     }
-    let floor = if cfg!(target_os = "ios") { IOS_FLOOR } else { MACOS_FLOOR };
+    let floor = if cfg!(any(target_os = "ios", target_os = "tvos")) { IOS_FLOOR } else { MACOS_FLOOR };
     match os_major {
         Some(major) if backend == GpuBackend::Metal && major < floor => GpuBackend::Wgpu,
         _ => backend,

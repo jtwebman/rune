@@ -301,7 +301,7 @@ impl<R: Send + 'static> RetireSlot<R> {
     }
 
     /// Whether a worker thread is currently registered in this slot.
-    #[cfg_attr(not(any(target_os = "macos", target_os = "windows", all(unix, not(any(target_os = "ios", target_os = "android"))))), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "macos", target_os = "windows", all(unix, not(any(target_os = "ios", target_os = "tvos", target_os = "android"))))), allow(dead_code))]
     pub fn is_running(&self) -> bool {
         lock(&self.inner.state).worker.is_some()
     }

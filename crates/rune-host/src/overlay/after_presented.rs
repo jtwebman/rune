@@ -30,7 +30,7 @@ use crate::window::DriverBridge;
     CommitBufferless,
 }
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 #[derive(Clone, Copy)]
 enum LayerCommitMode {
     All,
@@ -39,7 +39,7 @@ enum LayerCommitMode {
 }
 
 impl OverlayCore {
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     #[doc(hidden)] pub fn has_live_wayland_present(&self) -> bool {
         self.surface
             .live()
@@ -47,7 +47,7 @@ impl OverlayCore {
             .is_some_and(crate::platform::wayland::presentation::SurfacePresentation::needs_wake_on_read)
     }
 
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     #[doc(hidden)] pub fn has_pending_wayland_present_events(&self) -> bool {
         self.surface
             .live()
@@ -115,7 +115,7 @@ impl OverlayCore {
     /// a bufferless `wl_surface.commit()` while `after_presented` callbacks are waiting on a
     /// prior commit. If the compositor discards the earlier feedback because this commit
     /// superseded it before scanout, the callbacks carry forward to this commit's scanout.
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     #[doc(hidden)] pub fn rearm_wayland_presentation_before_layer_commit(&mut self) {
         if !self.presence.drawing() || !self.after_presented.has_pending_wayland_presentation() {
             return;
@@ -131,7 +131,7 @@ impl OverlayCore {
     /// True when a live Wayland layer surface holds staged layer, placement, or scale/viewport
     /// updates awaiting the next commit or buffer presentation.
     #[doc(hidden)] pub fn has_staged_live_layer(&self) -> bool {
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         if let Some(Live { backing: Backing::Layer(layer), .. }) = self.surface.live() {
             return layer.has_staged();
         }
@@ -145,7 +145,7 @@ impl OverlayCore {
     /// True when a live Wayland layer surface holds staged `layer` or `placement` updates
     /// (excluding `scale_and_size`, which waits for a compatible buffer, and `SessionLock` roles).
     #[doc(hidden)] pub fn has_staged_live_layer_geometry(&self) -> bool {
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         if let Some(Live { backing: Backing::Layer(layer), .. }) = self.surface.live() {
             return layer.has_staged_geometry();
         }
@@ -156,7 +156,7 @@ impl OverlayCore {
         false
     }
 
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     fn commit_live_layer_inner(&mut self, mode: LayerCommitMode) {
         let can_commit = matches!(
             self.surface.live(),
@@ -181,21 +181,21 @@ impl OverlayCore {
     /// Commits pending bufferless state (hit regions, placement, interactivity) on a live Wayland
     /// layer surface, re-arming `wp_presentation_feedback` first whenever `after_presented`
     /// callbacks are waiting on an earlier commit.
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     #[doc(hidden)] pub fn commit_live_layer(&mut self) {
         self.commit_live_layer_inner(LayerCommitMode::All);
     }
 
     /// Commits pending bufferless state plus staged layer/placement only, leaving `scale_and_size`
     /// staged until a compatible buffer is presented.
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     #[doc(hidden)] pub fn commit_live_layer_geometry_only(&mut self) {
         self.commit_live_layer_inner(LayerCommitMode::GeometryOnly);
     }
 
     /// Commits pending non-staged bufferless state (such as input regions or a size-configure
     /// request) on a live Wayland layer surface without flushing staged geometry or scale state.
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     #[doc(hidden)] pub fn commit_live_layer_without_staged(&mut self) {
         self.commit_live_layer_inner(LayerCommitMode::WithoutStaged);
     }
@@ -212,7 +212,7 @@ impl OverlayCore {
             self.test_layer_staged = false;
             return;
         }
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         self.commit_live_layer_geometry_only();
     }
 
@@ -264,7 +264,7 @@ impl OverlayCore {
 
     /// Whether this overlay is currently shown and live enough to schedule a bounded follow-up
     /// commit after Wayland discards its last tracked `wp_presentation_feedback` sequence.
-    #[cfg(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+    #[cfg(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
     fn can_retry_wayland_presentation(&self) -> bool {
         if self.closed || !self.presence.shown() || self.presence.occluded() {
             return false;
@@ -272,7 +272,7 @@ impl OverlayCore {
         if self.gpu.as_ref().is_some_and(|gpu| gpu.is_lost()) {
             return false;
         }
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         if let Some(live) = self.surface.live() {
             let live_ready = match &live.backing {
                 Backing::Layer(layer) => layer.can_present(),
@@ -280,7 +280,7 @@ impl OverlayCore {
                     let inner = window.inner_size();
                     !window.is_minimized().unwrap_or(false) && inner.width > 0 && inner.height > 0
                 }
-                #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"))]
+                #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11"))]
                 Backing::Xwayland(_) => false,
             };
             if !live_ready {
@@ -297,7 +297,7 @@ impl OverlayCore {
     /// and presents once with fresh `wp_presentation_feedback` armed. On an idle, occluded, or
     /// DPMS-off output where the single retry is also discarded, the batch stays quietly in
     /// `WaylandPresentationAwaitingCommit` without scheduling further redraws.
-    #[cfg(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+    #[cfg(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
     fn maybe_retry_wayland_presentation(&mut self) {
         if !self.can_retry_wayland_presentation() {
             return;
@@ -312,7 +312,7 @@ impl OverlayCore {
     }
 
     /// Applies completed Wayland `wp_presentation_feedback` outcomes to waiting overlay callbacks.
-    #[cfg(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+    #[cfg(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
     #[doc(hidden)] pub fn apply_wayland_presentation_outcomes(
         &mut self,
         app: &mut dyn OverlayApp,
@@ -336,7 +336,7 @@ impl OverlayCore {
     #[doc(hidden)] pub fn poll_after_presented(&mut self, app: &mut dyn OverlayApp) {
         // Also drain any trailing pre-armed feedback whose earlier commit already presented so
         // `wp_presentation_feedback` proxies retire and `needs_wake_on_read` returns to false.
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         {
             let mut outcomes = Vec::new();
             let waiting = self.after_presented.has_in_flight_wayland_presentation();
@@ -361,7 +361,7 @@ impl OverlayCore {
 
     /// Completes any Wayland layer-shell `wl_surface.frame` fallback callbacks whose `done`
     /// arrived in `done_ids`.
-    #[cfg(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+    #[cfg(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
     #[doc(hidden)] pub fn on_layer_frames_done(&mut self, app: &mut dyn OverlayApp, done_ids: &[u64]) {
         if done_ids.is_empty() || self.after_presented.is_empty() {
             return;
@@ -378,7 +378,7 @@ impl OverlayCore {
     /// Reports `Discarded` for every in-flight or shown-pending `after_presented` callback when
     /// a shown overlay finishes hiding or loses its surface.
     #[doc(hidden)] pub fn discard_after_presented_on_hide(&mut self, app: &mut dyn OverlayApp) {
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         if let Some(wp) = self.surface.live_mut().and_then(|l| l.wayland_present.as_mut()) {
             wp.reset();
         }
@@ -395,7 +395,7 @@ impl OverlayCore {
     /// Closes `OverlayHandle::after_presented` and reports `Discarded` for every unanswered
     /// callback (in-flight, pending, or still in the handle queue) before the host tears down.
     #[doc(hidden)] pub fn close_after_presented(&mut self, app: &mut dyn OverlayApp) {
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
         if let Some(wp) = self.surface.live_mut().and_then(|l| l.wayland_present.as_mut()) {
             wp.reset();
         }

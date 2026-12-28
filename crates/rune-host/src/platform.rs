@@ -1,5 +1,5 @@
 #[doc(hidden)] pub mod accent;
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 #[doc(hidden)] pub mod activation;
 #[doc(hidden)] pub mod app_icon;
 #[doc(hidden)] pub mod caret_blink;
@@ -21,9 +21,9 @@
 #[doc(hidden)] pub mod ime;
 #[doc(hidden)] pub mod input_source;
 #[doc(hidden)] pub mod languages;
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 #[doc(hidden)] pub mod layer_shell;
-#[cfg(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+#[cfg(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
 #[doc(hidden)] pub mod layer_shell_machine;
 #[cfg(any(test, feature = "test-hooks", target_os = "linux"))]
 #[doc(hidden)] pub mod linux_color_scheme;
@@ -55,15 +55,15 @@
 #[doc(hidden)] pub mod ready_signal;
 #[doc(hidden)] pub mod reopen;
 #[doc(hidden)] pub mod scroll_bars;
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 #[doc(hidden)] pub mod session_lock;
 #[doc(hidden)] pub mod session_lock_machine;
 #[doc(hidden)] pub mod shortcuts_inhibit;
-#[cfg(any(target_arch = "wasm32", target_os = "android", target_os = "ios", test, feature = "test-hooks"))]
+#[cfg(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos", test, feature = "test-hooks"))]
 #[doc(hidden)] pub mod target_hooks;
 #[doc(hidden)] pub mod text_offsets;
 #[doc(hidden)] pub mod text_scale;
-#[cfg(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+#[cfg(any(test, feature = "test-hooks", all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
 #[doc(hidden)] pub mod wayland;
 #[cfg(target_os = "windows")]
 #[doc(hidden)] pub mod win32;
@@ -115,7 +115,7 @@
 #[cfg(all(any(test, feature = "test-hooks"), not(target_os = "windows")))]
 #[path = "window/win32/handover.rs"]
 #[doc(hidden)] pub mod win32_handover;
-#[cfg(any(test, feature = "test-hooks", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11")))]
+#[cfg(any(test, feature = "test-hooks", all(unix, not(any(target_vendor = "apple", target_os = "android")), feature = "x11")))]
 #[doc(hidden)] pub mod x11;
 
 /// Promotes the launching process and main thread onto high-performance scheduling
