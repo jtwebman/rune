@@ -1,0 +1,1 @@
+- **Android: an app can draw frames itself on devices without usable Vulkan.** `rune::render::cpu_boot::install_presenter` takes a `FramePresenter` that gets the window and each frame (`PresentFrame`: instances, spatial nodes, glyph and image atlases) in place of the CPU renderer, which still answers frame captures and takes over for good if the presenter fails.

@@ -615,6 +615,9 @@ impl ImageAtlas {
     }
 
     #[inline]
+    pub fn clear_dirty_rows(&mut self) {}
+
+    #[inline]
     pub fn invalidate(&mut self) {
         self.full_sync_epoch = self.full_sync_epoch.wrapping_add(1).max(1);
         self.dirty_epoch = self.dirty_epoch.wrapping_add(1).max(1);

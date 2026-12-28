@@ -6,14 +6,19 @@ use std::mem::MaybeUninit;
 use std::ptr;
 
 use rune_core::android_ffi::ANativeWindow;
+use rune_paint::SpatialNode;
 
+use crate::frame::capture::ReplySink;
 use crate::frame::clock::FrameClock;
 use crate::frame::encoded::FrameReports;
 use crate::frame::stage::{FrameStage, HostObservability, StageGuard};
 use crate::platform::embed::EmbedFrame;
 use crate::platform::embed_frame;
 use crate::platform::target_hooks::AndroidDrawTarget;
-use crate::render::cpu_boot::{CpuPainter, Scene, Target, attach_text};
+use crate::render::cpu_boot::{
+    CpuPainter, Painted, PresentFrame, Scene, Target, attach_text, new_presenter,
+};
+use crate::runtime::RuntimeCore;
 use crate::time::Instant;
 
 use super::super::ChoreographerTarget;
@@ -22,6 +27,7 @@ use super::super::telemetry::{
     clear_touch_latency, deliver_sync_touch_present, deliver_touch_drawn_unavailable,
     latch_touch_latency,
 };
+use super::presenter::PresenterSlot;
 use super::{
     ANativeWindowBuffer, ARect, CopyPixelsError, WINDOW_FORMAT_RGBA_8888, WINDOW_FORMAT_RGBX_8888,
     copy_bgra_to_rgba_checked, sanitize_cpu_surface_size, validate_buffer_layout,
@@ -141,9 +147,43 @@ unsafe fn present_bgra_to_window(
     Ok(())
 }
 
-/// Shared CPU-rasterized Android surface backed by `CpuPainter` and `ANativeWindow_lock`.
+/// The frame `rt` built last, as the CPU painter takes it.
+fn frame_scene(
+    rt: &RuntimeCore,
+    (w, h): (u32, u32),
+    transparent: bool,
+    compositor: bool,
+) -> Scene<'_> {
+    let scene = Scene::new(
+        &rt.instances,
+        &rt.text.atlas,
+        &rt.images,
+        (w, h),
+        rt.clear_color_for([w as f32, h as f32]),
+    )
+    .lcd(!transparent && rt.text.atlas.lcd)
+    .srgb_blend(rt.srgb_blend())
+    .dither(rt.dither())
+    .fade_stops(rt.fade_stops())
+    .backdrop_filters(rt.backdrop_filters())
+    .effect_backdrops(rt.effect_backdrops())
+    .native_surfaces(!rt.surfaces.is_empty())
+    .compositor(compositor)
+    .font_smoothing(rt.font_smoothing());
+    let spatial_nodes = rt.spatial_nodes();
+    if spatial_nodes.is_empty() {
+        scene
+    } else {
+        scene.spatial_nodes(spatial_nodes)
+    }
+}
+
+/// Shared Android surface for drawing without a GPU device: by the app's `FramePresenter` if it
+/// installed one, else backed by `CpuPainter` and `ANativeWindow_lock`.
 pub(crate) struct CpuSurface {
+    presenter: PresenterSlot,
     painter: CpuPainter,
+    /// Empty while a presenter draws, except for frame captures.
     buffer: Vec<u8>,
     size_px: (u32, u32),
     geometry: Option<(u32, u32)>,
@@ -157,6 +197,7 @@ pub(crate) struct CpuSurface {
 impl CpuSurface {
     pub(crate) fn new() -> Self {
         Self {
+            presenter: PresenterSlot::new(new_presenter()),
             painter: CpuPainter::new(crate::window::cpu_first::painter_threads()),
             buffer: Vec::new(),
             size_px: (0, 0),
@@ -185,7 +226,10 @@ impl CpuSurface {
             return Err("null ANativeWindow pointer".to_owned());
         }
         let (px, logical, applied_scale, suspended) = sanitize_cpu_surface_size(viewport, scale);
-        if !suspended {
+        self.presenter.detach();
+        // A presenter attaches at the first draw, which knows whether the page is transparent,
+        // and has to be the first to touch the window.
+        if !suspended && !self.presenter.is_on() {
             // SAFETY: caller guarantees `window` is a valid live `ANativeWindow*`.
             unsafe { set_geometry(window, px.0, px.1)? };
             self.geometry = Some(px);
@@ -210,6 +254,7 @@ impl CpuSurface {
             self.size_px = px;
             self.geometry = None;
             self.painter.forget();
+            self.presenter.resize(px);
         }
         self.suspended = false;
         Some((logical, applied_scale))
@@ -220,6 +265,7 @@ impl CpuSurface {
     }
 
     pub(crate) fn detach_surface(&mut self) {
+        self.presenter.detach();
         self.window = ptr::null_mut();
         self.geometry = None;
         self.suspended = true;
@@ -239,6 +285,7 @@ impl CpuSurface {
             self.buffer.clear();
             self.buffer.shrink_to_fit();
             self.painter.forget();
+            self.presenter.trim();
         }
     }
 
@@ -250,7 +297,7 @@ impl CpuSurface {
         transparent: bool,
         target: ChoreographerTarget,
         refresh_hz: Option<f64>,
-        capture_sink: crate::frame::capture::ReplySink,
+        capture_sink: ReplySink,
         frame_reports: &mut FrameReports,
         observability: &HostObservability,
         touch_latency: &mut Option<Box<crate::frame::stage::TouchLatencyTracker>>,
@@ -258,6 +305,12 @@ impl CpuSurface {
         if self.suspended || self.window.is_null() || self.size_px.0 == 0 || self.size_px.1 == 0 {
             return Ok(EmbedFrame::default());
         }
+        // SAFETY: `self.window` stays live until `detach_surface`, which detaches the presenter,
+        // and the CPU connects to it only once `self.presenter` is off.
+        unsafe {
+            self.presenter
+                .attach(self.window.cast(), self.size_px, transparent)
+        };
         let mut frame_scope = observability.enter_frame(frame_reports);
         let saved_attempt = frame_scope.saved_attempt();
         if frame_reports.wanted() {
@@ -328,7 +381,7 @@ impl CpuSurface {
         page: &mut dyn AndroidDrawTarget,
         transparent: bool,
         target: ChoreographerTarget,
-        capture_sink: crate::frame::capture::ReplySink,
+        capture_sink: ReplySink,
         frame_reports: &mut FrameReports,
         touch_latency: &mut Option<Box<crate::frame::stage::TouchLatencyTracker>>,
     ) -> Result<PaintDone, String> {
@@ -371,87 +424,116 @@ impl CpuSurface {
                 _ = self.painter.fill_masks(&mut rt.text.atlas);
             }
         }
-        let (w, h) = self.size_px;
-        let byte_len = usize::try_from(w)
-            .ok()
-            .and_then(|w| w.checked_mul(usize::try_from(h).ok()?))
-            .and_then(|px| px.checked_mul(4))
-            .filter(|&n| n <= isize::MAX as usize)
-            .ok_or_else(|| "Android CPU backing buffer size overflow".to_owned())?;
-        if self.buffer.len() != byte_len {
-            if let Some(extra) = byte_len.checked_sub(self.buffer.len()) {
-                self.buffer
-                    .try_reserve(extra)
-                    .map_err(|_| "failed to allocate Android CPU backing buffer".to_owned())?;
-            }
-            self.buffer.resize(byte_len, 0);
-            self.painter.forget();
-        }
-        let painted = {
-            let rt = page.core();
-            let mut scene = Scene::new(
-                &rt.instances,
-                &rt.text.atlas,
-                &rt.images,
-                (w, h),
-                rt.clear_color_for([w as f32, h as f32]),
-            )
-            .lcd(!transparent && rt.text.atlas.lcd)
-            .srgb_blend(rt.srgb_blend())
-            .dither(rt.dither())
-            .fade_stops(rt.fade_stops())
-            .backdrop_filters(rt.backdrop_filters())
-            .effect_backdrops(rt.effect_backdrops())
-            .native_surfaces(!rt.surfaces.is_empty())
-            .compositor(page.has_compositor())
-            .font_smoothing(rt.font_smoothing());
-            let spatial_nodes = rt.spatial_nodes();
-            if !spatial_nodes.is_empty() { scene = scene.spatial_nodes(spatial_nodes); }
-            let _encode = StageGuard::enter(FrameStage::Encode);
-            match self
-                .painter
-                .paint(&scene, &mut Target::new(&mut self.buffer, w, h))
-            {
-                Ok(painted) => painted,
-                Err(why) if why.is_degradable() => {
-                    if !self.logged_degraded {
-                        self.logged_degraded = true;
-                        rune_core::eprintln_lossy!(
-                            "rune: android CPU fallback degraded GPU-only feature ({})",
-                            why.name()
-                        );
-                    }
-                    let degraded = scene.degraded(true);
-                    self.painter
-                        .paint(&degraded, &mut Target::new(&mut self.buffer, w, h))
-                        .map_err(|blk| {
-                            format!("CPU renderer cannot paint frame ({})", blk.name())
-                        })?
-                }
-                Err(why) => {
-                    return Err(format!("CPU renderer cannot paint frame ({})", why.name()));
-                }
-            }
+        // A presenter draws and swaps in one call, so all of it counts as encoding.
+        let encoded = if self.present_frame(page, transparent, &capture_sink) {
+            frame_reports.stamp()
+        } else {
+            self.paint_and_post(page, transparent, &capture_sink, frame_reports)?
         };
-        let stride_bytes = (w as usize) * 4;
-        {
-            let rt = page.core_mut();
-            self.painter
-                .sync_resident_caches(&mut rt.text.atlas.resident_caches);
-            rt.record_presented_damage_u32(&painted.rects);
-            let captures = rt.take_frame_captures();
-            if !captures.is_empty() {
-                let mut send = |id, res| capture_sink.send(id, res);
-                crate::frame::capture::capture_cpu_buffer(
-                    &self.buffer,
-                    (w, h),
-                    stride_bytes,
-                    rt.env.scale,
-                    captures,
-                    &mut send,
-                );
-            }
+        let submitted = crate::time::now();
+        let present_returned = frame_reports.stamp();
+        let rt = page.core_mut();
+        clock.presented_core(rt, submitted);
+        rt.interaction_presented(submitted, target.expected_present);
+        Ok(PaintDone {
+            started,
+            encoded,
+            present_returned,
+            submitted,
+            update_ms,
+            animating,
+        })
+    }
+
+    /// Hands the frame to the presenter, if one has the window. `false` when the CPU has to paint
+    /// it instead.
+    fn present_frame(
+        &mut self,
+        page: &mut dyn AndroidDrawTarget,
+        transparent: bool,
+        capture_sink: &ReplySink,
+    ) -> bool {
+        if !self.presenter.is_attached() {
+            return false;
         }
+        let (w, h) = self.size_px;
+        let (changed, captured) = {
+            let rt = page.core();
+            let scene = frame_scene(rt, (w, h), transparent, page.has_compositor());
+            let mut spatial_nodes = rt.spatial_nodes();
+            if spatial_nodes.is_empty() {
+                spatial_nodes = &[SpatialNode::IDENTITY];
+            }
+            let frame = PresentFrame {
+                scene: &scene,
+                instances: &rt.instances,
+                spatial_nodes,
+                atlas: &rt.text.atlas,
+                images: &rt.images,
+                size: (w, h),
+                clear: rt.clear_color_for([w as f32, h as f32]),
+                fade_stops: rt.fade_stops(),
+                srgb_blend: rt.srgb_blend(),
+            };
+            let encode = StageGuard::enter(FrameStage::Encode);
+            let Some(changed) = self.presenter.present(&frame) else {
+                return false;
+            };
+            drop(encode);
+            // The presenter's pixels can't be read back, so the CPU paints them.
+            let captured = rt
+                .has_pending_frame_captures()
+                .then(|| self.paint_scene(scene));
+            (changed, captured)
+        };
+        let rt = page.core_mut();
+        // `Atlas::resident_caches` stays empty, so cached layers always come with their contents:
+        // a presenter has no way to say which of them it holds.
+        if changed {
+            rt.images.clear_dirty_rows();
+            rt.record_presented_damage_u32(&[[0, 0, w, h]]);
+        } else {
+            rt.record_presented_damage_u32(&[]);
+        }
+        match captured {
+            Some(Ok(_)) => self.answer_captures(rt, capture_sink),
+            Some(Err(why)) => {
+                for request in rt.take_frame_captures() {
+                    capture_sink.send(request.id, Err(crate::CaptureError::Failed(why.clone())));
+                }
+            }
+            None if !self.buffer.is_empty() => {
+                self.buffer = Vec::new();
+                _ = self
+                    .painter
+                    .give_back(true, &mut rt.text.atlas.resident_caches);
+            }
+            None => {}
+        }
+        true
+    }
+
+    /// Paints the frame with the CPU, then posts it to the window. Returns when it was painted, if a
+    /// frame report wants to know.
+    fn paint_and_post(
+        &mut self,
+        page: &mut dyn AndroidDrawTarget,
+        transparent: bool,
+        capture_sink: &ReplySink,
+        frame_reports: &mut FrameReports,
+    ) -> Result<Option<Instant>, String> {
+        let (w, h) = self.size_px;
+        let painted = self.paint_scene(frame_scene(
+            page.core(),
+            (w, h),
+            transparent,
+            page.has_compositor(),
+        ))?;
+        let rt = page.core_mut();
+        self.painter
+            .sync_resident_caches(&mut rt.text.atlas.resident_caches);
+        rt.record_presented_damage_u32(&painted.rects);
+        self.answer_captures(rt, capture_sink);
         let encoded = frame_reports.stamp();
         if !self.surface_presented || !painted.rects.is_empty() {
             // SAFETY: `self.window` is a valid live `ANativeWindow*` guaranteed by
@@ -468,18 +550,63 @@ impl CpuSurface {
             }
             self.surface_presented = true;
         }
-        let submitted = crate::time::now();
-        let present_returned = frame_reports.stamp();
-        let rt = page.core_mut();
-        clock.presented_core(rt, submitted);
-        rt.interaction_presented(submitted, target.expected_present);
-        Ok(PaintDone {
-            started,
-            encoded,
-            present_returned,
-            submitted,
-            update_ms,
-            animating,
-        })
+        Ok(encoded)
+    }
+
+    /// Paints `scene` into `self.buffer`, sized to fit.
+    fn paint_scene(&mut self, scene: Scene<'_>) -> Result<Painted, String> {
+        let (w, h) = self.size_px;
+        let byte_len = usize::try_from(w)
+            .ok()
+            .and_then(|w| w.checked_mul(usize::try_from(h).ok()?))
+            .and_then(|px| px.checked_mul(4))
+            .filter(|&n| n <= isize::MAX as usize)
+            .ok_or_else(|| "Android CPU backing buffer size overflow".to_owned())?;
+        if self.buffer.len() != byte_len {
+            if let Some(extra) = byte_len.checked_sub(self.buffer.len()) {
+                self.buffer
+                    .try_reserve(extra)
+                    .map_err(|_| "failed to allocate Android CPU backing buffer".to_owned())?;
+            }
+            self.buffer.resize(byte_len, 0);
+            self.painter.forget();
+        }
+        let _encode = StageGuard::enter(FrameStage::Encode);
+        match self
+            .painter
+            .paint(&scene, &mut Target::new(&mut self.buffer, w, h))
+        {
+            Ok(painted) => Ok(painted),
+            Err(why) if why.is_degradable() => {
+                if !self.logged_degraded {
+                    self.logged_degraded = true;
+                    rune_core::eprintln_lossy!(
+                        "rune: android CPU fallback degraded GPU-only feature ({})",
+                        why.name()
+                    );
+                }
+                let degraded = scene.degraded(true);
+                self.painter
+                    .paint(&degraded, &mut Target::new(&mut self.buffer, w, h))
+                    .map_err(|blk| format!("CPU renderer cannot paint frame ({})", blk.name()))
+            }
+            Err(why) => Err(format!("CPU renderer cannot paint frame ({})", why.name())),
+        }
+    }
+
+    /// Answers the frame captures asked for with the pixels in `self.buffer`.
+    fn answer_captures(&self, rt: &mut RuntimeCore, capture_sink: &ReplySink) {
+        let captures = rt.take_frame_captures();
+        if captures.is_empty() {
+            return;
+        }
+        crate::frame::capture::capture_cpu_buffer(
+            &self.buffer,
+            self.size_px,
+            (self.size_px.0 as usize) * 4,
+            rt.env.scale,
+            captures,
+            &mut |id, res| capture_sink.send(id, res),
+        );
     }
 }
